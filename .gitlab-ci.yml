@@ -8,3 +8,5 @@ verify:
     - npm ci
     - npm test
     - npm run build
+    # known-vulnerable production dependencies fail the check (the app ships only chart.js)
+    - npm audit --omit=dev --audit-level=high

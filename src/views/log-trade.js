@@ -465,8 +465,19 @@ async function uploadToImageHost(blob) {
   }
 }
 
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
 async function addImage(blob) {
   if (!blob) {
+    return;
+  }
+  if (!IMAGE_TYPES.includes(blob.type)) {
+    imageMessage("Use a PNG, JPG, WebP or GIF image.", "err");
+    return;
+  }
+  if (blob.size > MAX_IMAGE_BYTES) {
+    imageMessage("That image is over 10 MB. Use a smaller one.", "err");
     return;
   }
   if (imageHost() !== "imgbb") {

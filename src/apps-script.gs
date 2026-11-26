@@ -3,10 +3,16 @@
 // Web app (Execute as: Me, Who has access: Anyone). See the README.
 //
 // Before you deploy: Project Settings > Script Properties > add KEY with a long random
-// value, and type the same value into the app. Every request must carry it (&key=...),
-// so only someone who has both the URL and the key can read, change or clear the sheet.
+// value (at least 24 characters; the app's Generate button makes one), and type the same
+// value into the app. Every request must carry it (&key=...), so only someone who has both
+// the URL and the key can read, change or clear the sheet. After 20 wrong keys the script
+// refuses everything for 15 minutes.
 // The key travels in the URL (JSONP cannot send headers), so it also shows up in Google's
 // logs: change KEY in Script Properties and in the app if it ever leaks.
+
+var MIN_KEY_LENGTH = 24;
+var MAX_WRONG_KEYS = 20;
+var LOCK_SECONDS = 900;
 
 function doGet(e) {
   // Only a plain function name, so the reply can't carry other code.
@@ -14,7 +20,22 @@ function doGet(e) {
 
   // Checked first, before the sheet is touched. No KEY set means closed, not open.
   var key = PropertiesService.getScriptProperties().getProperty('KEY');
-  if (!key || !sameText(String(e.parameter.key || ''), key)) {
+  var cache = CacheService.getScriptCache();
+  if (cache.get('locked')) {
+    return out(cb, { status: 'locked' });
+  }
+  if (!key) {
+    return out(cb, { status: 'unauthorized' });
+  }
+  if (key.length < MIN_KEY_LENGTH) {
+    return out(cb, { status: 'weak_key' });
+  }
+  if (!sameText(String(e.parameter.key || ''), key)) {
+    var wrong = Number(cache.get('wrong') || 0) + 1;
+    cache.put('wrong', String(wrong), LOCK_SECONDS);
+    if (wrong >= MAX_WRONG_KEYS) {
+      cache.put('locked', '1', LOCK_SECONDS);
+    }
     return out(cb, { status: 'unauthorized' });
   }
 

@@ -34,10 +34,27 @@ function jsonp(url, timeoutMs = 12000) {
 // URL secret: it shows up in Google's logs, so change it in Script Properties if it leaks.
 export const keyParam = (key) => (key ? "&key=" + encodeURIComponent(key) : "");
 
-// The script answers { status: "unauthorized" } when the key is missing or wrong.
+// The script refuses a KEY shorter than this, so the app asks for the same.
+export const MIN_KEY_LENGTH = 24;
+
+// A new random key, 32 characters of letters and digits, for the Generate button.
+export function makeKey() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
+// The script answers { status: "unauthorized" } when the key is missing or wrong, "weak_key" when KEY is too short,
+// and "locked" for 15 minutes after 20 wrong keys.
 export function checkAuth(res) {
   if (res && res.status === "unauthorized") {
     throw new Error("The Apps Script rejected the shared key. Check the key in Settings matches KEY in Script Properties.");
+  }
+  if (res && res.status === "weak_key") {
+    throw new Error("KEY in Script Properties is shorter than " + MIN_KEY_LENGTH + " characters. Make a longer one (Generate in Settings), set it in both places, then deploy a new version.");
+  }
+  if (res && res.status === "locked") {
+    throw new Error("The Apps Script is locked for 15 minutes after too many wrong keys. Try again later.");
   }
   return res;
 }

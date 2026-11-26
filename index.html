@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
   <script type="module" src="/src/main.js"></script>
-  <meta name="app-version" content="0.1.6">
+  <meta name="app-version" content="0.1.7">
 </head>
 <body>
 
@@ -108,9 +108,10 @@
         <p class="step-desc">Saved on this device only. Everyone sets up their own sheet.</p>
         <div class="step-input"><input id="s-script-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" required></div>
         <p class="setup-error" id="err1" hidden>Enter the Apps Script Web App URL (it starts with https://script.google.com/).</p>
-        <label class="step-title" for="s-script-key">Shared key (optional)</label>
-        <p class="step-desc">The same text you set as KEY in the script's Project Settings > Script Properties. Without it anyone with the URL can read your sheet.</p>
+        <label class="step-title" for="s-script-key">Shared key (required, 24+ characters)</label>
+        <p class="step-desc">The same text you set as KEY in the script's Project Settings > Script Properties. The script refuses requests without it. <button type="button" class="btn-small" id="s-key-gen">Generate one</button></p>
         <div class="step-input"><input id="s-script-key" type="password" autocomplete="off" placeholder="Long random text"></div>
+        <p class="setup-error" id="err-key" hidden>The key needs at least 24 characters. Use Generate, then paste the same text into KEY in Script Properties.</p>
       </div>
     </div>
 
@@ -539,7 +540,7 @@
           <input class="settings-input" id="set-script-url" type="url" placeholder="https://script.google.com/..." autocomplete="off">
         </div>
         <div class="settings-row" id="set-key-row">
-          <div><label class="settings-row-lbl" for="set-script-key">Shared key</label><div class="settings-row-sub">Matches KEY in Script Properties</div></div>
+          <div><label class="settings-row-lbl" for="set-script-key">Shared key</label><div class="settings-row-sub">Matches KEY in Script Properties, 24+ characters. <button type="button" class="btn-small" id="set-key-gen">Generate one</button></div></div>
           <input class="settings-input" id="set-script-key" type="password" autocomplete="off" placeholder="Long random text">
         </div>
       </section>

@@ -21,6 +21,7 @@ import {
   state,
   storageMode,
 } from "../state.js";
+import { MIN_KEY_LENGTH, makeKey } from "../stores/apps-script.js";
 import { LOCAL_TRADES_KEY } from "../stores/local.js";
 import { tradeToRow } from "../trade.js";
 import { $, setPageInert, setSync, toast, withSpinner } from "../ui.js";
@@ -51,10 +52,16 @@ async function connectScript() {
     imgbbKey = $("s-imgbb-key").value.trim(),
     scriptKey = $("s-script-key").value.trim();
   $("err1").hidden = true;
+  $("err-key").hidden = true;
   $("err-main").hidden = true;
   if (!isScriptUrl(url)) {
     $("err1").hidden = false;
     $("s-script-url").focus();
+    return;
+  }
+  if (scriptKey.length < MIN_KEY_LENGTH) {
+    $("err-key").hidden = false;
+    $("s-script-key").focus();
     return;
   }
   const previous = state.cfg;
@@ -401,6 +408,10 @@ function saveSettings({ onReconnect }) {
       toast("That doesn't look like an Apps Script web app URL.", true);
       return;
     }
+    if (scriptKey.length < MIN_KEY_LENGTH) {
+      toast("The shared key needs at least " + MIN_KEY_LENGTH + " characters.", true);
+      return;
+    }
     if (
       mode === "local" &&
       !confirm(
@@ -474,6 +485,14 @@ export function setupConnection({ connected, reconnect }) {
   ).trim();
   $("s-script-url").addEventListener("input", updateSetupSteps);
   $("s-imgbb-key").addEventListener("input", updateSetupSteps);
+  // a new key is shown (not dots) so it can be copied into KEY in Script Properties
+  for (const [button, input] of [["s-key-gen", "s-script-key"], ["set-key-gen", "set-script-key"]]) {
+    $(button).addEventListener("click", () => {
+      $(input).type = "text";
+      $(input).value = makeKey();
+      $(input).select();
+    });
+  }
   $("setup-form").addEventListener("submit", (event) => {
     event.preventDefault();
     connectScript();
