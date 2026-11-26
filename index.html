@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://futuretracker.ethantam.dev/">
 <meta property="og:image" content="https://futuretracker.ethantam.dev/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#141414">
+<meta name="theme-color" content="#0b0a07">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
   <script type="module" src="/src/main.js"></script>
-  <meta name="app-version" content="0.1.7">
+  <meta name="app-version" content="0.1.8">
 </head>
 <body>
 
@@ -161,7 +161,7 @@
   </nav>
 
   <main class="main" id="main">
-    <div class="top-stack">
+    <div class="top-stack" data-glass>
       <div class="demo-banner" id="demo-banner" role="status" hidden>
         <p><b>Demo data.</b> <span class="demo-long">Made-up trades. You can log and edit, but changes only last until you close this tab.</span><span class="demo-short">Edits stay in this tab.</span></p>
         <button type="button" class="btn-small" id="exit-demo">Exit demo</button>
@@ -182,7 +182,7 @@
         <button type="button" class="btn-small" id="reauth-btn">Sign in</button>
       </div>
       <!-- Mobile only: account switcher and settings (the sidebar becomes a tab bar) -->
-      <div class="mobile-bar">
+      <div class="mobile-bar" data-glass>
         <div class="acct-switcher" role="group" aria-label="Account">
           <button type="button" class="acct-btn" data-account="all" aria-pressed="true">All</button>
           <button type="button" class="acct-btn" data-account="Live" aria-pressed="false">Live</button>
