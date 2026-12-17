@@ -7,14 +7,10 @@ import {
   showImage,
   uploadImage,
 } from "../screenshots.js";
-import {
-  getStore,
-  state,
-  storageMode,
-  tradeById,
-} from "../state.js";
+import { getStore, state, storageMode, tradeById } from "../state.js";
 import {
   computeTrade,
+  entryDefaults,
   normalizeTrade,
   outcomeOf,
   packLegs,
@@ -89,17 +85,32 @@ function addLeg(kind, price, contracts, focus = true) {
   }
 }
 
-let contractsEdited = false;
+let recent = null;
+let draft = false;
+let preferredAccount = null;
+
+export function prepareEntry(date) {
+  if (state.editingId || draft) return false;
+  const {account, instrument, contracts} = entryDefaults(state.account, recent, state.trades);
+  if (date) $("f-date").value = date;
+  if (account !== preferredAccount) {
+    preferredAccount = account;
+    $("f-account").value = account;
+    $("f-instrument").value = instrument;
+    $("f-contracts").value = contracts;
+  }
+  return true;
+}
 
 function readLegs(kind) {
-  const fallbackContracts =
-    (contractsEdited && parseInt($("f-contracts").value, 10)) || 1;
-  return [...document.querySelectorAll(`#${kind}-legs .leg-row`)]
+  const rows = [...$(kind + "-legs").children];
+  return rows
     .map((row) => ({
       price: parseFloat(row.querySelector(".leg-price").value),
       contracts:
-        parseInt(row.querySelector(".leg-contracts").value, 10) ||
-        fallbackContracts,
+        rows.length === 1
+          ? Number($("f-contracts").value)
+          : Number(row.querySelector(".leg-contracts").value),
     }))
     .filter((leg) => leg.price > 0 && leg.contracts > 0);
 }
@@ -126,8 +137,16 @@ function setCalcField(id, value, tone) {
 }
 
 function recalc() {
-  const entryLegs = readLegs("entry"),
-    exitLegs = readLegs("exit");
+  const entryLegs = readLegs("entry");
+  const split = $("entry-legs").childElementCount > 1;
+  $("f-contracts").readOnly = split;
+  if (split)
+    $("f-contracts").value = entryLegs.reduce(
+      (sum, leg) => sum + leg.contracts,
+      0,
+    );
+  const exitLegs = readLegs("exit");
+  setPressed($("side"), $("f-dir").value);
   showLegTotals("entry", entryLegs);
   showLegTotals("exit", exitLegs);
   const calc = computeTrade({
@@ -140,13 +159,15 @@ function recalc() {
     dir: $("f-dir").value,
     commission: $("f-commission").value,
   });
-  const reported = state.editingId?.startsWith("closed-") && tradeById(state.editingId);
+  const reported =
+    state.editingId?.startsWith("closed-") && tradeById(state.editingId);
   if (reported && !reported.entry && !entryLegs.length && !exitLegs.length) {
     calc.net = reported.netPnl;
   }
   lastCalc = calc;
-  if (entryLegs.length && !contractsEdited) {
-    $("f-contracts").value = calc.contracts;
+  if (!reported && (!$("f-instrument").value || !$("f-dir").value)) {
+    calc.gross = calc.net = calc.r = null;
+    if (!$("f-instrument").value) calc.maxRisk = null;
   }
   setCalcField(
     "f-ticksRisk",
@@ -190,7 +211,6 @@ function renderTags(group, values) {
     .join("");
 }
 
-
 function readForm(id) {
   const trade = {
     id,
@@ -230,7 +250,11 @@ function readForm(id) {
 }
 
 const inputOf = (el) =>
-  el.matches("input, select") ? el : el.querySelector("input");
+  el.id === "f-dir"
+    ? $("side").querySelector("button")
+    : el.matches("input, select")
+      ? el
+      : el.querySelector("input");
 
 function showErrors(errors) {
   document
@@ -248,9 +272,15 @@ function showErrors(errors) {
 }
 
 async function saveTrade() {
+  if ($("save-btn").disabled) return;
   recalc();
-  const original = state.editingId?.startsWith("closed-") && tradeById(state.editingId);
-  const summary = original && !original.entry && !readLegs("entry").length && !readLegs("exit").length;
+  const original =
+    state.editingId?.startsWith("closed-") && tradeById(state.editingId);
+  const summary =
+    original &&
+    !original.entry &&
+    !readLegs("entry").length &&
+    !readLegs("exit").length;
   const errors = validateTrade({
     instrument: $("f-instrument").value,
     dir: $("f-dir").value,
@@ -258,7 +288,38 @@ async function saveTrade() {
     exitLegs: readLegs("exit"),
     stop: parseFloat($("f-stop").value),
     target: parseFloat($("f-target").value),
-  }).filter(error => !summary || !["entry-legs", "exit-legs"].includes(error.field));
+  }).filter(
+    (error) => !summary || !["entry-legs", "exit-legs"].includes(error.field),
+  );
+  if (
+    !summary &&
+    (!Number.isSafeInteger(+$("f-contracts").value) ||
+      +$("f-contracts").value < 1)
+  )
+    errors.unshift({
+      field: "f-contracts",
+      message: "Enter a whole contract quantity.",
+    });
+  for (const kind of ["entry", "exit"]) {
+    const rows = [...$(kind + "-legs").children];
+    if (
+      rows.length > 1 &&
+      rows.some((row) => {
+        const qty = +row.querySelector(".leg-contracts").value;
+        return (
+          !(+row.querySelector(".leg-price").value > 0) ||
+          !Number.isSafeInteger(qty) ||
+          qty < 1
+        );
+      })
+    )
+      errors.push({
+        field: kind + "-legs",
+        message: "Complete each " + kind + " price and quantity.",
+      });
+  }
+  if (+$("f-commission").value < 0)
+    errors.push({ field: "f-commission", message: "Fees cannot be negative." });
   showErrors(errors);
   if (errors.length) {
     return;
@@ -297,20 +358,25 @@ async function saveTrade() {
     }
     const where =
       {
-        demo: " Demo, so this tab only.",
-        local: " On this device.",
+        demo: " · Demo",
+        local: " on device",
       }[storageMode()] || "";
     toast(
       queued
-        ? (editingId ? "Updated here." : "Saved here.") +
-            " It goes to your sheet when you're back online."
-        : (editingId ? "Trade updated." : "Trade saved.") + where,
+        ? "Saved · Sync pending"
+        : (editingId ? "Updated" : "Saved") + where,
     );
     if (queued) {
       dispatchEvent(new Event("tj:changed"));
     } else {
       setSync("ok", syncedLabel());
     }
+    if (!editingId)
+      recent = {
+        account: trade.account,
+        instrument: trade.instrument,
+        contracts: trade.contracts,
+      };
     resetForm();
     onSaved();
   } catch (err) {
@@ -326,7 +392,11 @@ async function saveTrade() {
 
 function clearForm() {
   showErrors([]);
-  contractsEdited = false;
+  draft = false;
+  preferredAccount = null;
+  document
+    .querySelectorAll("#trade-form details")
+    .forEach((el) => (el.open = false));
   for (const id of [
     ...Object.values(FORM_FIELDS),
     ...CALC_FIELDS,
@@ -347,17 +417,20 @@ function clearForm() {
     });
   }
   $("f-date").value = isoDate();
+  $("f-contracts").value = 1;
   resetImageDrop();
   $("entry-legs").innerHTML = "";
   $("exit-legs").innerHTML = "";
   addLeg("entry", "", "", false);
   addLeg("exit", "", "", false);
+  prepareEntry();
 }
 
 export const cancelEdit = () => resetForm();
 
 function resetForm() {
   state.editingId = null;
+  $("h-log-trade").textContent = "New trade";
   $("save-btn").textContent = "Save trade";
   $("cancel-edit-btn").hidden = true;
   $("edit-mode-banner").hidden = true;
@@ -401,14 +474,15 @@ export function startEdit(id) {
     showImagePreview(trade.chart);
   }
   state.editingId = trade.id;
+  $("h-log-trade").textContent = "Edit trade";
   recalc();
-  $("edit-mode-banner").textContent = trade.id.startsWith("closed-") && !trade.entry
-    ? "Reported result. Leave prices blank to keep the original P&L and quantity, or add both fills to recalculate."
-    : "Editing a saved trade. Press Update to save.";
+  $("edit-mode-banner").textContent =
+    trade.id.startsWith("closed-") && !trade.entry
+      ? "Reported result. Leave prices blank to keep the original P&L and quantity, or add both fills to recalculate."
+      : "Editing a saved trade. Press Update to save.";
   $("save-btn").textContent = "Update trade";
   $("cancel-edit-btn").hidden = false;
   $("edit-mode-banner").hidden = false;
-  toast("Editing. Make changes and press Update trade.");
 }
 
 function resetImageDrop() {
@@ -540,11 +614,7 @@ export function setupTradeForm({ afterSave }) {
       );
     }
   });
-  for (const groupId of [
-    "mistake-tags",
-    "conf-btns",
-    "outcome-btns",
-  ]) {
+  for (const groupId of ["mistake-tags", "conf-btns", "outcome-btns"]) {
     $(groupId).addEventListener("click", (event) => {
       const btn = event.target.closest("button[data-value]");
       if (!btn) {
@@ -557,8 +627,33 @@ export function setupTradeForm({ afterSave }) {
       }
     });
   }
-  $("f-contracts").addEventListener("input", () => {
-    contractsEdited = $("f-contracts").value !== "";
+  $("trade-form").addEventListener("input", () => {
+    draft = true;
+  });
+  $("trade-form").addEventListener("click", (e) => {
+    if (e.target.closest("button[data-value]")) draft = true;
+  });
+  $("side").addEventListener("click", (e) => {
+    const button = e.target.closest("button[data-value]");
+    if (!button) return;
+    $("f-dir").value = button.dataset.value;
+    recalc();
+    if (!$("f-instrument").value) $("f-instrument").focus();
+    else if (!readLegs("entry").length)
+      $("entry-legs").querySelector("input").focus();
+  });
+  $("trade-form").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (!e.repeat) $("trade-form").requestSubmit();
+    } else if (e.key === "Enter" && e.target.matches(".leg-price")) {
+      e.preventDefault();
+      if (e.target.closest(".leg-row").parentElement.childElementCount > 1)
+        e.target.closest(".leg-row").querySelector(".leg-contracts").focus();
+      else if (e.target.closest("#entry-legs"))
+        $("exit-legs").querySelector("input").focus();
+      else $("save-btn").focus();
+    }
   });
   for (const id of [
     "f-instrument",
@@ -576,10 +671,19 @@ export function setupTradeForm({ afterSave }) {
     list.addEventListener("click", (event) => {
       if (event.target.closest('[data-action="del-leg"]')) {
         event.target.closest(".leg-row").remove();
+        if (kind === "entry" && list.childElementCount === 1)
+          $("f-contracts").value =
+            list.querySelector(".leg-contracts").value || 1;
         recalc();
       }
     });
-    $("add-" + kind + "-leg").addEventListener("click", () => addLeg(kind));
+    $("add-" + kind + "-leg").addEventListener("click", () => {
+      draft = true;
+      const first = list.querySelector(".leg-contracts");
+      const total = Number($("f-contracts").value) || 1;
+      if (list.childElementCount === 1) first.value = Math.max(1, total - 1);
+      addLeg(kind, "", 1);
+    });
   }
   $("trade-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -633,6 +737,8 @@ export function setupTradeForm({ afterSave }) {
     const file = imageFromPaste(event);
     if (file) {
       event.preventDefault();
+      $("img-drop-zone").closest("details").open = true;
+      draft = true;
       addImage(file);
     }
   });

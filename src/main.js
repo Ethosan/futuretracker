@@ -2,6 +2,7 @@
 // App start-up: connects storage, wires the screens together and handles navigation.
 import "./style.css";
 import "./journal.css";
+import "./entry.css";
 import { setupFinance,renderFinance,renderComparison } from "./views/finance.js";
 import { setupCapture, refreshAccounts } from "./capture.js";
 import { REFRESH_AFTER_MS } from "./constants.js";
@@ -23,6 +24,7 @@ import { renderCharts } from "./views/charts.js";
 import { renderHeatmap, setupHeatmap } from "./views/heatmap.js";
 import {
   cancelEdit,
+  prepareEntry,
   setupTradeForm,
   startEdit,
   syncedLabel,
@@ -164,6 +166,7 @@ addEventListener("tj:flushed", ({ detail }) => {
 
 function renderCurrentView() {
   refreshAccounts();
+  if (currentView === "log-trade") prepareEntry();
   if(currentView==="stats") renderComparison();
   RENDERERS[currentView]?.();
 }
@@ -199,6 +202,11 @@ async function showView(view, { push = true, startup = false } = {}) {
     }
   });
   $("main").scrollTop = 0;
+  if (view === "log-trade") {
+    prepareEntry();
+    $("sources").hidden = true;
+    $("sources-toggle").setAttribute("aria-expanded","false");
+  }
   if (view === "log-trade" || startup) {
     return;
   }
@@ -348,6 +356,12 @@ setupPeriodReview();
 
 setupHeatmap({
   openDay,
+  addDay(date) {
+    if (!prepareEntry(date)) {
+      toast("Finish or clear the current trade first.");
+    }
+    showView("log-trade");
+  },
 });
 
 setupConnection({

@@ -190,177 +190,309 @@
     <section id="sources" hidden aria-label="Trade connections">
       <div>
         <h2 class="section-label">TradeSystem</h2>
-        <p>Copy your own rows from one account’s Trades table, including the Exit time, symbol, quantity, direction and P&amp;L.</p>
+        <p>Paste closed trades from one account.</p>
         <input id="ts-name" aria-label="TradeSystem account" placeholder="TradeSystem account ID" maxlength="64">
         <div class="field"><textarea id="ts-rows" rows="2" aria-label="TradeSystem rows" placeholder="Paste your trades here"></textarea></div>
-        <button type="button" class="btn-small" id="ts-import">Import closed trades</button>
+        <button type="button" class="btn-small" id="ts-import">Import trades</button>
+        <output id="ts-preview" aria-live="polite"></output>
         <details id="extension-setup">
         <summary>Connect browser extension</summary>
         <p id="bridge-info" role="status">Check the extension in this browser profile.</p>
         <a class="btn btn-primary" href="/futuretracker-extension.zip" download>Download ZIP</a>
         <button class="btn-small" id="test-bridge" type="button">Test connection</button>
-        <ol>
+<details class="install-help"><summary>Installation</summary>        <ol>
           <li>Extract the ZIP to a permanent folder. Open <code>chrome://extensions</code> or <code>edge://extensions</code> and enable Developer mode.</li>
           <li>Choose <b>Load unpacked</b> and select the folder containing <code>manifest.json</code>. Reload this journal and return here in the same browser profile.</li>
           <li>Test the connection and enable receiving in one journal tab. The test sends no trades.</li>
-        </ol>
-        <label><input type="checkbox" id="receive" disabled> Save closed trades to this journal</label>
+        </ol></details>
+        <label><input type="checkbox" id="receive" disabled> Receive closed trades</label>
         <p><a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem prohibits scraping.</a> Only use automatic table reading with explicit authorization from TradeSystem.</p>
-        <p>With authorization, open your single-account Trades table, click the extension and choose <b>Watch closed trades</b>. Verify the account in the popup. Keep both tabs open. Visible history is included.</p>
+        <p>On an authorized single-account Trades tab, start <b>Watch closed trades</b>. Keep both tabs open.</p>
         <p id="last-delivery" role="status"></p>
         <button type="button" class="btn-small" id="share-chart">Share chart tab for exit shots</button>
         <select id="shot-symbol" aria-label="Chart symbol"><option>MNQ</option><option>MES</option><option>MGC</option><option>XAUUSD</option></select>
-        <p id="shot-info">Filter to one TradeSystem account first. The entire shared tab is saved on this device for new matching exits. Only share a permitted chart.</p>
+        <p id="shot-info">Choose one account. Matching exits save the entire shared tab locally.</p>
         </details>
       </div>
       <div>
         <h2 class="section-label">TradingView · Paper Trading</h2>
-        <p>Export English Balance History with USD P&amp;L. Each closing row counts separately. Separate fees are excluded. Use local time.</p>
+        <p>English Balance History &middot; USD &middot; local time. Each close counts separately, excluding separate fees.</p>
         <input id="paper-name" aria-label="Paper account name" placeholder="Paper account name" maxlength="64">
         <button type="button" class="btn-small" id="paper-open">Import CSV</button>
         <button type="button" class="btn-small" id="paper-watch">Watch export file</button>
         <input id="paper-file" type="file" accept=".csv" hidden>
-        <p>Watching imports changes when you overwrite the same file. Use a separate file for each account.</p>
+        <p>Overwrite the watched CSV to sync. One file per account.</p>
       </div>
       <output id="capture-status" aria-live="polite"></output>
     </section>
     <!-- LOG TRADE -->
     <section id="view-log-trade" class="view active" aria-labelledby="h-log-trade">
       <header class="page-header">
-        <h1 class="page-title" id="h-log-trade">Log trade</h1>
-        <p class="page-sub">Futures trade documentation</p>
+        <h1 class="page-title" id="h-log-trade">New trade</h1>
         <p class="edit-banner" id="edit-mode-banner" hidden>Editing a saved trade. Press Update to save.</p>
       </header>
 
       <form id="trade-form" novalidate>
-        <div class="form-section">
-          <h2 class="section-label">Trade setup</h2>
-          <div class="form-card">
-            <div class="grid4 gap-b">
-              <div class="field"><label for="f-date">Date</label><input id="f-date" type="date"></div>
-              <div class="field"><label for="f-entryTime">Entry time</label><input id="f-entryTime" type="time"></div>
-              <div class="field"><label for="f-instrument">Instrument</label>
-                <select id="f-instrument" required>
-                  <option value="">Select</option>
-                  <option>MES</option><option>MNQ</option><option>MGC</option><option>XAUUSD</option>
-                </select>
-              </div>
-              <div class="field"><label for="f-account">Account</label>
-                <select id="f-account"><option value="">Select</option><option>Live</option><option>Prop</option></select>
-              </div>
+        <div class="ticket">
+          <div class="ticket-head">
+            <div class="field">
+              <label for="f-account">Account</label>
+              <select id="f-account">
+                <option value="">Select</option>
+                <option>Live</option>
+                <option>Prop</option>
+              </select>
             </div>
-            <div class="grid4 gap-b">
-              <div class="field"><label for="f-dir">Direction</label>
-                <select id="f-dir"><option value="">—</option><option>Long</option><option>Short</option></select>
-              </div>
-              <div class="field"><label for="f-session">Session</label>
-                <select id="f-session"><option value="">Select</option><option>Asia</option><option>London</option><option>NY AM</option><option>NY PM</option><option>Overnight</option></select>
-              </div>
-              <div class="field"><label for="f-condition">Market conditions</label>
-                <select id="f-condition"><option value="">Select</option><option>Trending</option><option>Ranging</option><option>Choppy</option><option>News-driven</option></select>
-              </div>
-              <div class="field"><label for="f-contracts">Contracts</label><input id="f-contracts" type="number" min="1" step="1" inputmode="numeric" placeholder="1"></div>
+            <div class="field">
+              <label for="f-date">Date</label>
+              <input id="f-date" type="date" />
             </div>
-
-            <div class="legs gap-b">
+          </div>
+          <div class="ticket-fields">
+            <div class="field">
+              <label for="f-instrument">Instrument</label>
+              <select id="f-instrument" required>
+                <option value="">Select</option>
+                <option>MES</option>
+                <option>MNQ</option>
+                <option>MGC</option>
+                <option>XAUUSD</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-contracts">Contracts</label>
+              <input id="f-contracts" type="number" min="1" step="1" inputmode="numeric" value="1" />
+            </div>
+            <div class="field">
+              <span class="field-label" id="side-label">Direction</span>
+              <div id="side" role="group" aria-labelledby="side-label">
+                <button type="button" data-value="Long" aria-pressed="false">Long</button>
+                <button type="button" data-value="Short" aria-pressed="false">Short</button>
+              </div>
+              <input type="hidden" id="f-dir" />
+            </div>
+          </div>
+          <div class="fill-pair">
+            <div class="legs">
               <div class="legs-bar">
-                <span class="field-label">Entry legs <span class="dim normal">(price × contracts each)</span></span>
-                <button type="button" class="btn-small" id="add-entry-leg">+ Add leg</button>
+                <span class="field-label">Entry</span>
+                <button type="button" class="btn-small" id="add-entry-leg">+ Split</button>
               </div>
               <div id="entry-legs"></div>
               <div class="agg" id="entry-agg" hidden></div>
             </div>
-
-            <div class="grid3 gap-b">
-              <div class="field"><label for="f-stop">Stop loss</label><input id="f-stop" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
-              <div class="field"><label for="f-target">Target</label><input id="f-target" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
-              <div class="field"><label for="f-rr">R:R planned</label><input id="f-rr" type="text" placeholder="—" readonly></div>
+            <div class="legs">
+              <div class="legs-bar">
+                <span class="field-label">Exit</span>
+                <button type="button" class="btn-small" id="add-exit-leg">+ Split</button>
+              </div>
+              <div id="exit-legs"></div>
+              <div class="agg" id="exit-agg" hidden></div>
             </div>
-            <div class="grid3 gap-b">
-              <div class="field"><label for="f-ticksRisk">Points risked <span class="dim normal">(auto)</span></label><input id="f-ticksRisk" type="text" placeholder="—" readonly></div>
-              <div class="field"><label for="f-maxRisk">Max $ risk <span class="dim normal">(auto)</span></label><input id="f-maxRisk" type="text" placeholder="—" readonly></div>
-              <div class="field"><label for="f-catalyst">Catalyst</label><input id="f-catalyst" type="text" placeholder="e.g. CPI, NFP, FOMC, NY open"></div>
+          </div>
+          <div class="ticket-fields">
+            <div class="field">
+              <label for="f-stop">Stop loss</label>
+              <input id="f-stop" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
             </div>
-
+            <div class="field">
+              <label for="f-target">Target</label>
+              <input id="f-target" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="f-commission">Fees ($)</label>
+              <input id="f-commission" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="ticket-results">
+            <div class="field">
+              <label for="f-netPnl">Net P&amp;L</label>
+              <div class="pval">
+                <span class="pval-sym" aria-hidden="true">$</span>
+                <input id="f-netPnl" class="big" type="text" placeholder="—" readonly />
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-r">R multiple</label>
+              <input id="f-r" type="text" placeholder="—" readonly />
+            </div>
+            <div class="field">
+              <label for="f-rr">R:R planned</label>
+              <input id="f-rr" type="text" placeholder="—" readonly />
+            </div>
+            <div class="field">
+              <label for="f-maxRisk">Max $ risk</label>
+              <input id="f-maxRisk" type="text" placeholder="—" readonly />
+            </div>
+          </div>
+          <ul class="form-errors" id="form-errors" role="alert" hidden></ul>
+          <div class="ticket-actions">
+            <button type="button" class="btn btn-ghost" id="clear-btn">Clear</button>
+            <button type="button" class="btn btn-ghost danger" id="cancel-edit-btn" hidden>Cancel edit</button>
+            <span class="key-hint">Ctrl + Enter</span>
+            <button type="submit" class="btn btn-primary" id="save-btn">Save trade</button>
+          </div>
+        </div>
+        <details class="extras">
+          <summary>Timing &amp; risk</summary>
+          <div class="extra-body">
+            <div class="grid3">
+              <div class="field">
+                <label for="f-entryTime">Entry time</label>
+                <input id="f-entryTime" type="time" />
+              </div>
+              <div class="field">
+                <label for="f-exitTime">Exit time</label>
+                <input id="f-exitTime" type="time" />
+              </div>
+              <div class="field">
+                <label for="f-session">Session</label>
+                <select id="f-session">
+                  <option value="">Select</option>
+                  <option>Asia</option>
+                  <option>London</option>
+                  <option>NY AM</option>
+                  <option>NY PM</option>
+                  <option>Overnight</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-managedStop">
+                  Managed stop
+                  <span class="dim normal">(BE/trail)</span>
+                </label>
+                <input id="f-managedStop" type="number" min="0" step="0.01" inputmode="decimal" placeholder="if moved" />
+              </div>
+              <div class="field">
+                <label for="f-ticksRisk">Points risked</label>
+                <input id="f-ticksRisk" type="text" placeholder="—" readonly />
+              </div>
+              <div class="field">
+                <label for="f-grossPnl">Gross P&amp;L</label>
+                <div class="pval">
+                  <span class="pval-sym" aria-hidden="true">$</span>
+                  <input id="f-grossPnl" type="text" placeholder="—" readonly />
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details class="extras">
+          <summary>Setup &amp; mindset</summary>
+          <div class="extra-body">
+            <div class="grid2 gap-b">
+              <div class="field">
+                <label for="f-condition">Market conditions</label>
+                <select id="f-condition">
+                  <option value="">Select</option>
+                  <option>Trending</option>
+                  <option>Ranging</option>
+                  <option>Choppy</option>
+                  <option>News-driven</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-catalyst">Catalyst</label>
+                <input id="f-catalyst" type="text" placeholder="e.g. CPI, NFP, FOMC, NY open" />
+              </div>
+            </div>
             <div class="field gap-b">
-              <span class="field-label" id="strat-label">Strategy / setup <span class="dim normal">(select all that apply)</span></span>
+              <span class="field-label" id="strat-label">
+                Strategy / setup
+                <span class="dim normal">(select all that apply)</span>
+              </span>
               <div class="tag-group" id="strat-tags" role="group" aria-labelledby="strat-label"></div>
-              <input id="f-strat-custom" type="text" placeholder="or type other strategies, separated by |" aria-label="Other strategies" class="mt-6">
+              <input
+                id="f-strat-custom"
+                type="text"
+                placeholder="or type other strategies, separated by |"
+                aria-label="Other strategies"
+                class="mt-6"
+              />
             </div>
             <div class="field gap-b">
               <label for="f-thesis">Thesis</label>
-              <textarea id="f-thesis" placeholder="e.g. MES reclaimed VWAP after the NY open selloff. Expecting continuation to the prior session high. Stop below VWAP."></textarea>
+              <textarea
+                id="f-thesis"
+                placeholder="e.g. MES reclaimed VWAP after the NY open selloff. Expecting continuation to the prior session high. Stop below VWAP."
+              ></textarea>
             </div>
             <div class="grid2">
               <div class="field">
                 <span class="field-label" id="conf-label">Confidence at entry (1 low · 5 high)</span>
                 <div class="conf-row" id="conf-btns" role="group" aria-labelledby="conf-label"></div>
               </div>
-              <div class="field"><label for="f-emo">Emotional state at entry</label><input id="f-emo" type="text" placeholder="e.g. Calm, FOMO, revenge, patient..."></div>
+              <div class="field">
+                <label for="f-emo">Emotional state at entry</label>
+                <input id="f-emo" type="text" placeholder="e.g. Calm, FOMO, revenge, patient..." />
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="form-section">
-          <h2 class="section-label">Result</h2>
-          <div class="form-card">
-            <div class="legs gap-b">
-              <div class="legs-bar">
-                <span class="field-label">Exit legs <span class="dim normal">(price × contracts each)</span></span>
-                <button type="button" class="btn-small" id="add-exit-leg">+ Add leg</button>
-              </div>
-              <div id="exit-legs"></div>
-              <div class="agg" id="exit-agg" hidden></div>
+        </details>
+        <details class="extras">
+          <summary>Notes &amp; screenshot</summary>
+          <div class="extra-body">
+            <div class="field">
+              <label for="f-notes">Notes</label>
+              <textarea id="f-notes" placeholder="What stood out?"></textarea>
             </div>
-
-            <div class="grid3 gap-b">
-              <div class="field"><label for="f-exitTime">Exit time</label><input id="f-exitTime" type="time"></div>
-              <div class="field"><label for="f-managedStop">Managed stop <span class="dim normal">(BE/trail)</span></label><input id="f-managedStop" type="number" min="0" step="0.01" inputmode="decimal" placeholder="if moved"></div>
-              <div class="field"><label for="f-commission">Commission ($)</label><input id="f-commission" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 0.50"></div>
+            <div class="field gap-b">
+              <span class="field-label">Screenshot</span>
+              <div class="img-drop" id="img-drop-zone" tabindex="0" role="button" aria-label="Add screenshot: click, drop or paste an image">
+                <input type="file" id="img-file-input" accept="image/*" hidden />
+                <div class="img-label" id="img-drop-label">
+                  Click, drag &amp; drop, or
+                  <kbd>Ctrl+V</kbd>
+                  to paste a screenshot
+                </div>
+                <div class="img-label warn" id="img-uploading" hidden>
+                  Uploading
+                  <span class="spinner" aria-hidden="true"></span>
+                </div>
+                <div class="img-preview-wrap" id="img-preview-wrap" hidden>
+                  <div class="img-link" id="img-link-display"></div>
+                </div>
+              </div>
+              <input
+                id="f-chart"
+                type="url"
+                placeholder="Image URL (filled in after upload, or paste one)"
+                aria-label="Screenshot URL"
+                class="mt-6"
+              />
             </div>
-            <div class="grid4 gap-b">
-              <div class="field"><label for="f-grossPnl">Gross P&amp;L <span class="dim normal">(auto)</span></label>
-                <div class="pval"><span class="pval-sym" aria-hidden="true">$</span><input id="f-grossPnl" type="text" placeholder="—" readonly></div>
-              </div>
-              <div class="field"><label for="f-netPnl">Net P&amp;L <span class="dim normal">(auto)</span></label>
-                <div class="pval"><span class="pval-sym" aria-hidden="true">$</span><input id="f-netPnl" class="big" type="text" placeholder="—" readonly></div>
-              </div>
-              <div class="field"><label for="f-r">R multiple <span class="dim normal">(auto)</span></label><input id="f-r" type="text" placeholder="—" readonly></div>
-              <div class="field">
-                <span class="field-label" id="out-label">Outcome</span>
-                <div class="outcome-row" id="outcome-btns" role="group" aria-labelledby="out-label"></div>
-              </div>
+          </div>
+        </details>
+        <details class="extras">
+          <summary>Review</summary>
+          <div class="extra-body">
+            <div class="field">
+              <span class="field-label" id="out-label">Outcome</span>
+              <div class="outcome-row" id="outcome-btns" role="group" aria-labelledby="out-label"></div>
             </div>
-            <div class="field gap-b"><label for="f-post">What actually happened vs your thesis</label><textarea id="f-post" placeholder="e.g. Price reclaimed VWAP but stalled at the prior session high. Volume dried up and it reversed..."></textarea></div>
+            <div class="field gap-b">
+              <label for="f-post">What actually happened vs your thesis</label>
+              <textarea
+                id="f-post"
+                placeholder="e.g. Price reclaimed VWAP but stalled at the prior session high. Volume dried up and it reversed..."
+              ></textarea>
+            </div>
             <div class="grid2 gap-b">
-              <div class="field"><label for="f-right">What you did right</label><textarea id="f-right" placeholder="e.g. Respected stop, waited for confirmation..."></textarea></div>
-              <div class="field"><label for="f-lesson">Key lesson</label><textarea id="f-lesson" placeholder="One thing to take forward from this trade..."></textarea></div>
+              <div class="field">
+                <label for="f-right">What you did right</label>
+                <textarea id="f-right" placeholder="e.g. Respected stop, waited for confirmation..."></textarea>
+              </div>
+              <div class="field">
+                <label for="f-lesson">Key lesson</label>
+                <textarea id="f-lesson" placeholder="One thing to take forward from this trade..."></textarea>
+              </div>
             </div>
             <div class="field gap-b">
               <span class="field-label" id="mistake-label">Mistake type</span>
               <div class="tag-group" id="mistake-tags" role="group" aria-labelledby="mistake-label"></div>
             </div>
-            <div class="field gap-b">
-              <span class="field-label">Screenshot</span>
-              <div class="img-drop" id="img-drop-zone" tabindex="0" role="button" aria-label="Add screenshot: click, drop or paste an image">
-                <input type="file" id="img-file-input" accept="image/*" hidden>
-                <div class="img-label" id="img-drop-label">Click, drag &amp; drop, or <kbd>Ctrl+V</kbd> to paste a screenshot</div>
-                <div class="img-label warn" id="img-uploading" hidden>Uploading<span class="spinner" aria-hidden="true"></span></div>
-                <div class="img-preview-wrap" id="img-preview-wrap" hidden>
-                  <div class="img-link" id="img-link-display"></div>
-                </div>
-              </div>
-              <input id="f-chart" type="url" placeholder="Image URL (filled in after upload, or paste one)" aria-label="Screenshot URL" class="mt-6">
-            </div>
-            <div class="field"><label for="f-notes">Additional notes</label><textarea id="f-notes" placeholder="Any extra context, observations, or follow-up thoughts..."></textarea></div>
-            <ul class="form-errors" id="form-errors" role="alert" hidden></ul>
-            <div class="btn-row">
-              <button type="submit" class="btn btn-primary" id="save-btn">Save trade</button>
-              <button type="button" class="btn btn-ghost" id="clear-btn">Clear</button>
-              <button type="button" class="btn btn-ghost danger" id="cancel-edit-btn" hidden>Cancel edit</button>
-            </div>
           </div>
-        </div>
+        </details>
       </form>
     </section>
 

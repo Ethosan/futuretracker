@@ -78,9 +78,10 @@ export function renderFinance() {
     b.date.localeCompare(a.date),
   );
   root.innerHTML = `<header class="page-header"><h1 class="page-title" id="finance-title">Finance</h1>
- <p class="page-sub">Payouts and out-of-pocket costs · USD</p>
+ <p class="page-sub">Cash flow · USD</p>
  <div class="header-tools"><select aria-label="Transaction month" id="ledger-period"><option value="">All months</option>${options([...new Set([...scoped.map((r) => r.date.slice(0, 7)), period].filter(Boolean))].sort().reverse(), period)}</select>
- <button class="btn btn-primary" id="new-payment">+ Add transaction</button></div></header>
+ <button class="btn btn-ghost" id="new-fee">+ Eval fee</button>
+ <button class="btn btn-primary" id="new-payment">+ Payout</button></div></header>
  <form class="panel entry" id="payment" ${current ? "" : "hidden"}>
  ${accountField(current?.account ?? account)}${dateField("Payment date", current?.date || isoDate())}
  <label>Category<select name="kind">${options(kinds, current?.kind)}</select></label>
@@ -98,7 +99,7 @@ export function renderFinance() {
    )
    .join("")}</div>
  <details class="panel" id="stages"><summary>Account stages · ${history.length} saved</summary>
- <p class="hint">Choose the account exactly as it appears in your journal. Leave the date blank to include past trades. A later stage applies from its start date.</p>
+ <p class="hint">Leave the date blank for all history. Later stages start on the selected date.</p>
  <form id="stage-form" class="entry">${accountField(account)}<label>Stage<select name="stage">${options(stages, state.stage)}</select></label>
  <label>Start date<input name="date" type="date"></label><button class="btn btn-primary">Save stage</button></form>
  ${history.map((h) => `<div class="stage-row"><b>${esc(h.account)}</b> ${h.stage} · ${h.date === "0001-01-01" ? "From the beginning" : h.date}<button class="btn-small" data-remove-stage="${esc(h.id)}">Remove</button></div>`).join("")}</details>
@@ -116,7 +117,7 @@ export function renderFinance() {
       editing = null;
       refresh();
       if (open) $("stages").open = true;
-      toast("Saved. Filters apply to the results.");
+      toast("Saved");
     } catch (e) {
       toast(e.message, true);
     }
@@ -125,12 +126,16 @@ export function renderFinance() {
     period = e.target.value;
     renderFinance();
   };
-  $("new-payment").onclick = () => {
+  function startPayment(kind) {
     editing = null;
     renderFinance();
     $("payment").hidden = false;
-    $("payment").elements.account.focus();
-  };
+    const fields = $("payment").elements;
+    fields.kind.value = kind;
+    (fields.account.value ? fields.amount : fields.account).focus();
+  }
+  $("new-payment").onclick = () => startPayment("Payout");
+  $("new-fee").onclick = () => startPayment("Evaluation fee");
   $("cancel-payment").onclick = () => {
     editing = null;
     renderFinance();

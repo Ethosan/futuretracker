@@ -70,7 +70,9 @@ function renderMonth(days, year) {
       const day = days[date];
       const number = `<span class="${date === today ? "today" : ""}">${i}</span>`;
       if (!day) {
-        grid += `<div>${number}</div>`;
+        grid += date <= today
+          ? `<button class="empty-date" data-new-date="${date}" aria-label="Add trade on ${date}">${number}</button>`
+          : `<div>${number}</div>`;
         continue;
       }
       weekly += day.pnl;
@@ -190,7 +192,7 @@ export function renderHeatmap() {
       </tbody></table></div>`;
 }
 
-export function setupHeatmap({ openDay }) {
+export function setupHeatmap({ openDay, addDay }) {
   function shift(delta) {
     const d = new Date(state.heatmapYear, month + delta * (annual ? 12 : 1), 1);
     state.heatmapYear = d.getFullYear();
@@ -210,6 +212,8 @@ export function setupHeatmap({ openDay }) {
     renderHeatmap();
   };
   $("month").onclick = (e) => {
+    const empty = e.target.closest("[data-new-date]");
+    if (empty) return addDay(empty.dataset.newDate);
     const cell = e.target.closest("[data-date]");
     if (cell) openDay(cell.dataset.date);
   };

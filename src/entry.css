@@ -1,0 +1,319 @@
+#view-log-trade {
+  max-width: 1000px;
+  padding-top: 20px;
+}
+.main:has(#view-log-trade.active) .source-bar:not(:has([data-connected])) {
+  display: none;
+}
+#ts-preview {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 4px 0;
+}
+.ticket .field {
+  gap: 0;
+}
+#view-log-trade .page-header {
+  margin: 0;
+  padding-bottom: 16px;
+}
+.ticket,
+.extras {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 3px 8px #33206906;
+}
+.ticket {
+  padding: clamp(16px, 2.1vw, 28px);
+  display: grid;
+  gap: 18px;
+}
+.ticket-head,
+.ticket-fields,
+.fill-pair,
+.ticket-results {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.ticket-head {
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 1fr);
+}
+.ticket-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ticket .field label,
+.ticket .field-label {
+  display: block;
+  font-size: 0.83rem;
+  font-weight: 550;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 6px;
+}
+.ticket .field input,
+.ticket .field select,
+.ticket .leg-row input {
+  min-height: 42px;
+  min-width: 0;
+  border-radius: 9px;
+  font-size: 0.95rem;
+  background: #fcfbff;
+  border: 1px solid #cbc7dc;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ticket .field :is(select, input):focus,
+.ticket .leg-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #674bce15;
+}
+#side {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1eff8;
+}
+#side button {
+  min-height: 36px;
+  flex: 1;
+  font-size: 0.89rem;
+  color: #574e70;
+  border-radius: 7px;
+  font-weight: 600;
+}
+#side button:hover {
+  background: white;
+}
+#side [data-value="Long"][aria-pressed="true"] {
+  background: #067853;
+  color: white;
+}
+#side [data-value="Short"][aria-pressed="true"] {
+  background: #bd2842;
+  color: white;
+}
+#side:has([aria-invalid]) {
+  box-shadow: 0 0 0 1px var(--red);
+}
+.ticket .legs-bar {
+  margin: 0 0 5px;
+  min-height: 24px;
+}
+.ticket .legs-bar span {
+  margin: 0;
+}
+.ticket .legs-bar button {
+  padding: 3px 5px;
+  font-weight: 550;
+  font-size: 0.8rem;
+  color: var(--accent);
+  border: 0;
+}
+.ticket .legs-bar button:hover {
+  background: var(--accent-dim);
+}
+.ticket .leg-row:only-child > :not(.leg-price) {
+  display: none;
+}
+.ticket .leg-row:last-child {
+  margin-bottom: 0;
+}
+.ticket .leg-row input.leg-price {
+  font-size: 1.12rem;
+  font-weight: 550;
+  width: 100%;
+}
+.ticket .leg-row .leg-contracts {
+  width: 4rem;
+}
+.ticket .leg-row button {
+  padding: 10px 7px;
+}
+.ticket .legs {
+  min-width: 0;
+}
+.ticket .ticket-results {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #f6f5fb;
+  padding: 15px 18px;
+  border: 1px solid #ebe8f5;
+  border-radius: 12px;
+}
+.ticket .ticket-results input[readonly] {
+  padding: 0;
+  min-height: 0;
+  height: 28px;
+  color: var(--text);
+  font-size: 1.14rem;
+  font-weight: 640;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.ticket .ticket-results label {
+  margin: 0;
+  font-size: 0.78rem;
+}
+.ticket-results .pval-sym {
+  display: none;
+}
+.ticket-results .pval:has(input:not(:placeholder-shown))::before {
+  content: "$";
+  font-weight: 600;
+}
+.ticket-results .pval {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.ticket-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ticket-actions button {
+  min-height: 42px;
+}
+#save-btn {
+  min-width: 140px;
+}
+.key-hint {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-left: auto;
+}
+.extras {
+  margin-top: 10px;
+  border-radius: 12px;
+}
+.extras summary {
+  cursor: pointer;
+  padding: 15px 20px;
+  color: #48415e;
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+.extras summary:hover,
+.extras[open] summary {
+  color: var(--accent);
+}
+.extra-body {
+  padding: 4px 20px 20px;
+}
+.extra-body .outcome-row {
+  margin-bottom: 16px;
+}
+#sources {
+  background: white;
+  border-radius: 0 0 14px 14px;
+}
+#sources input,
+#sources textarea {
+  border-radius: 8px;
+}
+#sources summary {
+  font-weight: 600;
+}
+#sources .install-help {
+  margin-bottom: 12px;
+}
+#sources .install-help summary {
+  color: var(--muted);
+}
+#sources .section-label {
+  margin-bottom: 8px;
+}
+#sources #last-delivery:empty,
+#capture-status:empty {
+  display: none;
+}
+.empty-date:hover::after {
+  content: "+";
+  font-size: 1.2rem;
+  color: var(--accent);
+  align-self: center;
+  margin: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .extra-body {
+    animation: journal-in 0.16s ease-out;
+  }
+  #side button {
+    transition:
+      color 0.12s,
+      background-color 0.12s;
+  }
+}
+@media (max-width: 700px) {
+  #view-log-trade {
+    padding: 14px 12px 28px;
+  }
+  .ticket {
+    gap: 12px;
+    padding: 14px;
+  }
+  .ticket-head,
+  .fill-pair,
+  .ticket-fields,
+  .ticket .ticket-results {
+    gap: 10px;
+  }
+  .ticket-head {
+    grid-template-columns: minmax(0, 1fr) minmax(135px, 1fr);
+  }
+  .ticket-fields:has(#side) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ticket-fields:has(#side) > .field:last-child {
+    grid-column: 1/-1;
+  }
+  .ticket .ticket-results {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
+  }
+  .ticket .field input,
+  .ticket .field select,
+  .ticket .leg-row input {
+    font-size: 1rem;
+    padding-inline: 7px;
+    width: 100%;
+  }
+  .ticket .ticket-results input[readonly] {
+    font-size: 1.03rem;
+  }
+  .key-hint {
+    visibility: hidden;
+    font-size: 0;
+  }
+  .ticket-actions {
+    gap: 5px;
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding: 6px 0;
+    z-index: 1;
+  }
+  #save-btn {
+    min-width: 0;
+    flex: 1;
+  }
+  .ticket-actions button {
+    padding: 9px;
+  }
+  .fill-pair:has(.leg-row:nth-child(2)) {
+    grid-template-columns: 1fr;
+  }
+  .ticket .legs-bar button {
+    padding: 7px 0;
+  }
+  #view-log-trade .ticket label {
+    font-size: 0.77rem;
+  }
+}

@@ -1,6 +1,16 @@
 // Trade maths and conversions: average fills, P&L, risk, R, validation, and sheet rows to and from trades.
 import { COLUMNS, POINT_VALUE } from "./constants.js";
 
+// Reuse the size only after a manual save on the same account in this session.
+export function entryDefaults(filter, recent, trades) {
+  const account = filter === "all" ? recent?.account || "" : filter;
+  if (recent?.account === account) {
+    return {account, instrument:recent.instrument, contracts:recent.contracts || 1};
+  }
+  const previous = account && trades.findLast(t=>t.account===account && t.instrument);
+  return {account, instrument:previous?.instrument || "", contracts:1};
+}
+
 export function filterAccounts(trades, account) {
   if (account === "all") return trades;
   return trades.filter(t => (t.account || "Live") === account ||
@@ -169,7 +179,7 @@ export function validateTrade({
   if (dir !== "Long" && dir !== "Short") {
     add(
       "f-dir",
-      "Pick Long or Short. It decides whether price going up is a win.",
+      "Choose Long or Short.",
     );
   }
   if (!entryLegs.length) {
