@@ -33,6 +33,24 @@ Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth clie
 
 > **About this source.** The original source was only on GitHub, and that account was suspended in October 2026. This code was rebuilt on 19 Oct 2026 from the live site's built files. The account came back on 28 Oct 2026, and the original source is now kept on the tag [`archive/github-main-2026-10-17`](https://gitlab.com/eatentam/futuretracker/-/tree/archive/github-main-2026-10-17) for reference; `main` (this rebuild) is the one to work on. The names, comments and file layout are new, but the behaviour is the same: the rebuilt app was checked against the live one in demo mode, screen by screen (139 screens, including charts pixel for pixel, logging a trade, and the first-run setup screen), with no differences.
 
+## Connected accounts
+
+Open **Connect trades** outside demo mode. The account filter applies to the log, heatmap, reviews, stats and exports. Use a consistent, distinct account ID for every account. Imported rows use the journal's selected storage.
+
+- **TradeSystem** — Copy your own rows from one account's Trades table, specify the account and import. The parser expects English exit timestamps in EST or EDT, symbol, quantity, side and signed dollar results. Yearless rows are interpreted as recent history. Dates use device local time. Reported P&L is preserved while you add notes. Add both fill prices to recalculate.
+- **TradingView Paper Trading** — Select the English Balance History CSV with ISO date and local time, realized P&L value, USD currency and Action columns. Use one file per account. Chromium can watch that file while the page is open. Re-export over it to update. Each close including a partial exit is counted separately. Separate fee rows are excluded. No TradingView page access or brokerage credentials are used.
+
+Check results against the platform. Only supported instruments are imported. Identical rows without execution IDs can be ambiguous across pages. Avoid mixing overlapping sources or importing the same activity under different labels.
+
+### Optional TradeSystem extension for authorized testing
+
+[TradeSystem terms](https://tradesystem.io/terms) prohibit scraping. Obtain explicit authorization from TradeSystem before using automatic table reading. The signed-in layout has not been verified. This is an experimental, read-only adapter.
+
+1. Load the extension directory unpacked in Chrome or Edge. Reload the production journal and enable receiving under **Connect trades → Authorized extension** in one journal tab.
+2. On TradeSystem open the Trades table. With authorization, use **Watch closed trades** in the extension. It checks for row account IDs or one active account control. If needed use **Identify account label**, click the exact single-account label, then start watching. Never point it at a combined view. Verify the name in the popup. Restart after reloading, or reselect a replaced label.
+3. Leave the table open and updating. Only rendered rows are available. The first batch includes visible history. Check the popup for skipped rows. Clearing the extension queue discards undelivered rows. Deleting a journal row does not prevent future re-import.
+4. For exit screenshots, filter the journal to that account, select the instrument and share a dedicated permitted chart tab. The entire tab is captured when a fresh matching exit arrives. Keep the chart on that instrument. Changing the journal account stops sharing. Delivery delays, stale timestamps or browser throttling can prevent capture. The extension does not infer entries, stops or targets.
+
 ## Features
 
 - **Log a trade.** Instrument, account, direction, session and market conditions, with several entry legs at different prices. Average fill, P&L, risk and R work themselves out as you type.

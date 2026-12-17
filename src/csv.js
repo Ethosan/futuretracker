@@ -19,7 +19,7 @@ export function tradesToCsv(trades) {
 `);
 }
 
-function parseCsv(text) {
+export function parseCsv(text) {
   const rows = [];
   let row = [],
     cell = "",

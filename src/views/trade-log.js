@@ -85,7 +85,7 @@ function tradeRow(trade) {
     r = rMultipleOf(trade);
   return `<tr class="trade-row" data-id="${esc(trade.id)}" tabindex="0" aria-label="${esc(trade.instrument || "Trade")} ${esc(trade.date)} ${money(trade.netPnl)}. Open">
     <td class="dim nowrap">${esc(trade.date)}</td>
-    <td class="dim">${esc(timeIn(trade.entryTime, trade.date, state.cfg.timezone))}</td>
+    <td class="dim">${trade.entryTime ? esc(timeIn(trade.entryTime, trade.date, state.cfg.timezone)) : trade.exitTime ? "Exit " + esc(timeIn(trade.exitTime, trade.date, state.cfg.timezone)) : "—"}</td>
     <td><span class="sym">${esc(trade.instrument || "—")}</span></td>
     <td class="col-acct">${account}</td>
     <td class="${trade.dir === "Long" ? "pos" : trade.dir === "Short" ? "neg" : "dim"}">${esc(trade.dir || "—")}</td>
@@ -106,7 +106,7 @@ export function renderTradeLog() {
   const shown = applyFilters(trades).sort(
     (a, b) =>
       (b.date || "").localeCompare(a.date || "") ||
-      (b.entryTime || "").localeCompare(a.entryTime || ""),
+      (b.entryTime || b.exitTime || "").localeCompare(a.entryTime || a.exitTime || ""),
   );
   $("log-empty").hidden = shown.length > 0 || $("log-loading").hidden === false;
   $("log-empty").textContent = trades.length

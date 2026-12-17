@@ -1,6 +1,12 @@
 // Trade maths and conversions: average fills, P&L, risk, R, validation, and sheet rows to and from trades.
 import { COLUMNS, POINT_VALUE } from "./constants.js";
 
+export function filterAccounts(trades, account) {
+  if (account === "all") return trades;
+  return trades.filter(t => (t.account || "Live") === account ||
+    (account === "Prop" && t.account?.startsWith("Prop · ")));
+}
+
 function averageFill(legs) {
   const total = legs.reduce((sum, leg) => sum + leg.contracts, 0);
   return total
