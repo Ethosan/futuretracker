@@ -192,6 +192,38 @@
       </div>
     </div>
 
+    <div class="source-bar">
+      <select id="journal-account" aria-label="Filter journal by account"></select>
+      <button type="button" class="btn-small" id="sources-toggle" aria-controls="sources" aria-expanded="false">Connect trades</button>
+    </div>
+    <section id="sources" hidden aria-label="Trade connections">
+      <div>
+        <h2 class="section-label">TradeSystem</h2>
+        <p>Copy your own rows from one account’s Trades table, including the Exit time, symbol, quantity, direction and P&amp;L.</p>
+        <input id="ts-name" aria-label="TradeSystem account" placeholder="TradeSystem account ID" maxlength="64">
+        <div class="field"><textarea id="ts-rows" rows="2" aria-label="TradeSystem rows" placeholder="Paste your trades here"></textarea></div>
+        <button type="button" class="btn-small" id="ts-import">Import closed trades</button>
+        <details>
+        <summary>Authorized extension</summary>
+        <p id="bridge-info">TradeSystem prohibits scraping. Only enable the watcher with explicit authorization from TradeSystem.</p>
+        <label><input type="checkbox" id="receive"> Save closed trades to this journal</label>
+        <p>Includes existing visible rows. Keep both tabs open. Only use single-account tables or rows with account IDs.</p>
+        <button type="button" class="btn-small" id="share-chart">Share chart tab for exit shots</button>
+        <select id="shot-symbol" aria-label="Chart symbol"><option>MNQ</option><option>MES</option><option>MGC</option><option>XAUUSD</option></select>
+        <p id="shot-info">Filter to one TradeSystem account first. The entire shared tab is saved on this device for new matching exits. Only share a permitted chart.</p>
+        </details>
+      </div>
+      <div>
+        <h2 class="section-label">TradingView · Paper Trading</h2>
+        <p>Export English Balance History with USD P&amp;L. Each closing row counts separately. Separate fees are excluded. Use local time.</p>
+        <input id="paper-name" aria-label="Paper account name" placeholder="Paper account name" maxlength="64">
+        <button type="button" class="btn-small" id="paper-open">Import CSV</button>
+        <button type="button" class="btn-small" id="paper-watch">Watch export file</button>
+        <input id="paper-file" type="file" accept=".csv" hidden>
+        <p>Watching imports changes when you overwrite the same file. Use a separate file for each account.</p>
+      </div>
+      <output id="capture-status" aria-live="polite"></output>
+    </section>
     <!-- LOG TRADE -->
     <section id="view-log-trade" class="view active" aria-labelledby="h-log-trade">
       <header class="page-header">

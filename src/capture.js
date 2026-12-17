@@ -1,0 +1,295 @@
+import { state, getStore } from "./state.js";
+import { $, toast } from "./ui.js";
+import { normalizeTrade } from "./trade.js";
+import {
+  fromTradingView,
+  fromTradeSystem,
+  pastedTrades,
+} from "./closed-trades.js";
+import { imageDb } from "./screenshots.js";
+
+let shot;
+export function refreshAccounts() {
+  const select = $("journal-account");
+  const names = [
+    ...new Set(
+      state.trades
+        .map((t) => t.account)
+        .filter((name) => name && !["Live", "Prop", "all"].includes(name)),
+    ),
+  ].sort();
+  const options = ["all", "Live", "Prop", ...names];
+  if (!options.includes(state.account)) options.push(state.account);
+  const signature = JSON.stringify(options);
+  if (select.dataset.options !== signature) {
+    select.dataset.options = signature;
+    select.replaceChildren(
+      ...options.map(
+        (name) => new Option(name === "all" ? "All accounts" : name, name),
+      ),
+    );
+    const field = $("f-account");
+    const selected = field.value;
+    for (const option of [...field.options].slice(3))
+      if (option.value !== selected) option.remove();
+    for (const name of names)
+      if (![...field.options].some((o) => o.value === name))
+        field.add(new Option(name, name));
+  }
+  select.value = state.account;
+  if (shot && shot.account !== state.account) stopSharing();
+}
+
+function stopSharing() {
+  shot?.video.srcObject.getTracks().forEach((track) => track.stop());
+  shot = null;
+  $("share-chart").textContent = "Share chart tab for exit shots";
+  $("shot-info").textContent = "Chart sharing stopped.";
+  $("shot-symbol").disabled = false;
+}
+
+async function shareChart() {
+  if (shot) return stopSharing();
+  const account = state.account;
+  if (!account.startsWith("Prop · TradeSystem · ") || !$("receive").checked)
+    throw Error(
+      "Enable TradeSystem and filter to a single connected account first.",
+    );
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    audio: false,
+  });
+  const track = stream.getVideoTracks()[0];
+  if (
+    track.getSettings().displaySurface !== "browser" ||
+    state.account !== account ||
+    !$("receive").checked
+  ) {
+    track.stop();
+    throw Error("Choose a browser tab and keep the account selected.");
+  }
+  const video = document.createElement("video");
+  video.muted = true;
+  video.srcObject = stream;
+  shot = { video, account, start: Date.now(), symbol: $("shot-symbol").value };
+  track.onended = stopSharing;
+  $("shot-symbol").disabled = true;
+  $("share-chart").textContent = "Stop sharing";
+  $("shot-info").textContent =
+    "Saving new " +
+    shot.symbol +
+    " exit screenshots locally for " +
+    account +
+    ".";
+  try {
+    await video.play();
+  } catch (err) {
+    stopSharing();
+    throw err;
+  }
+}
+
+async function attachShot({ trade, stamp, row }) {
+  if (
+    !shot ||
+    !row ||
+    row.initial ||
+    row.observed < shot.start ||
+    trade.account !== shot.account ||
+    trade.instrument !== shot.symbol ||
+    Date.now() - row.observed > 15000 ||
+    Math.abs(Date.now() - stamp) > 90000
+  )
+    return;
+  const { video } = shot;
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  if (!canvas.width || video.readyState < 2) throw Error("Chart unavailable.");
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  const blob = await new Promise((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.9),
+  );
+  if (!blob || video !== shot?.video) return;
+  const key = crypto.randomUUID();
+  await imageDb().set(key, blob);
+  trade.chart = "device:" + key;
+}
+
+export function setupCapture(setAccount, render) {
+  const root = document.documentElement;
+  const status = (message) => ($("capture-status").textContent = message);
+  const fail = (error) => {
+    status(error.message);
+    toast(error.message, true);
+  };
+  const enabled = () => !state.demo && state.loadedAt && getStore();
+  $("journal-account").onchange = (e) => setAccount(e.target.value);
+  $("sources-toggle").hidden = state.demo;
+  $("sources-toggle").onclick = () => {
+    $("sources").hidden = !$("sources").hidden;
+    $("sources-toggle").setAttribute(
+      "aria-expanded",
+      String(!$("sources").hidden),
+    );
+    if (root.dataset.tradeBridge)
+      $("bridge-info").textContent =
+        "Extension connected. Use the watcher only with explicit authorization from TradeSystem.";
+  };
+  $("receive").onchange = (e) => {
+    root.dataset.tradeReceiver = e.target.checked ? "on" : "off";
+    if (!e.target.checked) stopSharing();
+    $("sources-toggle").textContent = e.target.checked
+      ? "Receiving trades"
+      : "Connect trades";
+  };
+  $("share-chart").hidden = !navigator.mediaDevices?.getDisplayMedia;
+  $("share-chart").onclick = () => shareChart().catch(fail);
+
+  async function save(items, skipped = 0) {
+    if (!enabled()) throw Error("Wait for your journal to load.");
+    const store = getStore();
+    await navigator.locks.request("futuretracker-import", async () => {
+      if (store !== getStore()) throw Error("Journal changed. Reconnect.");
+      const existing = new Set(state.trades.map((t) => t.id));
+      if (store.kind === "local")
+        for (const t of await store.loadTrades()) existing.add(t.id);
+      let count = 0,
+        missed = 0;
+      for (const item of items) {
+        const { trade } = item;
+        if (existing.has(trade.id)) continue;
+        if (item.row && !$("receive").checked) throw Error("Receiving paused.");
+        try {
+          await attachShot(item);
+        } catch {
+          missed++;
+        }
+        const result = await store.append(trade);
+        existing.add(trade.id);
+        state.trades.push({
+          ...normalizeTrade(trade),
+          pending: result?.status === "queued",
+        });
+        count++;
+      }
+      if (count) {
+        render();
+        dispatchEvent(new Event("tj:changed"));
+      }
+      status(
+        count +
+          " new closes · " +
+          skipped +
+          " unsupported · " +
+          missed +
+          " failed screenshots",
+      );
+    });
+  }
+
+  window.addEventListener("message", async (event) => {
+    if (
+      event.source !== window ||
+      event.origin !== location.origin ||
+      !enabled() ||
+      !$("receive").checked ||
+      !root.dataset.tradeBridge
+    )
+      return;
+    const { token, tradeBatch } = event.data || {};
+    if (
+      typeof token !== "string" ||
+      !Array.isArray(tradeBatch) ||
+      tradeBatch.length > 100
+    )
+      return;
+    try {
+      const items = tradeBatch.flatMap((row) => {
+        const item = fromTradeSystem(row);
+        return item ? [{ ...item, row }] : [];
+      });
+      await save(items, tradeBatch.length - items.length);
+      window.postMessage({ received: token }, location.origin);
+    } catch (error) {
+      fail(error);
+    }
+  });
+
+  $("ts-import").onclick = async () => {
+    try {
+      const { items, skipped } = pastedTrades(
+        $("ts-rows").value,
+        $("ts-name").value.trim(),
+      );
+      await save(items, skipped);
+      if (!skipped) $("ts-rows").value = "";
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  async function read(file, name) {
+    const { trades, skipped } = fromTradingView(await file.text(), name);
+    await save(
+      trades.map((trade) => ({ trade })),
+      skipped,
+    );
+  }
+  const paperName = () => $("paper-name").value.trim();
+  $("paper-open").onclick = () => $("paper-file").click();
+  $("paper-file").onchange = (e) => {
+    const file = e.target.files[0];
+    if (file) read(file, paperName()).catch(fail);
+    e.target.value = "";
+  };
+  let watcher;
+  const watch = $("paper-watch");
+  watch.hidden = !window.showOpenFilePicker;
+  function stop() {
+    clearInterval(watcher);
+    watcher = null;
+    $("paper-name").disabled = false;
+    watch.textContent = "Watch export file";
+  }
+  watch.onclick = async () => {
+    if (watcher) return stop();
+    const name = paperName();
+    if (!name) return fail(Error("Enter a paper account name first."));
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [
+          { description: "Balance History", accept: { "text/csv": [".csv"] } },
+        ],
+      });
+      let last,
+        busy = false;
+      const check = async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          const file = await handle.getFile();
+          if (file.lastModified !== last && watcher) {
+            await read(file, name);
+            last = file.lastModified;
+          }
+        } catch (error) {
+          stop();
+          fail(error);
+        } finally {
+          busy = false;
+        }
+      };
+      $("paper-name").disabled = true;
+      watch.textContent = "Stop watching";
+      watcher = setInterval(check, 5000);
+      await check();
+    } catch (error) {
+      if (error.name !== "AbortError") fail(error);
+    }
+  };
+  addEventListener("pagehide", () => {
+    stop();
+    stopSharing();
+  });
+}

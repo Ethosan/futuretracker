@@ -1,6 +1,7 @@
 /* global __APP_VERSION__ */
 // App start-up: connects storage, wires the screens together and handles navigation.
 import "./style.css";
+import { setupCapture, refreshAccounts } from "./capture.js";
 import { REFRESH_AFTER_MS } from "./constants.js";
 import { isoDate, money } from "./format.js";
 import { getToken } from "./google/auth.js";
@@ -159,6 +160,7 @@ addEventListener("tj:flushed", ({ detail }) => {
 });
 
 function renderCurrentView() {
+  refreshAccounts();
   RENDERERS[currentView]?.();
 }
 
@@ -354,6 +356,7 @@ setupConnection({
   },
 });
 
+setupCapture(setAccount, renderCurrentView);
 setAccount("all");
 
 $("exit-demo").addEventListener("click", exitDemo);

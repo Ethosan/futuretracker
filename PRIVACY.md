@@ -9,6 +9,10 @@ Trade Journal is a personal project by Ethan Tam. It's a futures trading journal
 - **This device:** trades stay in your browser's local storage. Anyone who uses that browser can see them. Settings has a button to delete them.
 - **Demo mode:** sample data in memory. Nothing is saved.
 
+## Trade connections
+
+Imports include account labels and use your selected journal storage. A watched CSV is read locally while the page is open. The optional extension queues visible trade rows in local extension storage until the journal acknowledges them or you clear the queue in the popup. Automatic exit screenshots save the entire shared tab on this device. Stop sharing before navigating to private content.
+
 ## Google data
 
 Your Google access token is kept in this browser tab only and expires after about an hour. Data from Google is shown to you in the app and is not sent anywhere else, sold, or shared. The app's use of information received from Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.

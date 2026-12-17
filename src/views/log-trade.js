@@ -141,6 +141,10 @@ function recalc() {
     dir: $("f-dir").value,
     commission: $("f-commission").value,
   });
+  const reported = state.editingId?.startsWith("closed-") && tradeById(state.editingId);
+  if (reported && !reported.entry && !entryLegs.length && !exitLegs.length) {
+    calc.net = reported.netPnl;
+  }
   lastCalc = calc;
   if (entryLegs.length && !contractsEdited) {
     $("f-contracts").value = calc.contracts;
@@ -259,6 +263,8 @@ function showErrors(errors) {
 
 async function saveTrade() {
   recalc();
+  const original = state.editingId?.startsWith("closed-") && tradeById(state.editingId);
+  const summary = original && !original.entry && !readLegs("entry").length && !readLegs("exit").length;
   const errors = validateTrade({
     instrument: $("f-instrument").value,
     dir: $("f-dir").value,
@@ -266,13 +272,18 @@ async function saveTrade() {
     exitLegs: readLegs("exit"),
     stop: parseFloat($("f-stop").value),
     target: parseFloat($("f-target").value),
-  });
+  }).filter(error => !summary || !["entry-legs", "exit-legs"].includes(error.field));
   showErrors(errors);
   if (errors.length) {
     return;
   }
   const editingId = state.editingId,
     trade = readForm(editingId || Date.now().toString());
+  if (summary) {
+    trade.netPnl = original.netPnl;
+    trade.contracts = original.contracts;
+    trade.outcome = original.outcome;
+  }
   setSync("loading", editingId ? "Updating..." : "Saving...");
   try {
     const queued =
@@ -405,8 +416,11 @@ export function startEdit(id) {
   if (trade.chart) {
     showImagePreview(trade.chart);
   }
-  recalc();
   state.editingId = trade.id;
+  recalc();
+  $("edit-mode-banner").textContent = trade.id.startsWith("closed-") && !trade.entry
+    ? "Reported result. Leave prices blank to keep the original P&L and quantity, or add both fills to recalculate."
+    : "Editing a saved trade. Press Update to save.";
   $("save-btn").textContent = "Update trade";
   $("cancel-edit-btn").hidden = false;
   $("edit-mode-banner").hidden = false;

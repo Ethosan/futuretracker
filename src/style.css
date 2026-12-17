@@ -425,6 +425,27 @@ kbd {
     opacity: 0.3;
   }
 }
+.source-bar, #sources {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px clamp(14px, 3vw, 32px);
+  max-width: 1400px;
+  border-bottom: 1px solid var(--border);
+}
+.source-bar select { width: min(58%, 360px); min-width: 0; }
+.source-bar button { white-space: nowrap; }
+#sources[hidden] { display: none; }
+#sources { align-items: flex-start; flex-wrap: wrap; gap: 22px; font-size: var(--fs-sm); }
+#sources > div { flex: 1 1 300px; min-width: 0; }
+#sources p { color: var(--muted); line-height: 1.55; margin: 10px 0; }
+#sources input[type=checkbox] { width: auto; accent-color: var(--accent); }
+#sources button, #sources input, #sources select { margin: 4px 0; }
+#sources select { width: auto; }
+#sources summary { margin-top: 10px; cursor: pointer; color: var(--accent); }
+#sources .btn-small, .source-bar .btn-small { min-height: 40px; }
+#capture-status { flex: 1 0 100%; color: var(--accent); }
+.col-acct .chip { white-space: normal; overflow-wrap: anywhere; max-width: 190px; }
 .main {
   flex: 1;
   overflow-y: auto;
@@ -732,6 +753,9 @@ kbd {
   text-transform: uppercase;
   color: var(--muted);
 }
+.source-bar select,
+#sources select,
+#sources input:not([type=checkbox]),
 .field input,
 .field select,
 .field textarea {
@@ -745,6 +769,9 @@ kbd {
   transition: border-color 0.15s;
   width: 100%;
 }
+.source-bar select:focus,
+#sources select:focus,
+#sources input:focus,
 .field input:focus,
 .field select:focus,
 .field textarea:focus {

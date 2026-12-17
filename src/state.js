@@ -10,6 +10,7 @@ import { sheetsStore } from "./google/sheets.js";
 import { appsScriptStore } from "./stores/apps-script.js";
 import { localStore, memoryStore } from "./stores/local.js";
 import { offlineStore } from "./stores/offline.js";
+import { filterAccounts } from "./trade.js";
 
 const CONFIG_KEY = "tj_config";
 
@@ -146,13 +147,7 @@ export function forgetAll() {
 }
 
 export function visibleTrades() {
-  return state.account === "all"
-    ? state.trades
-    : state.account === "Live"
-      ? state.trades.filter(
-          (trade) => trade.account === "Live" || !trade.account,
-        )
-      : state.trades.filter((trade) => trade.account === state.account);
+  return filterAccounts(state.trades, state.account);
 }
 
 export const tradeById = (id) =>

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+body{width:270px;margin:16px;background:#141517;color:#eee;font:14px/1.5 system-ui}
+button{width:100%;border:0;background:#c8f56a;border-radius:8px;padding:10px;font-weight:600;cursor:pointer;margin:4px 0}
+#stop,#clear{background:#303236;color:white}
+</style>
+<strong>FutureTracker · TradeSystem</strong>
+<p id="status">Checking tab…</p>
+<p>TradeSystem prohibits scraping. Use the watcher only with explicit authorization from TradeSystem.</p>
+<label><input type="checkbox" id="permission"> TradeSystem has authorized this integration for my account.</label>
+<button disabled id="watch">Watch closed trades</button>
+<button disabled id="pick">Identify account label</button>
+<button id="stop">Stop this tab</button>
+<p>Watch only your own Trades table. For rows without an account, identify the label that filters this table to one account. Never select a combined view.</p>
+<a style="color:#c8f56a" href="https://futuretracker.ethantam.dev/#trade-log" target="_blank">Open journal</a>
+<button id="clear">Clear pending trades</button>
+<script src="popup.js"></script>
