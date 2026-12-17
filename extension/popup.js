@@ -74,7 +74,7 @@ async function init() {
   document.querySelector("#controls").hidden = false;
   await chrome.scripting.executeScript({
     target: { tabId: tab.id },
-    files: ["watch.js"],
+    files: ["explorer.js", "watch.js"],
   });
   async function send(action) {
     status.textContent = await chrome.tabs.sendMessage(tab.id, action);

@@ -110,6 +110,7 @@ test("extension download is reproducible, unpackable and scoped to the journal",
       "panel.js",
       manifest.background.service_worker,
       ...Object.values(manifest.icons),
+      "explorer.js",
       "watch.js",
       ...manifest.content_scripts[0].js,
     ].sort(),
@@ -190,6 +191,16 @@ test("bridge tests expose only version and count, and delivery requires an ackno
   send({ received: token });
   await delivered;
   assert.deepEqual(removed, ["one"]);
+  pending.two = { name: "unsupported" };
+  const retry = tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  send({ partial: messages.at(-1).token, indices: [0] });
+  await retry;
+  assert.deepEqual(removed, ["one", "one"]);
+  delete pending.one;
+  const count = messages.length;
+  await tick();
+  assert.equal(messages.length, count);
 });
 
 test("chart plans are scoped to the journal link, short lived and single use", async () => {

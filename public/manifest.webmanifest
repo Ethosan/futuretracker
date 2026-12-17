@@ -1,15 +1,15 @@
 {
-  "name": "Trade Journal",
+  "name": "FutureTracker",
   "short_name": "Journal",
   "description": "A futures trading journal. Log each trade with what you felt and what you did wrong, then see where the money goes. Saves to your own Google Drive or this device.",
   "id": "/",
-  "start_url": "/#log-trade",
+  "start_url": "/#heatmap",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#f4f3fa",
-  "theme_color": "#f4f3fa",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
   "categories": ["finance", "productivity"],
   "launch_handler": { "client_mode": "focus-existing" },
   "icons": [
@@ -19,7 +19,7 @@
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Log a trade", "short_name": "Log", "url": "/#log-trade", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Log a trade", "short_name": "Log", "url": "/#heatmap", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Trade log", "short_name": "Trades", "url": "/#trade-log", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Stats", "short_name": "Stats", "url": "/#stats", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ],

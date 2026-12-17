@@ -7,8 +7,8 @@
       width: 308px;
       padding: 18px;
       margin: 0;
-      color: #201e34;
-      background: #f6f5fc;
+      color: #f8f8f5;
+      background: #0b0c0e;
       font: 13px/1.45 system-ui;
     }
     header,
@@ -25,15 +25,15 @@
     small,
     #pending {
       margin-left: auto;
-      color: #68647d;
+      color: #b9bcc3;
       font-size: 12px;
     }
     main {
-      background: white;
-      border: 1px solid #e2def1;
+      background: #17191b;
+      border: 1px solid #323437;
       box-shadow: 0 4px 14px #30256709;
       padding: 14px;
-      border-radius: 16px;
+      border-radius: 9px;
       margin: 16px 0;
     }
     #status {
@@ -43,19 +43,19 @@
     button {
       width: 100%;
       margin-top: 10px;
-      border: 1px solid #dcd6ef;
-      color: #513ba9;
-      background: #faf9ff;
-      border-radius: 10px;
+      border: 1px solid #46494e;
+      color: #f1f2ef;
+      background: #222427;
+      border-radius: 6px;
       padding: 10px;
       font: 600 13px system-ui;
       cursor: pointer;
       transition: filter 0.14s;
     }
     .primary {
-      background: #6443cf;
+      background: #c8f56a;
       border-color: transparent;
-      color: white;
+      color: #101309;
     }
     button:hover {
       filter: brightness(0.95);
@@ -67,15 +67,15 @@
     label,
     p {
       display: block;
-      color: #65617b;
+      color: #bdc0c6;
       font-size: 12px;
       margin: 10px 0 0;
     }
     input {
-      accent-color: #6243c5;
+      accent-color: #c8f56a;
     }
     a {
-      color: #5233b6;
+      color: #c8f56a;
       text-decoration: none;
       font-weight: 600;
     }
@@ -83,7 +83,7 @@
       text-decoration: underline;
     }
     #clear {
-      color: #aa304d;
+      color: #ff8080;
     }
   </style>
   <header>
@@ -109,7 +109,7 @@
         <button disabled id="pick">Identify account label</button
         ><button id="stop">Stop this tab</button>
       </section>
-      <p>Use one account. Enable receiving in Connect trades.</p>
+      <p>Open Trade Explorer for one account. Turn on Receive closed trades in the journal. Reloading stops capture.</p>
     </div>
   </main>
   <footer>

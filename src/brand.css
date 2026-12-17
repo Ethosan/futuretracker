@@ -1,0 +1,240 @@
+/* FutureTracker / graphite, signal lime and signed journal results. */
+html:root[data-theme="dark"] {
+  --ds-paper: #0b0c0e;
+  --ds-surface: #131517;
+  --ds-surface-2: #1b1d20;
+  --ds-surface-3: #222529;
+  --ds-ink: #f2f3ef;
+  --ds-muted: #a6abb2;
+  --ds-line: #2b2e31;
+  --ds-line-strong: #51555a;
+  --ds-accent: #c8f56a;
+  --ds-r-card: 8px;
+  --display: Inter, "Segoe UI", system-ui, sans-serif;
+  --mono: "DM Mono", Consolas, monospace;
+  --red: #ff838b;
+  font-variant-numeric: tabular-nums;
+}
+body {
+  font-family: var(--display);
+}
+.main {
+  background:
+    radial-gradient(#ffffff0c 0.8px, transparent 0.9px) center top/17px 17px,
+    var(--bg);
+}
+.logo-title {
+  text-transform: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.045em;
+}
+.logo-sub,
+.year-label,
+.num,
+.day-recap small,
+.win-mix,
+.performance header span,
+.performance dt,
+.calendar-grid .weekday,
+.calendar-grid small,
+.month-total,
+.sidebar-footer,
+.source-bar select,
+#sources-toggle {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+.logo-sub {
+  margin-top: 10px;
+}
+.page-title {
+  font-size: clamp(1.7rem, 3vw, 2.25rem);
+  letter-spacing: -0.045em;
+  font-weight: 570;
+}
+.source-bar {
+  background: var(--bg);
+  padding-block: 13px;
+}
+.source-bar select,
+#sources-toggle {
+  min-height: 36px;
+  padding-block: 7px;
+}
+.source-bar #sources-toggle[data-connected]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 7px;
+  vertical-align: 2px;
+}
+.panel,
+.ticket,
+.extras {
+  border-radius: 8px;
+  box-shadow: none;
+}
+#month .performance {
+  background:
+    linear-gradient(110deg, #c8f56a07, transparent 42%), var(--surface);
+}
+.performance dt,
+.calendar-grid .weekday,
+.day-recap small,
+.performance header span {
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.055em;
+}
+.performance dd,
+.day-recap strong,
+.month-total strong {
+  font-weight: 550;
+}
+.performance header h2,
+.month-total h2,
+.day-recap h2 {
+  font-family: var(--display);
+  font-weight: 550;
+}
+.calendar-grid {
+  border-radius: 5px;
+}
+.calendar-grid .week,
+.calendar-grid button {
+  padding: 7px;
+}
+.calendar-grid button b,
+.calendar-grid .week b {
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+.calendar-grid .flat {
+  background: var(--surface2);
+}
+.calendar-grid .weekday {
+  min-height: 32px;
+}
+.day-recap {
+  border-radius: 5px;
+  gap: 10px;
+  padding: 15px;
+  justify-content: center;
+}
+.day-recap hr {
+  margin: 5px 0;
+}
+.day-recap .btn {
+  min-height: 38px;
+  padding: 9px;
+}
+.month-total {
+  justify-content: flex-start;
+  gap: 18px;
+}
+.month-total strong {
+  font-family: var(--display);
+  margin-left: auto;
+}
+.equity-strip {
+  width: min(18%, 150px);
+  height: 36px;
+  overflow: visible;
+}
+#receive:not(:checked)::before {
+  background: white;
+}
+#sources .primary {
+  color: #101309;
+}
+#sources header button:hover {
+  background: var(--surface2);
+}
+#sources #source-list button:hover {
+  background: #222629;
+}
+@media (min-width: 769px) {
+  .sidebar {
+    width: 207px;
+    background: #101113;
+  }
+  .sidebar-top {
+    padding-inline: 16px;
+  }
+  .sidebar-nav .nav-item {
+    padding: 11px 13px;
+    border-radius: 5px;
+  }
+  .sidebar-nav .nav-item[data-view="log-trade"]:hover {
+    color: black;
+    background: #b8e555;
+  }
+  .sidebar-nav .active:not([data-view="log-trade"]) {
+    box-shadow: inset 2px 0 var(--accent);
+  }
+  #view-heatmap {
+    padding-top: 22px;
+  }
+}
+@media (max-width: 768px) {
+  .mobile-bar {
+    background: var(--bg);
+  }
+  .mobile-bar b {
+    display: flex;
+    align-items: center;
+    letter-spacing: -0.035em;
+  }
+  .mobile-bar b::before {
+    content: "";
+    background: url(/icon.svg) center/cover;
+    width: 26px;
+    height: 26px;
+    margin-right: 7px;
+  }
+  .equity-strip {
+    display: none;
+  }
+  #month .performance {
+    padding: 15px;
+  }
+  .month-total {
+    gap: 6px;
+  }
+  .month-total strong {
+    font-size: 1.35rem;
+  }
+}
+@container (max-width:1050px) {
+  .calendar-grid button b,
+  .calendar-grid .week b {
+    font-size: 0.75rem;
+  }
+  .calendar-grid button small,
+  .calendar-grid .week small {
+    font-size: 0.64rem;
+  }
+}
+@container (max-width:475px) {
+  .performance header span,
+  .performance dt {
+    font-size: 0.63rem;
+  }
+  .performance dt {
+    letter-spacing: 0.02em;
+  }
+  .calendar-grid button {
+    padding: 4px 2px;
+  }
+  .calendar-grid .weekday {
+    font-size: 0.57rem;
+  }
+  .performance dd {
+    margin-top: 2px;
+  }
+}

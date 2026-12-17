@@ -12,28 +12,28 @@
   root.innerHTML = `
   <style>
   *{box-sizing:border-box}
-  article{width:min(282px,96vw);max-height:90vh;overflow:auto;background:#fff;color:#201e34;border:1px solid #dfdbee;border-radius:18px;padding:16px;font:13px/1.4 system-ui;box-shadow:0 12px 48px #16103f33;color-scheme:light}
+  article{width:min(282px,96vw);max-height:90vh;overflow:auto;background:#111315;color:#f8f8f5;border:1px solid #42464b;border-radius:10px;padding:16px;font:13px/1.4 system-ui;box-shadow:0 12px 48px #16103f33;color-scheme:dark}
   header,section,footer{display:flex;gap:8px;align-items:center}
   header{touch-action:none;cursor:move;font-weight:700;letter-spacing:-.4px;font-size:15px}
-  header span{color:#6749cd}
-  button,input,select{font:600 13px system-ui;border:1px solid #dedbec;background:white;color:#29263e;border-radius:9px;padding:8px;width:100%}
+  header span{color:#c8f56a}
+  button,input,select{font:600 13px system-ui;border:1px solid #494c4f;background:#1c1f22;color:#f8f8f5;border-radius:5px;padding:8px;width:100%}
   button{cursor:pointer;transition:background .15s}
   button:hover{filter:brightness(.94)}
-  header button,figure button{margin-left:auto;width:28px;border:none;background:#f4f2fa;padding:4px}
+  header button,figure button{margin-left:auto;width:28px;border:none;background:#27292d;padding:4px}
   section{margin-top:12px}
   section>*{flex:1;min-width:0}
-  label{color:#68637d;font-size:11px;font-weight:500}
+  label{color:#bdc0c7;font-size:11px;font-weight:500}
   input,select{margin-top:4px;padding:8px 6px;font-variant-numeric:tabular-nums}
   input::-webkit-inner-spin-button{display:none}
-  #Long[aria-pressed=true]{background:#ddf8ee;border-color:#91e3c4;color:#086947}
-  #Short[aria-pressed=true]{background:#ffebef;border-color:#ffaabb;color:#b72747}
-  footer{margin:14px 0 6px;color:#655f7c;font-size:12px}
-  b{margin-left:auto;color:#242036}
-  aside{background:#edeaf6;height:6px;border-radius:8px;overflow:hidden}
-  #send{margin-top:15px;background:#6443cf;border:none;color:white;padding:11px}
+  #Long[aria-pressed=true]{background:#163627;border-color:#91e3c4;color:#84f1bc}
+  #Short[aria-pressed=true]{background:#381b1f;border-color:#ffaabb;color:#ff949d}
+  footer{margin:14px 0 6px;color:#c3c6cc;font-size:12px}
+  b{margin-left:auto;color:#f6f7f4}
+  aside{background:#313338;height:6px;border-radius:8px;overflow:hidden}
+  #send{margin-top:15px;background:#c8f56a;border:none;color:#101309;padding:11px}
   figure{position:relative;margin:12px 0 0}
   figure button{position:absolute;top:6px;right:6px}
-  img{width:100%;display:block;max-height:120px;object-fit:contain;background:#f3f1fa;border-radius:8px}
+  img{width:100%;display:block;max-height:120px;object-fit:contain;background:#292b2e;border-radius:8px}
   </style>
   <article aria-label="FutureTracker journal">
   <header><span>⠿</span> FutureTracker <button id="close" aria-label="Close panel">×</button></header>

@@ -1,5 +1,6 @@
 // The journal opts in per tab. Only remove a batch after successful persistence.
 let busy = false;
+const held = new Set();
 // Test the journal connection without sending any account or trade data.
 window.addEventListener("message", async (event) => {
   if (
@@ -36,10 +37,9 @@ async function deliver() {
   if (busy || document.documentElement.dataset.tradeReceiver !== "on") return;
   busy = true;
   try {
-    const pending = Object.entries(await chrome.storage.local.get(null)).slice(
-      0,
-      100,
-    );
+    const pending = Object.entries(await chrome.storage.local.get(null))
+      .filter(([key]) => !held.has(key))
+      .slice(0, 100);
     if (!pending.length) return;
     const token = crypto.randomUUID();
     const accepted = await new Promise((resolve) => {
@@ -55,6 +55,13 @@ async function deliver() {
           e.data?.received === token
         )
           finish(true);
+        else if (
+          e.source === window &&
+          e.origin === location.origin &&
+          e.data?.partial === token &&
+          Array.isArray(e.data.indices)
+        )
+          finish(e.data.indices);
       }
       const timer = setTimeout(() => finish(false), 30000);
       window.addEventListener("message", ack);
@@ -63,8 +70,14 @@ async function deliver() {
         location.origin,
       );
     });
-    if (accepted)
-      await chrome.storage.local.remove(pending.map(([key]) => key));
+    if (accepted) {
+      const keys = [];
+      pending.forEach(([key], index) => {
+        if (accepted === true || accepted.includes(index)) keys.push(key);
+        else held.add(key);
+      });
+      if (keys.length) await chrome.storage.local.remove(keys);
+    }
   } finally {
     busy = false;
   }

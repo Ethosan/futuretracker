@@ -22,7 +22,9 @@ export function setupExtensionLink(stopSharing) {
     if (!dialog.open) return;
     if (choice)
       (
-        page.querySelector("input:not([type=checkbox]):not([hidden]):enabled") || title
+        page.querySelector(
+          "input:not([type=checkbox]):not([hidden]):enabled",
+        ) || title
       ).focus();
     else title.focus();
   }
@@ -58,10 +60,25 @@ export function setupExtensionLink(stopSharing) {
       const label =
         node === info || !version ? text : "v" + version + " / " + text;
       if (node.textContent !== label) node.textContent = label;
-      node.toggleAttribute("data-connected", Boolean(version));
+      node.toggleAttribute(
+        "data-connected",
+        Boolean(version && root.dataset.tradeReceiver === "on"),
+      );
     }
   }
-  let ping, timeout, release;
+  let ping,
+    timeout,
+    release,
+    installed,
+    pending = 0;
+  function showConnection() {
+    if (!installed) return;
+    status(
+      (root.dataset.tradeReceiver === "on" ? "Receiver on" : "Receiver off") +
+        (pending ? " / " + pending + " pending" : ""),
+      installed,
+    );
+  }
   function pause() {
     root.dataset.tradeReceiver = "off";
     receive.checked = false;
@@ -70,6 +87,7 @@ export function setupExtensionLink(stopSharing) {
     release?.();
     release = null;
     stopSharing();
+    showConnection();
   }
   function check() {
     clearTimeout(timeout);
@@ -80,6 +98,7 @@ export function setupExtensionLink(stopSharing) {
       ping = null;
       if (receive.checked) pause();
       receive.disabled = true;
+      installed = null;
       status("Disconnected");
     }, 4000);
   }
@@ -97,10 +116,9 @@ export function setupExtensionLink(stopSharing) {
     clearTimeout(timeout);
     ping = null;
     receive.disabled = false;
-    status(
-      "Connected" + (data.pending ? " / " + data.pending + " pending" : ""),
-      data.version,
-    );
+    installed = data.version;
+    pending = data.pending;
+    showConnection();
   });
   $("test-bridge").onclick = check;
 
@@ -115,6 +133,7 @@ export function setupExtensionLink(stopSharing) {
         }
         if (!receive.checked) return;
         root.dataset.tradeReceiver = "on";
+        showConnection();
         toggle.textContent = "Receiver on";
         toggle.dataset.connected = "";
         return new Promise((resolve) => {

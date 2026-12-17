@@ -12,6 +12,7 @@ export function extensionArchive() {
     "icon32.png",
     "icon48.png",
     "icon128.png",
+    "explorer.js",
     "watch.js",
     "bridge.js",
   ];

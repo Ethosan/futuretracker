@@ -4,6 +4,7 @@ import "./style.css";
 import "./journal.css";
 import "./entry.css";
 import "./connections.css";
+import "./brand.css";
 import { setupFinance,renderFinance,renderComparison } from "./views/finance.js";
 import { setupCapture, refreshAccounts } from "./capture.js";
 import { REFRESH_AFTER_MS } from "./constants.js";

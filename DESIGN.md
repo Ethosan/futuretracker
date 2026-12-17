@@ -1,5 +1,7 @@
-# Journal interface
+# FutureTracker
 
-Use the monthly calendar as the home view. Keep the selected account visible above the workspace. White work surfaces, a pale lavender background, violet actions and restrained borders support dense financial tables. Use readable system type, aligned tabular figures and signed amounts alongside green and red. Keep empty days quiet. Preserve keyboard navigation, visible focus and reduced motion.
+Use the original rising lime trace on graphite. Keep the mark clear at toolbar scale. Use #0b0c0e for the workspace, #131517 for panels and #c8f56a for selection and primary actions. Reserve mint and coral for signed results. Pair color with signs or text.
 
-Use a compact frosted dialog for trade connections. Show one task at a time, with a blue line icon for each menu choice and explicit text for connection state. Keep setup instructions collapsed.
+Use a compact sans serif for navigation, numbers and headings. Set short labels and dates in DM Mono with tabular figures. Use the fine dot grid only behind the work area. Keep rules thin, corners tight and shadows confined to overlays. Show state in words and keep keyboard focus visible. Respect reduced motion.
+
+Open on the monthly calendar with account and stage filters visible. Show actual journal results, weekly totals and the selected session. The line traces daily cumulative journal P&L from zero. The ring distinguishes wins, losses and flat closes. Keep receiver state distinct from last delivery. Connections use a smoked glass dialog with one task per page.

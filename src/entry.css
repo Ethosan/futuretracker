@@ -22,7 +22,7 @@
 .ticket,
 .extras {
   border: 1px solid var(--border);
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   box-shadow: 0 3px 8px #33206906;
 }
@@ -63,33 +63,33 @@
   min-width: 0;
   border-radius: 9px;
   font-size: 0.95rem;
-  background: #fcfbff;
-  border: 1px solid #cbc7dc;
+  background: #131517;
+  border: 1px solid var(--border2);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .ticket .field :is(select, input):focus,
 .ticket .leg-row input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px #674bce15;
+  box-shadow: 0 0 0 3px #c8f56a25;
 }
 #side {
   display: flex;
   gap: 4px;
   padding: 3px;
   border-radius: 10px;
-  background: #f1eff8;
+  background: #202325;
 }
 #side button {
   min-height: 36px;
   flex: 1;
   font-size: 0.89rem;
-  color: #574e70;
+  color: #c3c4ca;
   border-radius: 7px;
   font-weight: 600;
 }
 #side button:hover {
-  background: white;
+  background: var(--surface);
 }
 #side [data-value="Long"][aria-pressed="true"] {
   background: #067853;
@@ -141,9 +141,9 @@
 }
 .ticket .ticket-results {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: #f6f5fb;
+  background: #1b1d1f;
   padding: 15px 18px;
-  border: 1px solid #ebe8f5;
+  border: 1px solid var(--border);
   border-radius: 12px;
 }
 .ticket .ticket-results input[readonly] {
@@ -196,7 +196,7 @@
 .extras summary {
   cursor: pointer;
   padding: 15px 20px;
-  color: #48415e;
+  color: #bcbec4;
   font-size: 0.9rem;
   font-weight: 550;
 }
@@ -272,7 +272,7 @@
     gap: 5px;
     position: sticky;
     bottom: 0;
-    background: white;
+    background: var(--surface);
     padding: 6px 0;
     z-index: 1;
   }
