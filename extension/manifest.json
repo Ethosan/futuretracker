@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FutureTracker · TradeSystem",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Watch selected TradeSystem trade tables and deliver closed rows to your journal.",
   "permissions": ["activeTab", "scripting", "storage"],
   "action": { "default_popup": "popup.html" },

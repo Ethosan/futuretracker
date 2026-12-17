@@ -527,3 +527,17 @@ select:focus-visible {
     grid-column: 1/-1;
   }
 }
+.source-bar #sources-toggle[data-connected] {
+  background: #e0f5ed;
+  color: #086247;
+}
+#extension-setup ol {
+  padding-left: 1.25rem;
+  margin: 12px 0;
+}
+#extension-setup li { margin-bottom: 8px; line-height: 1.55; }
+#extension-setup a:not(.btn) { color: var(--accent); text-decoration: underline; }
+#extension-setup .btn { text-decoration: none; }
+#extension-setup #bridge-info { font-weight: 600; color: var(--text); }
+#extension-setup #bridge-info[data-connected] { color: #086247; }
+#extension-setup #receive { vertical-align: middle; }

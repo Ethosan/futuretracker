@@ -13,12 +13,11 @@
   const knownOwners = new Map();
 
   function accountName(s) {
-    const name = clean(s).replace(/^Account\s*:\s*/i, "");
+    const label = clean(s).replace(/^Account\s*:\s*/i, "");
+    if (/^(all|combined|multiple|select|choose)\b/i.test(label)) return "";
+    const name = label.replace(/^[\w .#()/-]+\|\s*([\w-]{6,64})$/, "$1");
     return /^[\w][\w .#()/-]{0,63}$/.test(name) &&
-      !/^(?:all\b|select\b|choose\b|multiple\b|combined\b|(?:accounts?|live|prop|demo)$)/i.test(
-        name,
-      ) &&
-      !/\*|••/.test(name)
+      !/^(?:all|accounts?|live|prop|demo)$/i.test(name)
       ? name
       : "";
   }
@@ -108,11 +107,11 @@
         rows.push(row);
       }
     }
-    return { rows, missing };
+    return { rows, missing, selected };
   }
 
   async function scan() {
-    const { rows, missing } = read();
+    const { rows, missing, selected } = read();
     const signature = JSON.stringify(rows);
     if (signature !== previous) {
       previous = signature;
@@ -122,7 +121,7 @@
     if (Date.now() - stable < 1200) return;
     status = rows.length
       ? "Watching " + [...new Set(rows.map((r) => r.name))].join(", ")
-      : "Waiting for closed trades";
+      : (selected ? selected + " · " : "") + "Waiting for closed trades";
     if (missing) status += " · " + missing + " uncertain accounts skipped";
     const batch = {},
       counts = new Map();

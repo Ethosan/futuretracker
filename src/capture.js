@@ -1,3 +1,4 @@
+import { setupExtensionLink } from "./extension-link.js";
 import { state, getStore, getBook } from "./state.js";
 import { $, toast } from "./ui.js";
 import { normalizeTrade } from "./trade.js";
@@ -134,17 +135,8 @@ export function setupCapture(setAccount, render) {
       "aria-expanded",
       String(!$("sources").hidden),
     );
-    if (root.dataset.tradeBridge)
-      $("bridge-info").textContent =
-        "Extension connected. Use the watcher only with explicit authorization from TradeSystem.";
   };
-  $("receive").onchange = (e) => {
-    root.dataset.tradeReceiver = e.target.checked ? "on" : "off";
-    if (!e.target.checked) stopSharing();
-    $("sources-toggle").textContent = e.target.checked
-      ? "Receiving trades"
-      : "Connect trades";
-  };
+  if (!state.demo) setupExtensionLink(stopSharing);
   $("share-chart").hidden = !navigator.mediaDevices?.getDisplayMedia;
   $("share-chart").onclick = () => shareChart().catch(fail);
 
@@ -195,7 +187,7 @@ export function setupCapture(setAccount, render) {
       event.source !== window ||
       event.origin !== location.origin ||
       !enabled() ||
-      !$("receive").checked ||
+      root.dataset.tradeReceiver !== "on" ||
       !root.dataset.tradeBridge
     )
       return;
@@ -212,6 +204,8 @@ export function setupCapture(setAccount, render) {
         return item ? [{ ...item, row }] : [];
       });
       await save(items, tradeBatch.length - items.length);
+      $("last-delivery").textContent = "Last delivery at " + new Date().toLocaleTimeString() +
+        " · " + $("capture-status").textContent;
       window.postMessage({ received: token }, location.origin);
     } catch (error) {
       fail(error);
@@ -292,6 +286,5 @@ export function setupCapture(setAccount, render) {
   };
   addEventListener("pagehide", () => {
     stop();
-    stopSharing();
   });
 }

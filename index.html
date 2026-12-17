@@ -194,11 +194,20 @@
         <input id="ts-name" aria-label="TradeSystem account" placeholder="TradeSystem account ID" maxlength="64">
         <div class="field"><textarea id="ts-rows" rows="2" aria-label="TradeSystem rows" placeholder="Paste your trades here"></textarea></div>
         <button type="button" class="btn-small" id="ts-import">Import closed trades</button>
-        <details>
-        <summary>Authorized extension</summary>
-        <p id="bridge-info">TradeSystem prohibits scraping. Only enable the watcher with explicit authorization from TradeSystem.</p>
-        <label><input type="checkbox" id="receive"> Save closed trades to this journal</label>
-        <p>Includes existing visible rows. Keep both tabs open. Only use single-account tables or rows with account IDs.</p>
+        <details id="extension-setup">
+        <summary>Connect browser extension</summary>
+        <p id="bridge-info" role="status">Check the extension in this browser profile.</p>
+        <a class="btn btn-primary" href="/futuretracker-extension.zip" download>Download ZIP</a>
+        <button class="btn-small" id="test-bridge" type="button">Test connection</button>
+        <ol>
+          <li>Extract the ZIP to a permanent folder. Open <code>chrome://extensions</code> or <code>edge://extensions</code> and enable Developer mode.</li>
+          <li>Choose <b>Load unpacked</b> and select the folder containing <code>manifest.json</code>. Reload this journal and return here in the same browser profile.</li>
+          <li>Test the connection and enable receiving in one journal tab. The test sends no trades.</li>
+        </ol>
+        <label><input type="checkbox" id="receive" disabled> Save closed trades to this journal</label>
+        <p><a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem prohibits scraping.</a> Only use automatic table reading with explicit authorization from TradeSystem.</p>
+        <p>With authorization, open your single-account Trades table, click the extension and choose <b>Watch closed trades</b>. Verify the account in the popup. Keep both tabs open. Visible history is included.</p>
+        <p id="last-delivery" role="status"></p>
         <button type="button" class="btn-small" id="share-chart">Share chart tab for exit shots</button>
         <select id="shot-symbol" aria-label="Chart symbol"><option>MNQ</option><option>MES</option><option>MGC</option><option>XAUUSD</option></select>
         <p id="shot-info">Filter to one TradeSystem account first. The entire shared tab is saved on this device for new matching exits. Only share a permitted chart.</p>
