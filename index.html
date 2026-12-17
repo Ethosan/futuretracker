@@ -185,47 +185,75 @@
     <div class="source-bar">
       <select id="stage-filter" aria-label="Account stage"></select>
       <select id="journal-account" aria-label="Filter journal by account"></select>
-      <button type="button" class="btn-small" id="sources-toggle" aria-controls="sources" aria-expanded="false">Connect trades</button>
+      <button type="button" class="btn-small" id="sources-toggle" aria-haspopup="dialog" aria-controls="sources" aria-expanded="false">Connect trades</button>
     </div>
-    <section id="sources" hidden aria-label="Trade connections">
-      <div>
-        <h2 class="section-label">TradeSystem</h2>
-        <p>Paste closed trades from one account.</p>
-        <input id="ts-name" aria-label="TradeSystem account" placeholder="TradeSystem account ID" maxlength="64">
-        <div class="field"><textarea id="ts-rows" rows="2" aria-label="TradeSystem rows" placeholder="Paste your trades here"></textarea></div>
-        <button type="button" class="btn-small" id="ts-import">Import trades</button>
-        <output id="ts-preview" aria-live="polite"></output>
-        <details id="extension-setup">
-        <summary>Connect browser extension</summary>
-        <p id="bridge-info" role="status">Check the extension in this browser profile.</p>
-        <a class="btn btn-primary" href="/futuretracker-extension.zip" download>Download ZIP</a>
-        <button class="btn-small" id="test-bridge" type="button">Test connection</button>
-<details class="install-help"><summary>Installation</summary>        <ol>
-          <li>Extract the ZIP to a permanent folder. Open <code>chrome://extensions</code> or <code>edge://extensions</code> and enable Developer mode.</li>
-          <li>Choose <b>Load unpacked</b> and select the folder containing <code>manifest.json</code>. Reload this journal and return here in the same browser profile.</li>
-          <li>On TradingView, click the extension and choose <b>Chart panel</b> or <b>Snapshot</b>. Review the draft before saving.</li>
-          <li>For TradeSystem, test the connection and enable receiving in one journal tab.</li>
-        </ol></details>
-        <label><input type="checkbox" id="receive" disabled> Receive closed trades</label>
-        <p><a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem prohibits scraping.</a> Only use automatic table reading with explicit authorization from TradeSystem.</p>
-        <p>On an authorized single-account Trades tab, start <b>Watch closed trades</b>. Keep both tabs open.</p>
+    <dialog id="sources" aria-labelledby="source-title">
+      <header>
+        <button id="source-back" aria-label="Back to connections" hidden><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h17"/></svg></button>
+        <h2 id="source-title" tabindex="-1">Connect trades</h2>
+        <button id="source-close" aria-label="Close connections"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div id="source-list">
+        <button data-page="extension-setup">
+          <svg viewBox="0 0 24 24"><path d="M4 4h6a2.5 2.5 0 1 1 5 0h5v6a2.5 2.5 0 1 0 0 5v5h-6a2.5 2.5 0 1 0-5 0H4v-6a2.5 2.5 0 1 1 0-5Z"/></svg>
+          <span><b>Browser extension</b><small><span id="bridge-info" role="status">Check connection</span></small></span>
+          <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button data-page="source-ts">
+          <svg viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM9 12h6m-6 4h4"/></svg>
+          <span><b>TradeSystem</b><small>Paste closed trades</small></span>
+          <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button data-page="source-tv">
+          <svg viewBox="0 0 24 24"><path d="M3 4v16h18M7 15l5-6 4 3 5-7M16 5h5v5"/></svg>
+          <span><b>TradingView</b><small id="paper-state">Paper trading &middot; CSV</small></span>
+          <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button data-page="source-shot">
+          <svg viewBox="0 0 24 24"><path d="M2 8h5l2-3h6l2 3h5v12H2zM16 14a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg>
+          <span><b>Exit screenshots</b><small id="shot-state">Capture a shared chart tab</small></span>
+          <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div id="extension-setup" hidden>
+        <div class="source-actions"><span id="link-state"></span><button id="test-bridge">Test connection</button></div>
+        <label class="source-switch">Receive closed trades<input id="receive" type="checkbox" role="switch" disabled></label>
+        <p>Use <b>Watch closed trades</b> on one account. Keep both tabs open. <a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem requires permission</a> for automatic reading.</p>
         <p id="last-delivery" role="status"></p>
-        <button type="button" class="btn-small" id="share-chart">Share chart tab for exit shots</button>
-        <select id="shot-symbol" aria-label="Chart symbol"><option>MNQ</option><option>MES</option><option>MGC</option><option>XAUUSD</option></select>
-        <p id="shot-info">Choose one account. Matching exits save the entire shared tab locally.</p>
+        <details class="install-help">
+          <summary>Install or update</summary>
+          <ol>
+            <li>Extract the ZIP. For updates, replace the existing files and click <b>Reload</b>.</li>
+            <li>In <code>chrome://extensions</code> or <code>edge://extensions</code>, enable Developer mode and choose <b>Load unpacked</b>.</li>
+            <li>Select the extracted folder and refresh this journal.</li>
+            <li>On TradingView, open the extension for <b>Chart panel</b> or <b>Snapshot</b>.</li>
+          </ol>
+          <a class="primary" href="/futuretracker-extension.zip" download>Download ZIP</a>
         </details>
       </div>
-      <div>
-        <h2 class="section-label">TradingView · Paper Trading</h2>
-        <p>English Balance History &middot; USD &middot; local time. Each close counts separately, excluding separate fees.</p>
+      <div id="source-ts" hidden>
+        <input id="ts-name" aria-label="TradeSystem account ID" placeholder="Account ID" maxlength="64">
+        <textarea id="ts-rows" rows="4" aria-label="TradeSystem rows" placeholder="Paste closed trades from one account"></textarea>
+        <output id="ts-preview" aria-live="polite"></output>
+        <button class="primary" id="ts-import">Import trades</button>
+      </div>
+      <div id="source-tv" hidden>
         <input id="paper-name" aria-label="Paper account name" placeholder="Paper account name" maxlength="64">
-        <button type="button" class="btn-small" id="paper-open">Import CSV</button>
-        <button type="button" class="btn-small" id="paper-watch">Watch export file</button>
+        <div class="source-actions">
+          <button class="primary" id="paper-open">Import CSV</button>
+          <button id="paper-watch">Watch export file</button>
+        </div>
         <input id="paper-file" type="file" accept=".csv" hidden>
-        <p>Overwrite the watched CSV to sync. One file per account.</p>
+        <details><summary>CSV format</summary><p>Export English Balance History in USD and local time. Each close counts separately. Separate fees are excluded. Replace the watched file to sync one account.</p></details>
+      </div>
+      <div id="source-shot" hidden>
+        <p>Select one TradeSystem account and enable receiving. Matching exits save the entire shared tab on this device.</p>
+        <select id="shot-symbol" aria-label="Chart symbol"><option>MNQ</option><option>MES</option><option>MGC</option><option>XAUUSD</option></select>
+        <button class="primary" id="share-chart">Share chart tab</button>
+        <p id="shot-info" role="status"></p>
       </div>
       <output id="capture-status" aria-live="polite"></output>
-    </section>
+    </dialog>
     <!-- LOG TRADE -->
     <section id="view-log-trade" class="view active" aria-labelledby="h-log-trade">
       <header class="page-header">

@@ -50,9 +50,12 @@ export function refreshAccounts() {
 }
 
 function stopSharing() {
+  if (!shot) return;
+  $("shot-state").textContent = "Capture a shared chart tab";
+  $("shot-state").removeAttribute("data-connected");
   shot?.video.srcObject.getTracks().forEach((track) => track.stop());
   shot = null;
-  $("share-chart").textContent = "Share chart tab for exit shots";
+  $("share-chart").textContent = "Share chart tab";
   $("shot-info").textContent = "Chart sharing stopped.";
   $("shot-symbol").disabled = false;
 }
@@ -82,6 +85,8 @@ async function shareChart() {
   video.srcObject = stream;
   shot = { video, account, start: Date.now(), symbol: $("shot-symbol").value };
   track.onended = stopSharing;
+  $("shot-state").textContent = "Sharing " + shot.symbol;
+  $("shot-state").dataset.connected = "";
   $("shot-symbol").disabled = true;
   $("share-chart").textContent = "Stop sharing";
   $("shot-info").textContent =
@@ -135,16 +140,13 @@ export function setupCapture(setAccount, render) {
   const enabled = () => !state.demo && state.loadedAt && getStore();
   $("journal-account").onchange = (e) => setAccount(e.target.value);
   $("sources-toggle").hidden = state.demo;
-  $("sources-toggle").onclick = () => {
-    $("sources").hidden = !$("sources").hidden;
-    if (!$("sources").hidden && root.dataset.tradeBridge) $("extension-setup").open=true;
-    $("sources-toggle").setAttribute(
-      "aria-expanded",
-      String(!$("sources").hidden),
-    );
-  };
   if (!state.demo) setupExtensionLink(stopSharing);
+
   $("share-chart").hidden = !navigator.mediaDevices?.getDisplayMedia;
+  if ($("share-chart").hidden) {
+    $("shot-symbol").hidden = true;
+    $("shot-info").textContent = "Tab sharing is unavailable in this browser.";
+  }
   $("share-chart").onclick = () => shareChart().catch(fail);
 
   async function save(items, skipped = 0) {
@@ -276,6 +278,8 @@ export function setupCapture(setAccount, render) {
     clearInterval(watcher);
     watcher = null;
     $("paper-name").disabled = false;
+    $("paper-state").textContent = "Paper trading \u00b7 CSV";
+    $("paper-state").removeAttribute("data-connected");
     watch.textContent = "Watch export file";
   }
   watch.onclick = async () => {
@@ -307,6 +311,8 @@ export function setupCapture(setAccount, render) {
         }
       };
       $("paper-name").disabled = true;
+      $("paper-state").textContent = "Watching CSV";
+      $("paper-state").dataset.connected = "";
       watch.textContent = "Stop watching";
       watcher = setInterval(check, 5000);
       await check();

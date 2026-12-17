@@ -3,6 +3,7 @@
 import "./style.css";
 import "./journal.css";
 import "./entry.css";
+import "./connections.css";
 import { setupFinance,renderFinance,renderComparison } from "./views/finance.js";
 import { setupCapture, refreshAccounts } from "./capture.js";
 import { REFRESH_AFTER_MS } from "./constants.js";
@@ -205,8 +206,7 @@ async function showView(view, { push = true, startup = false } = {}) {
   $("main").scrollTop = 0;
   if (view === "log-trade") {
     prepareEntry();
-    $("sources").hidden = true;
-    $("sources-toggle").setAttribute("aria-expanded","false");
+    $("sources").close();
   }
   if (view === "log-trade" || startup) {
     return;

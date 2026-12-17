@@ -6,6 +6,61 @@ export function setupExtensionLink(stopSharing) {
   const receive = $("receive"),
     info = $("bridge-info"),
     toggle = $("sources-toggle");
+  const dialog = $("sources");
+  const title = $("source-title");
+  const back = $("source-back");
+  const choices = [...dialog.querySelectorAll("[data-page]")];
+  function showPage(choice) {
+    const page = choice ? $(choice.dataset.page) : $("source-list");
+    for (const panel of dialog.querySelectorAll(":scope > div"))
+      panel.hidden = panel !== page;
+    title.textContent =
+      choice?.querySelector("b").textContent ?? "Connect trades";
+    back.hidden = !choice;
+    $("capture-status").textContent = "";
+    dialog.scrollTop = 0;
+    if (!dialog.open) return;
+    if (choice)
+      (
+        page.querySelector("input:not([type=checkbox]):not([hidden]):enabled") || title
+      ).focus();
+    else title.focus();
+  }
+  for (const choice of choices)
+    choice.onclick = () => {
+      showPage(choice);
+      back.onclick = () => {
+        showPage();
+        choice.focus();
+      };
+    };
+  toggle.onclick = () => {
+    showPage();
+    dialog.showModal();
+    toggle.setAttribute("aria-expanded", "true");
+    check();
+  };
+  $("source-close").onclick = () => dialog.close();
+  dialog.onclose = () => toggle.setAttribute("aria-expanded", "false");
+  dialog.onclick = (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    )
+      dialog.close();
+  };
+  function status(text, version) {
+    for (const node of [info, $("link-state")]) {
+      const label =
+        node === info || !version ? text : "v" + version + " / " + text;
+      if (node.textContent !== label) node.textContent = label;
+      node.toggleAttribute("data-connected", Boolean(version));
+    }
+  }
   let ping, timeout, release;
   function pause() {
     root.dataset.tradeReceiver = "off";
@@ -19,15 +74,13 @@ export function setupExtensionLink(stopSharing) {
   function check() {
     clearTimeout(timeout);
     ping = crypto.randomUUID();
-    if (receive.disabled) info.textContent = "Checking extension…";
+    if (receive.disabled) status("Checking extension…");
     window.postMessage({ journalPing: ping }, location.origin);
     timeout = setTimeout(() => {
       ping = null;
       if (receive.checked) pause();
       receive.disabled = true;
-      info.removeAttribute("data-connected");
-      info.textContent =
-        "No reply. Install or reload the extension, then refresh this page.";
+      status("Disconnected");
     }, 4000);
   }
   window.addEventListener("message", (event) => {
@@ -44,23 +97,20 @@ export function setupExtensionLink(stopSharing) {
     clearTimeout(timeout);
     ping = null;
     receive.disabled = false;
-    info.dataset.connected = "";
-    const text =
-      "Extension " + data.version + " connected · " + data.pending + " pending";
-    if (info.textContent !== text) info.textContent = text;
+    status(
+      "Connected" + (data.pending ? " / " + data.pending + " pending" : ""),
+      data.version,
+    );
   });
   $("test-bridge").onclick = check;
-  $("extension-setup").ontoggle = (e) => {
-    if (e.target.open) check();
-  };
+
   receive.onchange = () => {
     if (!receive.checked) return pause();
     navigator.locks
       .request("futuretracker-receiver", { ifAvailable: true }, (lock) => {
         if (!lock) {
           pause();
-          info.textContent =
-            "Another journal tab is receiving. Turn it off there first.";
+          status("Another journal tab is receiving. Turn it off there first.");
           return;
         }
         if (!receive.checked) return;
@@ -73,15 +123,14 @@ export function setupExtensionLink(stopSharing) {
       })
       .catch(() => {
         pause();
-        info.textContent = "This browser cannot start a receiver.";
+        status("This browser cannot start a receiver.");
       });
   };
   setInterval(() => {
-    if (receive.checked || (!$("sources").hidden && $("extension-setup").open))
-      check();
+    if (receive.checked || dialog.open) check();
   }, 15000);
   window.addEventListener("pagehide", pause);
   window.addEventListener("pageshow", () => {
-    if ($("extension-setup").open) check();
+    if (dialog.open) check();
   });
 }
