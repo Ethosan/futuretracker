@@ -210,30 +210,6 @@
 .extra-body .outcome-row {
   margin-bottom: 16px;
 }
-#sources {
-  background: white;
-  border-radius: 0 0 14px 14px;
-}
-#sources input,
-#sources textarea {
-  border-radius: 8px;
-}
-#sources summary {
-  font-weight: 600;
-}
-#sources .install-help {
-  margin-bottom: 12px;
-}
-#sources .install-help summary {
-  color: var(--muted);
-}
-#sources .section-label {
-  margin-bottom: 8px;
-}
-#sources #last-delivery:empty,
-#capture-status:empty {
-  display: none;
-}
 .empty-date:hover::after {
   content: "+";
   font-size: 1.2rem;
