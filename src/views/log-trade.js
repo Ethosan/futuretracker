@@ -2,6 +2,7 @@
 import { MISTAKES, OUTCOMES, STRATEGIES } from "../constants.js";
 import { esc, isoDate, splitList } from "../format.js";
 import {
+  imageDb,
   imageHost,
   imageLabel,
   showImage,
@@ -743,4 +744,49 @@ export function setupTradeForm({ afterSave }) {
     }
   });
   clearForm();
+}
+
+export function receiveChartDraft() {
+  const url = new URL(location.href);
+  const key = url.searchParams.get("draft");
+  if (!key || state.demo || location.hash !== "#log-trade") return;
+  document.documentElement.dataset.chartReady = key;
+  async function receive(event) {
+    if (event.origin !== location.origin || event.source !== window ||
+        event.data?.chartDraft !== key) return;
+    window.removeEventListener("message", receive);
+    delete document.documentElement.dataset.chartReady;
+    const current = new URL(location.href);
+    current.searchParams.delete("draft");
+    history.replaceState(history.state, "", current);
+    const plan = event.data.plan;
+    if (!plan || draft || state.editingId || location.hash !== "#log-trade") {
+      toast("Draft unavailable. Reopen the chart panel.", true);
+      return;
+    }
+    draft = true;
+    for (const name of ["instrument","contracts","dir","stop","target"])
+      $(FORM_FIELDS[name]).value = plan[name];
+    for (const kind of ["entry", "exit"])
+      $(kind + "-legs").querySelector(".leg-price").value = plan[kind];
+    recalc();
+    if (plan.shot?.startsWith("data:image/jpeg;base64,")) {
+      $("save-btn").disabled = true;
+      try {
+        const id = crypto.randomUUID();
+        const bytes = Uint8Array.from(atob(plan.shot.split(",")[1]), c => c.charCodeAt(0));
+        const blob = new Blob([bytes], { type: "image/jpeg" });
+        await imageDb().set(id, blob);
+        if (!draft || state.editingId) return;
+        $("f-chart").value = "device:" + id;
+        $("img-drop-zone").closest("details").open = true;
+        showImagePreview($("f-chart").value);
+      } catch {
+        toast("Could not attach the chart on this device.", true);
+      } finally {
+        $("save-btn").disabled = false;
+      }
+    }
+  }
+  window.addEventListener("message", receive);
 }

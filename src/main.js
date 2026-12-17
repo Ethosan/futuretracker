@@ -25,6 +25,7 @@ import { renderHeatmap, setupHeatmap } from "./views/heatmap.js";
 import {
   cancelEdit,
   prepareEntry,
+  receiveChartDraft,
   setupTradeForm,
   startEdit,
   syncedLabel,
@@ -290,6 +291,7 @@ function startApp() {
   $("logo-sub").textContent = modeLabel();
   $("f-date").value = isoDate();
   showView(viewFromHash() || "heatmap",{push:false, startup:true});
+  receiveChartDraft();
   setSync("loading", isRemote() ? "Connecting..." : "Loading...");
   getStore()
     .ensureHeaders()

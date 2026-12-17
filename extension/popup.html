@@ -1,81 +1,125 @@
 <!doctype html>
-<meta charset="utf-8" />
-<style>
-  body {
-    width: 300px;
-    margin: 18px;
-    background: #f4f3fa;
-    color: #222132;
-    font: 14px/1.5 system-ui;
-  }
-  button {
-    width: 100%;
-    border: 0;
-    background: #6243c5;
-    color: white;
-    border-radius: 8px;
-    padding: 10px;
-    font-weight: 600;
-    cursor: pointer;
-    margin: 4px 0;
-  }
-  button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  #stop,
-  #clear {
-    background: white;
-    color: #44415b;
-    border: 1px solid #d0cbe6;
-  }
-  #status {
-    padding: 12px;
-    background: white;
-    border-radius: 10px;
-    overflow-wrap: anywhere;
-  }
-  #version,
-  #pending {
-    font-size: 12px;
-    color: #625f75;
-    float: right;
-  }
-  a {
-    color: #5634b5;
-    font-weight: 600;
-  }
-  input {
-    accent-color: #6243c5;
-  }
-</style>
-<span id="version"></span><strong>FutureTracker · TradeSystem</strong>
-<p id="status" role="status">Checking tab…</p>
-<div id="controls">
-  <p>
-    TradeSystem prohibits scraping without permission.
-  </p>
-  <label
-    ><input type="checkbox" id="permission" /> TradeSystem explicitly authorized this account.</label
-  >
-  <button disabled id="watch">Watch closed trades</button>
-  <button disabled id="pick">Identify account label</button>
-  <button id="stop">Stop this tab</button>
-  <p>
-    Use your own single-account Trades tab. Check the ID above.
-  </p>
-</div>
-<p>
-  Enable receiving in one journal tab under <b>Connect trades</b>.
-</p>
-<p>
-  <span id="pending"></span
-  ><a
-    href="https://futuretracker.ethantam.dev/#trade-log"
-    target="_blank"
-    rel="noopener"
-    >Open journal</a
-  >
-</p>
-<button id="clear">Clear pending trades</button>
-<script src="popup.js"></script>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>FutureTracker</title>
+  <style>
+    body {
+      width: 308px;
+      padding: 18px;
+      margin: 0;
+      color: #201e34;
+      background: #f6f5fc;
+      font: 13px/1.45 system-ui;
+    }
+    header,
+    footer,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    strong {
+      font-size: 17px;
+      letter-spacing: -0.6px;
+    }
+    small,
+    #pending {
+      margin-left: auto;
+      color: #68647d;
+      font-size: 12px;
+    }
+    main {
+      background: white;
+      border: 1px solid #e2def1;
+      box-shadow: 0 4px 14px #30256709;
+      padding: 14px;
+      border-radius: 16px;
+      margin: 16px 0;
+    }
+    #status {
+      overflow-wrap: anywhere;
+      font-weight: 600;
+    }
+    button {
+      width: 100%;
+      margin-top: 10px;
+      border: 1px solid #dcd6ef;
+      color: #513ba9;
+      background: #faf9ff;
+      border-radius: 10px;
+      padding: 10px;
+      font: 600 13px system-ui;
+      cursor: pointer;
+      transition: filter 0.14s;
+    }
+    .primary {
+      background: #6443cf;
+      border-color: transparent;
+      color: white;
+    }
+    button:hover {
+      filter: brightness(0.95);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    label,
+    p {
+      display: block;
+      color: #65617b;
+      font-size: 12px;
+      margin: 10px 0 0;
+    }
+    input {
+      accent-color: #6243c5;
+    }
+    a {
+      color: #5233b6;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    #clear {
+      color: #aa304d;
+    }
+  </style>
+  <header>
+    <img src="icon48.png" alt="" width="34" /><strong>FutureTracker</strong
+    ><small id="version"></small>
+  </header>
+  <main>
+    <div id="status" role="status">Checking tab&hellip;</div>
+    <div id="chart" hidden>
+      <section>
+        <button class="primary" id="panel">Chart panel</button
+        ><button id="snapshot">+ Snapshot</button>
+      </section>
+      <p>Snapshot includes the entire visible tab.</p>
+    </div>
+    <div id="controls" hidden>
+      <label
+        ><input type="checkbox" id="permission" /> TradeSystem explicitly
+        authorized this account for automatic reading.</label
+      >
+      <button class="primary" disabled id="watch">Watch closed trades</button>
+      <section>
+        <button disabled id="pick">Identify account label</button
+        ><button id="stop">Stop this tab</button>
+      </section>
+      <p>Use one account. Enable receiving in Connect trades.</p>
+    </div>
+  </main>
+  <footer>
+    <a
+      href="https://futuretracker.ethantam.dev/#trade-log"
+      target="_blank"
+      rel="noopener"
+      >Open journal &nearr;</a
+    ><span id="pending"></span>
+  </footer>
+  <button id="clear" hidden>Clear pending trades</button>
+  <script src="popup.js"></script>
+</html>
