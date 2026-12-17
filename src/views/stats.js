@@ -6,7 +6,6 @@ import {
   HOLD_BUCKETS,
   WEEKDAYS,
   averageHold,
-  byCopyTrader,
   byDirection,
   byHoldTime,
   byInstrument,
@@ -66,7 +65,7 @@ function breakdownRows(
 }
 
 function tradeLine(trade) {
-  return `<div class="trade-line"><div><span class="sym">${esc(trade.instrument || "—")}</span> <span class="dim">${esc(trade.date)}</span>${trade.ct ? ` <span class="ct-name">${esc(trade.ct)}</span>` : ""}<br>
+  return `<div class="trade-line"><div><span class="sym">${esc(trade.instrument || "—")}</span> <span class="dim">${esc(trade.date)}</span><br>
     <span class="dim small">${esc(trade.strat || "—")} · ${esc(trade.session || "—")}</span></div>
     <span class="num strong ${posNeg(trade.netPnl)}">${money(trade.netPnl)}</span></div>`;
 }
@@ -79,6 +78,7 @@ export function renderStats() {
   $("stats-content").hidden = !summary.total;
   $("stats-empty").hidden = !!summary.total;
   if (!summary.total) {
+    for (const id of ["s-wr","s-pnl","s-avg"]) setStat(id,"—");
     return;
   }
   setStat(
@@ -159,11 +159,6 @@ export function renderStats() {
   $("s-r-note").textContent = summary.rCount
     ? `R uses entry, stop and size on ${plural(summary.rCount, "trade")}`
     : "Add a stop loss to trades to track R";
-  $("ct-breakdown").innerHTML =
-    breakdownRows(byCopyTrader(trades), {
-      medals: true,
-      bold: (name) => name !== "Own trade",
-    }) || hint("Log copy trades to see the leaderboard.");
   $("instrument-breakdown").innerHTML =
     breakdownRows(byInstrument(trades), {
       bold: () => true,

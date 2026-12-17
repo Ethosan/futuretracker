@@ -10,7 +10,6 @@ const DEMO_WEEKS = 22;
 
 export const DEMO_YEAR = 2026;
 
-export const DEMO_COPY_TRADERS = ["Alerts room", "Gold group"];
 
 export const DEMO_CONFIG = {
   mode: "demo",
@@ -140,10 +139,6 @@ const DEMO_STRATEGIES = [
   ["Scalp", 0.05, -0.02],
 ];
 
-const COPY_TRADER_EDGE = {
-  "Alerts room": -0.06,
-  "Gold group": 0.03,
-};
 
 const SLUMP_MISTAKES = [
   "Revenge trade",
@@ -398,12 +393,6 @@ export function generateDemoTrades(seed = DEMO_SEED) {
             : rand() < 0.88
               ? "None"
               : "",
-        copyTrader =
-          rand() < 0.2
-            ? instrument === "MGC" || instrument === "XAUUSD"
-              ? "Gold group"
-              : pick(DEMO_COPY_TRADERS)
-            : "",
         strategy = weighted(DEMO_STRATEGIES),
         strats = [strategy[0]];
       if (rand() < 0.22) {
@@ -414,7 +403,6 @@ export function generateDemoTrades(seed = DEMO_SEED) {
       }
       const edge =
         strategy[2] +
-        (COPY_TRADER_EDGE[copyTrader] || 0) +
         (slipped ? -0.18 : 0.06);
       let size = int(market.size[0], market.size[1]);
       if (mistake === "Oversized") {
@@ -559,7 +547,6 @@ export function generateDemoTrades(seed = DEMO_SEED) {
           ticksRisk: calc.ticks != null ? calc.ticks.toFixed(2) + " pts" : "",
           catalyst,
           strat: strats.join(" | "),
-          ct: copyTrader,
           thesis: fill(pick(DEMO_THESES[strats[0]]), vars),
           conf: String(confidence),
           emo: slipped ? MISTAKE_EMOTION[mistake] : pick(CALM_EMOTIONS),

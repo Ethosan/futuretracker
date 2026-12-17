@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,8 +14,8 @@
 <meta property="og:url" content="https://futuretracker.ethantam.dev/">
 <meta property="og:image" content="https://futuretracker.ethantam.dev/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0b0a07">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#f5f4fa">
+<meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -138,23 +138,18 @@
     <div class="sidebar-top">
       <div class="logo-title">Trade Journal</div>
       <div class="logo-sub" id="logo-sub">Personal · Futures</div>
-      <div class="acct-switcher" role="group" aria-label="Account">
-        <button type="button" class="acct-btn" data-account="all" aria-pressed="true">All</button>
-        <button type="button" class="acct-btn" data-account="Live" aria-pressed="false">Live</button>
-        <button type="button" class="acct-btn" data-account="Prop" aria-pressed="false">Prop</button>
-      </div>
     </div>
     <div class="sidebar-nav">
-      <button type="button" class="nav-item active" data-view="log-trade" aria-current="page"><span class="nav-icon" aria-hidden="true">+</span><span>Log Trade</span></button>
-      <button type="button" class="nav-item" data-view="trade-log"><span class="nav-icon" aria-hidden="true">≡</span><span>Trade Log</span></button>
-      <button type="button" class="nav-item" data-view="stats"><span class="nav-icon" aria-hidden="true">◈</span><span>Stats</span></button>
-      <button type="button" class="nav-item" data-view="charts"><span class="nav-icon" aria-hidden="true">▲</span><span>Charts</span></button>
-      <button type="button" class="nav-item" data-view="review"><span class="nav-icon" aria-hidden="true">▤</span><span>Review</span></button>
-      <button type="button" class="nav-item" data-view="heatmap"><span class="nav-icon" aria-hidden="true">◼</span><span>Heatmap</span></button>
+      <button type="button" class="nav-item" data-view="heatmap"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg></span><span>Calendar</span></button>
+      <button type="button" class="nav-item active" data-view="log-trade" aria-current="page"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg></span><span>New trade</span></button>
+      <button type="button" class="nav-item" data-view="trade-log"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 9h16M4 14h16M10 9v11"/></svg></span><span>Trades</span></button>
+      <button type="button" class="nav-item" data-view="stats"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m7 7V4m7 16V9"/></svg></span><span>Stats</span></button>
+      <button type="button" class="nav-item" data-view="charts"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16h18M6 14l5-5 4 3 6-7"/></svg></span><span>Charts</span></button>
+      <button type="button" class="nav-item" data-view="review"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v16H5zM9 3h6v4H9zM9 12h6m-6 4h4"/></svg></span><span>Review</span></button>
+      <button type="button" class="nav-item" data-view="finance"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8M20 12h-5v4h5"/></svg></span><span>Finance</span></button>
     </div>
     <div class="sidebar-footer">
       <span class="app-version" id="appVersion"></span>
-      <p class="sidebar-quote">"You don't have to catch every trade, you just need to be consistent."</p>
       <button type="button" class="nav-settings" data-open-settings><span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span></button>
       <div class="sync-row" aria-live="polite"><span class="sync-dot" id="sync-dot" aria-hidden="true"></span><span id="sync-label">Not connected</span></div>
     </div>
@@ -182,17 +177,13 @@
         <button type="button" class="btn-small" id="reauth-btn">Sign in</button>
       </div>
       <!-- Mobile only: account switcher and settings (the sidebar becomes a tab bar) -->
-      <div class="mobile-bar" data-glass>
-        <div class="acct-switcher" role="group" aria-label="Account">
-          <button type="button" class="acct-btn" data-account="all" aria-pressed="true">All</button>
-          <button type="button" class="acct-btn" data-account="Live" aria-pressed="false">Live</button>
-          <button type="button" class="acct-btn" data-account="Prop" aria-pressed="false">Prop</button>
-        </div>
+      <div class="mobile-bar" data-glass><b>Trade Journal</b>
         <button type="button" class="icon-btn" data-open-settings aria-label="Settings">⚙</button>
       </div>
     </div>
 
     <div class="source-bar">
+      <select id="stage-filter" aria-label="Account stage"></select>
       <select id="journal-account" aria-label="Filter journal by account"></select>
       <button type="button" class="btn-small" id="sources-toggle" aria-controls="sources" aria-expanded="false">Connect trades</button>
     </div>
@@ -288,11 +279,6 @@
               <input id="f-strat-custom" type="text" placeholder="or type other strategies, separated by |" aria-label="Other strategies" class="mt-6">
             </div>
             <div class="field gap-b">
-              <span class="field-label" id="ct-label">Copy trader <span class="dim normal">(leave blank if it's your own trade)</span></span>
-              <div class="tag-group" id="ct-tags" role="group" aria-labelledby="ct-label"></div>
-              <p class="hint mt-6">Manage copy traders in <button type="button" class="link-btn" data-open-settings>Settings</button></p>
-            </div>
-            <div class="field gap-b">
               <label for="f-thesis">Thesis</label>
               <textarea id="f-thesis" placeholder="e.g. MES reclaimed VWAP after the NY open selloff. Expecting continuation to the prior session high. Stop below VWAP."></textarea>
             </div>
@@ -382,7 +368,7 @@
         </div>
       </header>
       <div class="filter-bar">
-        <input id="filter-text" type="search" placeholder="Filter instrument, strategy, trader, date..." aria-label="Filter trades">
+        <input id="filter-text" type="search" placeholder="Filter instrument, strategy, account, date..." aria-label="Filter trades">
         <select id="filter-outcome" aria-label="Outcome"><option value="">All outcomes</option><option value="W">Win</option><option value="L">Loss</option><option value="BE">BE</option></select>
         <select id="filter-strat" aria-label="Strategy"><option value="">All strategies</option></select>
         <select id="filter-instrument" aria-label="Instrument"><option value="">All instruments</option></select>
@@ -411,6 +397,7 @@
         <span class="account-badge acct-badge badge-all">All accounts</span>
         <span class="loading-note" id="stats-loading" hidden>Loading<span class="spinner light" aria-hidden="true"></span></span>
       </header>
+      <div id="compare"></div>
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-val num" id="s-trades">—</div><div class="stat-lbl">Total trades</div></div>
         <div class="stat-card"><div class="stat-val num" id="s-wr">—</div><div class="stat-lbl">Win rate</div></div>
@@ -439,7 +426,6 @@
         </div>
 
         <div class="breakdown-grid">
-          <div><h2 class="section-label">Copy trader leaderboard</h2><div class="form-card" id="ct-breakdown"></div></div>
           <div><h2 class="section-label">Instruments</h2><div class="form-card" id="instrument-breakdown"></div></div>
           <div><h2 class="section-label">Win rate by strategy</h2><div class="form-card" id="strat-breakdown"></div></div>
           <div><h2 class="section-label">Win rate by session</h2><div class="form-card" id="session-breakdown"></div></div>
@@ -482,7 +468,6 @@
         <figure class="chart-card full"><figcaption class="chart-title">Cumulative P&amp;L</figcaption><div class="chart-wrap tall"><canvas id="chart-pnl" role="img" aria-label="Cumulative profit and loss over time"></canvas></div></figure>
         <figure class="chart-card"><figcaption class="chart-title">Win rate by strategy</figcaption><div class="chart-wrap"><canvas id="chart-wr" role="img" aria-label="Win rate by strategy"></canvas></div></figure>
         <figure class="chart-card"><figcaption class="chart-title">P&amp;L by strategy</figcaption><div class="chart-wrap"><canvas id="chart-strat-pnl" role="img" aria-label="Profit and loss by strategy"></canvas></div></figure>
-        <figure class="chart-card full"><figcaption class="chart-title">Copy traders: win rate &amp; net P&amp;L</figcaption><div class="chart-wrap"><canvas id="chart-ct" role="img" aria-label="Copy trader win rate and net profit"></canvas></div></figure>
         <figure class="chart-card"><figcaption class="chart-title">Win rate by session</figcaption><div class="chart-wrap"><canvas id="chart-session" role="img" aria-label="Win rate by session"></canvas></div></figure>
         <figure class="chart-card"><figcaption class="chart-title">Instruments</figcaption><div class="chart-wrap"><canvas id="chart-instrument" role="img" aria-label="Trades by instrument"></canvas></div></figure>
         <figure class="chart-card"><figcaption class="chart-title">Long vs short</figcaption><div class="chart-wrap"><canvas id="chart-longshort" role="img" aria-label="Long versus short results"></canvas></div></figure>
@@ -512,14 +497,18 @@
     <!-- HEATMAP -->
     <section id="view-heatmap" class="view" aria-labelledby="h-heatmap">
       <header class="page-header">
-        <h1 class="page-title" id="h-heatmap">Heatmap</h1>
-        <p class="page-sub">Daily P&amp;L calendar. Tap a day to see its trades.</p>
+        <h1 class="page-title" id="h-heatmap">Calendar</h1>
+        <p class="page-sub">Daily results and weekly totals</p>
         <div class="header-tools">
-          <button type="button" class="icon-btn" id="heatmap-prev" aria-label="Previous year">‹</button>
+          <button type="button" class="icon-btn" id="heatmap-prev" aria-label="Previous period">‹</button>
           <span class="year-label num" id="heatmap-year-label"></span>
-          <button type="button" class="icon-btn" id="heatmap-next" aria-label="Next year">›</button>
+          <button type="button" class="icon-btn" id="heatmap-next" aria-label="Next period">›</button>
+          <button class="btn-small" id="period-toggle">Year</button>
+          <button class="btn-small" id="period-now">Today</button>
         </div>
       </header>
+      <div id="month"></div>
+      <div id="annual">
       <div class="hm-legend" aria-hidden="true">
         <span class="sw pos"></span> Profit
         <span class="sw neg"></span> Loss
@@ -530,7 +519,10 @@
       <div class="hm-grid" id="heatmap-grid"></div>
       <div id="heatmap-monthly-summary" class="block"></div>
       <p id="heatmap-empty" class="empty-state" hidden>Log some trades to see the heatmap.</p>
+      </div>
     </section>
+  <section class="view" id="view-finance" aria-labelledby="finance-title"></section>
+    <datalist id="account-options"></datalist>
   </main>
 </div>
 
@@ -586,15 +578,6 @@
         </div>
       </section>
 
-      <section class="settings-section">
-        <h3 class="settings-section-lbl">Copy traders</h3>
-        <p class="hint">People you copy trade. They appear as tags on the Log Trade form.</p>
-        <div id="ct-list"></div>
-        <div class="inline-add">
-          <input class="settings-input grow" id="set-ct-new" type="text" placeholder="Add name (e.g. OBI, ATrades...)" aria-label="New copy trader">
-          <button type="button" class="btn btn-ghost" id="set-ct-add">+ Add</button>
-        </div>
-      </section>
 
       <section class="settings-section">
         <h3 class="settings-section-lbl">App</h3>

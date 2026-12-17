@@ -33,6 +33,14 @@ Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth clie
 
 > **About this source.** The original source was only on GitHub, and that account was suspended in October 2026. This code was rebuilt on 19 Oct 2026 from the live site's built files. The account came back on 28 Oct 2026, and the original source is now kept on the tag [`archive/github-main-2026-10-17`](https://gitlab.com/eatentam/futuretracker/-/tree/archive/github-main-2026-10-17) for reference; `main` (this rebuild) is the one to work on. The names, comments and file layout are new, but the behaviour is the same: the rebuilt app was checked against the live one in demo mode, screen by screen (139 screens, including charts pixel for pixel, logging a trade, and the first-run setup screen), with no differences.
 
+## Calendar and finance
+
+The calendar opens on the latest available trading month. Select a trading day to review the trades or switch to the annual heatmap. Small screens abbreviate large daily totals. The account and stage filters apply across the journal, including trade exports.
+
+In **Finance → Account stages**, choose a named account and assign its original stage with the start date blank. Add another stage with a start date when an account changes. Dates use the journal day. A change applies to the entire day. Unclassified prop trades remain visible under All stages. The Stats page compares accounts and stages.
+
+Record payouts, refunds and costs in Finance using positive USD amounts. The category determines the sign. Cash flow only includes transactions you enter. Avoid entering fees twice. Finance and stage history stay on this browser, separate from trade CSV and Sheets. Export a finance backup before changing devices. Importing replaces that journal’s finance and stage records.
+
 ## Connected accounts
 
 Open **Connect trades** outside demo mode. The account filter applies to the log, heatmap, reviews, stats and exports. Use a consistent, distinct account ID for every account. Imported rows use the journal's selected storage.
@@ -55,7 +63,7 @@ Check results against the platform. Only supported instruments are imported. Ide
 
 - **Log a trade.** Instrument, account, direction, session and market conditions, with several entry legs at different prices. Average fill, P&L, risk and R work themselves out as you type.
 - **Mistakes and confidence.** Tag what went wrong (moved stop, FOMO entry, revenge trade…) and how sure you were, and see what each one costs and how your win rate moves with confidence.
-- **Stats.** Win rate, expectancy, profit factor, streaks and drawdown, broken down by strategy, session, weekday, instrument, long versus short, hold time and copy trader.
+- **Stats.** Win rate, expectancy, profit factor, streaks and drawdown, broken down by strategy, session, weekday, instrument, long versus short, hold time and account.
 - **Charts, heatmap and review.** Cumulative P&L, win rate by strategy, a daily P&L calendar, and weekly and monthly summaries.
 - **Live and prop accounts.** Switch between all accounts, live only or prop only.
 - **Your storage.** Google Drive, your own Google Sheet through an Apps Script the setup screen walks you through, or just this device. Screenshots of a trade can go to Drive.

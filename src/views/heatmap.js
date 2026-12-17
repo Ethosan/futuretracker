@@ -1,5 +1,5 @@
 // Heatmap screen: daily P&L calendar for a year, with a monthly summary.
-import { money, plural, posNeg } from "../format.js";
+import { money, plural, posNeg, isoDate } from "../format.js";
 import { state, visibleTrades } from "../state.js";
 import { dailyTotals } from "../stats.js";
 import { $ } from "../ui.js";
@@ -31,10 +31,59 @@ function cellStyle(day, maxAbs) {
     2,
   );
   return day.pnl > 0
-    ? `background:rgba(200,245,106,${alpha})`
+    ? `background:rgba(24,165,122,${alpha})`
     : day.pnl < 0
       ? `background:rgba(255,107,107,${alpha})`
       : "background:rgba(255,193,102,0.4)";
+}
+
+let month,
+  annual = false;
+
+function compactDay(value) {
+  return new Intl.NumberFormat("en-US", {
+    signDisplay: "exceptZero",
+    notation: "compact",
+    maximumFractionDigits: Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 0 : 1,
+  }).format(value);
+}
+
+function renderMonth(days, year) {
+  const start = new Date(year, month, 1).getDay();
+  const count = new Date(year, month + 1, 0).getDate();
+  const today = isoDate();
+  let grid = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Week"]
+    .map((name) => `<span class="weekday">${name}</span>`)
+    .join("");
+  let total = 0,
+    trades = 0,
+    wins = 0;
+  for (let first = 1 - start; first <= count; first += 7) {
+    let weekly = 0,
+      size = 0;
+    for (let i = first; i < first + 7; i++) {
+      if (i < 1 || i > count) {
+        grid += "<span class='outside'></span>";
+        continue;
+      }
+      const date = isoDate(new Date(year, month, i));
+      const day = days[date];
+      const number = `<span class="${date === today ? "today" : ""}">${i}</span>`;
+      if (!day) {
+        grid += `<div>${number}</div>`;
+        continue;
+      }
+      weekly += day.pnl;
+      size += day.trades;
+      wins += day.wins;
+      grid += `<button data-date="${date}" class="${posNeg(day.pnl)}" aria-label="${date}, ${money(day.pnl)}, ${plural(day.trades, "trade")}">${number}<b><span class="full-value">${money(day.pnl)}</span><span class="short-value">${compactDay(day.pnl)}</span></b><small>${plural(day.trades, "trade")}</small></button>`;
+    }
+    total += weekly;
+    trades += size;
+    grid += `<div class="week">${size ? `<b class="${posNeg(weekly)}">${money(weekly)}</b><small>${plural(size, "trade")}</small>` : "—"}</div>`;
+  }
+  $("month").innerHTML =
+    `<div class="panel"><div class="month-total"><div><h2>Monthly P&amp;L</h2>${plural(trades, "trade")}${trades ? " · " + Math.round((100 * wins) / trades) + "% win rate" : ""}</div><strong class="${total ? posNeg(total) : ""}">${money(total, { sign: total > 0 })}</strong></div><div class="calendar-grid">${grid}</div></div>`;
 }
 
 export function renderHeatmap() {
@@ -43,6 +92,17 @@ export function renderHeatmap() {
   const trades = visibleTrades(),
     days = dailyTotals(trades, year),
     hasDays = Object.keys(days).length > 0;
+  if (month === undefined) {
+    const last = Object.keys(days).sort().pop();
+    month = last ? Number(last.slice(5, 7)) - 1 : new Date().getMonth();
+  }
+  $("annual").hidden = !annual;
+  $("month").hidden = annual;
+  $("period-toggle").textContent = annual ? "Month" : "Year";
+  if (!annual) {
+    $("heatmap-year-label").textContent = MONTH_NAMES[month] + " " + year;
+    return renderMonth(days, year);
+  }
   $("heatmap-empty").hidden = hasDays;
   $("heatmap-empty").textContent = trades.length
     ? `No trades in ${year}.`
@@ -131,14 +191,28 @@ export function renderHeatmap() {
 }
 
 export function setupHeatmap({ openDay }) {
-  $("heatmap-prev").addEventListener("click", () => {
-    state.heatmapYear--;
+  function shift(delta) {
+    const d = new Date(state.heatmapYear, month + delta * (annual ? 12 : 1), 1);
+    state.heatmapYear = d.getFullYear();
+    month = d.getMonth();
     renderHeatmap();
-  });
-  $("heatmap-next").addEventListener("click", () => {
-    state.heatmapYear++;
+  }
+  $("heatmap-prev").onclick = () => shift(-1);
+  $("heatmap-next").onclick = () => shift(1);
+  $("period-toggle").onclick = () => {
+    annual = !annual;
     renderHeatmap();
-  });
+  };
+  $("period-now").onclick = () => {
+    annual = false;
+    state.heatmapYear = new Date().getFullYear();
+    month = new Date().getMonth();
+    renderHeatmap();
+  };
+  $("month").onclick = (e) => {
+    const cell = e.target.closest("[data-date]");
+    if (cell) openDay(cell.dataset.date);
+  };
   $("heatmap-grid").addEventListener("click", (event) => {
     const cell = event.target.closest(".hm-cell[data-date]");
     if (cell) {

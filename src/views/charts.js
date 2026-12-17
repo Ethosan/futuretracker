@@ -19,7 +19,6 @@ import { money } from "../format.js";
 import { visibleTrades } from "../state.js";
 import {
   WEEKDAYS,
-  byCopyTrader,
   byDirection,
   byInstrument,
   bySession,
@@ -47,14 +46,14 @@ Chart.register(
 );
 
 const COLORS = {
-  up: "#c8f56a",
-  down: "#ff6b6b",
-  blue: "#7ec8f7",
-  amber: "#ffc166",
+  up: "#087f60",
+  down: "#ca3549",
+  blue: "#6850c9",
+  amber: "#b5761c",
   upFill: "rgba(200,245,106,0.7)",
   downFill: "rgba(255,107,107,0.7)",
-  grid: "#262626",
-  text: "#a3a3a3",
+  grid: "#e6e3ef",
+  text: "#605d70",
 };
 
 Chart.defaults.color = COLORS.text;
@@ -396,13 +395,6 @@ export function renderCharts() {
       },
     },
   });
-  const traders = byCopyTrader(trades);
-  winRateAndPnlChart(
-    "ct",
-    "chart-ct",
-    traders,
-    Object.keys(traders).sort((a, b) => traders[b].pnl - traders[a].pnl),
-  );
   const sessions = bySession(trades);
   winRateChart(
     "session",

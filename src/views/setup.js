@@ -1,7 +1,7 @@
-// First-run setup and the Settings panel: storage choice, moving to Google, copy traders, time zone.
+// First-run setup and the Settings panel: storage choice, moving to Google, time zone.
 import { TIMEZONES } from "../constants.js";
 import { tradesToCsv } from "../csv.js";
-import { esc, isoDate, plural } from "../format.js";
+import { isoDate, plural } from "../format.js";
 import { getToken, loadGsi, signOut, tokenExpired } from "../google/auth.js";
 import {
   findOrCreateSpreadsheet,
@@ -11,13 +11,11 @@ import {
 import { imageDb, moveImageToDrive } from "../screenshots.js";
 import {
   clearSyncData,
-  copyTraders,
   forgetAll,
   forgetConfig,
   getStore,
   pendingCount,
   saveConfig,
-  saveCopyTraders,
   state,
   storageMode,
 } from "../state.js";
@@ -25,7 +23,6 @@ import { MIN_KEY_LENGTH, makeKey } from "../stores/apps-script.js";
 import { LOCAL_TRADES_KEY } from "../stores/local.js";
 import { tradeToRow } from "../trade.js";
 import { $, setPageInert, setSync, toast, withSpinner } from "../ui.js";
-import { renderCopyTraderTags } from "./log-trade.js";
 import APPS_SCRIPT_SOURCE from "../apps-script.gs?raw";
 
 let settingsReturnFocus = null;
@@ -300,36 +297,6 @@ const MODE_NOTES = {
   sheet: "",
 };
 
-function renderCopyTraderList() {
-  const names = copyTraders();
-  $("ct-list").innerHTML = names.length
-    ? names
-        .map(
-          (name) =>
-            `<div class="ct-row"><span>${esc(name)}</span><button type="button" class="icon-btn danger" data-ct="${esc(name)}" aria-label="Remove ${esc(name)}">✕</button></div>`,
-        )
-        .join("")
-    : '<p class="hint">No copy traders added yet.</p>';
-}
-
-function addCopyTrader() {
-  const input = $("set-ct-new"),
-    name = input.value.trim();
-  if (!name) {
-    return;
-  }
-  const names = copyTraders();
-  if (names.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
-    toast("Already in your list.", true);
-    return;
-  }
-  saveCopyTraders([...names, name]);
-  input.value = "";
-  renderCopyTraderList();
-  renderCopyTraderTags();
-  toast(name + " added.");
-}
-
 function openSettings() {
   settingsReturnFocus = document.activeElement;
   $("set-timezone").innerHTML = TIMEZONES.map(
@@ -368,7 +335,6 @@ function openSettings() {
   $("set-script-url").value = state.cfg.scriptUrl || "";
   $("set-script-key").value = state.cfg.scriptKey || "";
   $("set-imgbb-key").value = state.cfg.imgbbKey || "";
-  renderCopyTraderList();
   $("settings-overlay").classList.add("open");
   $("settings-overlay").setAttribute("aria-hidden", "false");
   setPageInert(true);
@@ -530,21 +496,6 @@ export function setupConnection({ connected, reconnect }) {
       onReconnect: reconnect,
     }),
   );
-  $("set-ct-add").addEventListener("click", addCopyTrader);
-  $("set-ct-new").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      addCopyTrader();
-    }
-  });
-  $("ct-list").addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-ct]");
-    if (btn) {
-      saveCopyTraders(copyTraders().filter((name) => name !== btn.dataset.ct));
-      renderCopyTraderList();
-      renderCopyTraderTags();
-    }
-  });
   $("reset-btn").addEventListener("click", () => {
     const isGoogle = storageMode() === "google",
       pending = pendingCount();

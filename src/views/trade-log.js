@@ -62,7 +62,7 @@ function applyFilters(trades) {
         [
           trade.instrument,
           trade.strat,
-          trade.ct,
+          trade.account,
           trade.date,
           trade.catalyst,
         ].some((field) => (field || "").toLowerCase().includes(text))) &&
@@ -76,9 +76,7 @@ function tradeRow(trade) {
   const strats = splitList(trade.strat)
       .map((name) => `<span class="chip chip-strat">${esc(name)}</span>`)
       .join(" "),
-    setup = trade.ct
-      ? `<span class="ct-name">${esc(trade.ct)}</span>${strats ? "<br>" + strats : ""}`
-      : strats || DASH,
+    setup = strats || DASH,
     account = trade.account
       ? `<span class="chip ${trade.account === "Live" ? "chip-live" : "chip-prop"}">${esc(trade.account)}</span>`
       : DASH,
