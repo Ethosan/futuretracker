@@ -15,7 +15,7 @@ Transactions and account stages stay in this browser, including when trades sync
 
 ## Trade connections
 
-Imports include account labels and use your selected journal storage. A watched CSV is read locally while the page is open. The optional extension queues visible trade rows in local extension storage until the journal acknowledges them or you clear the queue in the popup. Automatic exit screenshots save the entire shared tab on this device. Stop sharing before navigating to private content.
+Imports include account labels and use your selected journal storage. A watched CSV is read locally while the page is open. The optional extension queues visible trade rows in local extension storage until the journal acknowledges them or you clear the queue in the popup. Automatic exit screenshots save the entire shared tab on this device. Stop sharing before navigating to private content. TradingView Snapshot captures the entire visible tab on request. Review sends the draft through browser session storage to the journal, which stores the image locally on this device. Unclaimed drafts expire after 15 minutes and are cleared on the next draft or browser restart.
 
 ## Google data
 

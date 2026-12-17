@@ -77,3 +77,16 @@ setInterval(
   2500,
 );
 document.documentElement.dataset.tradeBridge = "ready";
+
+const draftKey = new URLSearchParams(location.search).get("draft");
+if (draftKey) {
+  const check = setInterval(async () => {
+    if (document.documentElement.dataset.chartReady !== draftKey) return;
+    clearInterval(check);
+    const plan = await chrome.runtime
+      .sendMessage({ readPlan: draftKey })
+      .catch(() => null);
+    window.postMessage({ chartDraft: draftKey, plan }, location.origin);
+  }, 250);
+  setTimeout(() => clearInterval(check), 900000);
+}

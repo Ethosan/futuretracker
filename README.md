@@ -54,7 +54,11 @@ Open **Connect trades** outside demo mode. The account filter applies to the log
 
 Check results against the platform. Only supported instruments are imported. Identical rows without execution IDs can be ambiguous across pages. Avoid mixing overlapping sources or importing the same activity under different labels.
 
-### Optional TradeSystem extension for authorized testing
+### FutureTracker browser extension
+
+On TradingView, click the extension and choose **Chart panel** or **Snapshot**. Snapshot includes the entire visible tab. Drag the title to move the panel. Enter your levels and choose **Review in journal**. Check the account and fills before saving. This works without enabling the TradeSystem receiver. The panel reads no live prices and submits no orders.
+
+#### TradeSystem authorized testing
 
 [TradeSystem terms](https://tradesystem.io/terms) prohibit scraping. Obtain explicit authorization from TradeSystem before using automatic table reading. The signed-in layout has not been verified. This is an experimental, read-only adapter.
 

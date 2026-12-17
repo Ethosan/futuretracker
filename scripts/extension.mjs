@@ -6,6 +6,12 @@ export function extensionArchive() {
     "manifest.json",
     "popup.html",
     "popup.js",
+    "panel.js",
+    "draft.js",
+    "icon16.png",
+    "icon32.png",
+    "icon48.png",
+    "icon128.png",
     "watch.js",
     "bridge.js",
   ];

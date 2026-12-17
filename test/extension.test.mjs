@@ -107,6 +107,9 @@ test("extension download is reproducible, unpackable and scoped to the journal",
       "manifest.json",
       manifest.action.default_popup,
       "popup.js",
+      "panel.js",
+      manifest.background.service_worker,
+      ...Object.values(manifest.icons),
       "watch.js",
       ...manifest.content_scripts[0].js,
     ].sort(),
@@ -145,6 +148,7 @@ test("bridge tests expose only version and count, and delivery requires an ackno
     {
       window,
       location,
+      URLSearchParams,
       document: { documentElement: { dataset } },
       crypto,
       setTimeout,
@@ -186,4 +190,52 @@ test("bridge tests expose only version and count, and delivery requires an ackno
   send({ received: token });
   await delivered;
   assert.deepEqual(removed, ["one"]);
+});
+
+test("chart plans are scoped to the journal link, short lived and single use", async () => {
+  let handler,
+    url,
+    now = 0;
+  const items = {};
+  runInNewContext(
+    readFileSync(new URL("../extension/draft.js", import.meta.url), "utf8"),
+    {
+      crypto,
+      URL,
+      Date: { now: () => now },
+      chrome: {
+        runtime: {
+          onMessage: {
+            addListener(fn) {
+              handler = fn;
+            },
+          },
+        },
+        storage: {
+          session: {
+            get: async () => items,
+            set: async (data) => Object.assign(items, data),
+            remove: async (key) => [key].flat().forEach((k) => delete items[k]),
+          },
+        },
+        tabs: { create: async (tab) => (url = tab.url) },
+      },
+    },
+  );
+  const send = (message, url) =>
+    new Promise((resolve) => handler(message, { url }, resolve));
+  const plan = { chartPlan: { entry: "101", dir: "Long" } };
+  const chart = "https://www.tradingview.com/chart/";
+  await send(plan, "https://tradingview.com.example.org/");
+  assert.equal(url, undefined);
+  await send(plan, chart);
+  const read = () => ({ readPlan: new URL(url).searchParams.get("draft") });
+  assert.equal(await send(read(), chart), undefined);
+  assert.equal(await send({ readPlan: "other" }, url), null);
+  assert.equal(await send(read(), url), plan.chartPlan);
+  assert.equal(await send(read(), url), null);
+  await send(plan, chart);
+  now = 900001;
+  assert.equal(await send(read(), url), null);
+  assert.deepEqual(items, {});
 });
