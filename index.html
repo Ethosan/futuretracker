@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,8 +14,8 @@
 <meta property="og:url" content="https://futuretracker.ethantam.dev/">
 <meta property="og:image" content="https://futuretracker.ethantam.dev/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#f5f4fa">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -136,7 +136,7 @@
 <div class="shell" id="app" hidden>
   <nav class="sidebar" aria-label="Main">
     <div class="sidebar-top">
-      <div class="logo-title">Trade Journal</div>
+      <div class="logo-title"><img src="/icon.svg" width="30" alt="">FutureTracker</div>
       <div class="logo-sub" id="logo-sub">Personal · Futures</div>
     </div>
     <div class="sidebar-nav">
@@ -177,7 +177,7 @@
         <button type="button" class="btn-small" id="reauth-btn">Sign in</button>
       </div>
       <!-- Mobile only: account switcher and settings (the sidebar becomes a tab bar) -->
-      <div class="mobile-bar" data-glass><b>Trade Journal</b>
+      <div class="mobile-bar" data-glass><b>FutureTracker</b>
         <button type="button" class="icon-btn" data-open-settings aria-label="Settings">⚙</button>
       </div>
     </div>
@@ -218,7 +218,7 @@
       <div id="extension-setup" hidden>
         <div class="source-actions"><span id="link-state"></span><button id="test-bridge">Test connection</button></div>
         <label class="source-switch">Receive closed trades<input id="receive" type="checkbox" role="switch" disabled></label>
-        <p>Use <b>Watch closed trades</b> on one account. Keep both tabs open. <a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem requires permission</a> for automatic reading.</p>
+        <p>Open <b>Trade Explorer</b> for one account. In the extension, start <b>Watch closed trades</b>. Keep both tabs open. Reloading stops capture. <a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem requires permission</a> for automatic reading.</p>
         <p id="last-delivery" role="status"></p>
         <details class="install-help">
           <summary>Install or update</summary>
@@ -232,8 +232,9 @@
         </details>
       </div>
       <div id="source-ts" hidden>
+        <p>Copy complete rows from one account. Dates use your local time.</p>
         <input id="ts-name" aria-label="TradeSystem account ID" placeholder="Account ID" maxlength="64">
-        <textarea id="ts-rows" rows="4" aria-label="TradeSystem rows" placeholder="Paste closed trades from one account"></textarea>
+        <textarea id="ts-rows" rows="4" aria-label="TradeSystem rows" placeholder="Paste Trade Explorer or Trades rows"></textarea>
         <output id="ts-preview" aria-live="polite"></output>
         <button class="primary" id="ts-import">Import trades</button>
       </div>
@@ -668,7 +669,6 @@
     <section id="view-heatmap" class="view" aria-labelledby="h-heatmap">
       <header class="page-header">
         <h1 class="page-title" id="h-heatmap">Calendar</h1>
-        <p class="page-sub">Daily results and weekly totals</p>
         <div class="header-tools">
           <button type="button" class="icon-btn" id="heatmap-prev" aria-label="Previous period">‹</button>
           <span class="year-label num" id="heatmap-year-label"></span>

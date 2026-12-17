@@ -68,6 +68,45 @@
     const rows = [];
     let missing = 0;
     const selected = account();
+    let unsupported = 0;
+    // Explorer uses selectable rows instead of the legacy Date / Time table.
+    for (const el of document.querySelectorAll(
+      'button, [role="button"], [role="row"], tr, [data-trade-id]',
+    )) {
+      if (!visible(el) || !el.innerText || !/Exit\s*\d\d:/i.test(el.innerText))
+        continue;
+      if (
+        el.querySelector?.(
+          'button, [role="button"], [role="row"], tr, [data-trade-id]',
+        ) &&
+        Array.from(
+          el.querySelectorAll(
+            'button, [role="button"], [role="row"], tr, [data-trade-id]',
+          ),
+        ).some((child) => /Exit\s*\d\d:/i.test(child.innerText))
+      )
+        continue;
+      const parsed = globalThis.parseTradeExplorer(el.innerText);
+      if (parsed.length !== 1) {
+        unsupported++;
+        continue;
+      }
+      const name = accountName(el.dataset.accountId || selected);
+      if (!name) {
+        missing++;
+        continue;
+      }
+      const row = { ...parsed[0], name };
+      if (!el.dataset.accountId) {
+        const key = JSON.stringify(parsed[0]);
+        if (knownOwners.has(key) && knownOwners.get(key) !== name) {
+          missing++;
+          continue;
+        }
+        knownOwners.set(key, name);
+      }
+      rows.push(row);
+    }
     for (const table of document.querySelectorAll("table")) {
       if (!visible(table)) continue;
       const headings = Array.from(table.querySelectorAll("thead th"), (el) =>
@@ -122,11 +161,11 @@
         rows.push(row);
       }
     }
-    return { rows, missing, selected };
+    return { rows, missing, selected, unsupported };
   }
 
   async function scan() {
-    const { rows, missing, selected } = read();
+    const { rows, missing, selected, unsupported } = read();
     const signature = JSON.stringify(rows);
     if (signature !== previous) {
       previous = signature;
@@ -135,15 +174,31 @@
     }
     if (Date.now() - stable < 1200) return;
     status = rows.length
-      ? "Watching " + [...new Set(rows.map((r) => r.name))].join(", ")
-      : (selected ? selected + " · " : "") + "Waiting for closed trades";
-    if (missing) status += " · " + missing + " uncertain accounts skipped";
+      ? "Watching " +
+        rows.length +
+        " closes / " +
+        [...new Set(rows.map((r) => r.name))].join(", ")
+      : (selected ? selected + " · " : "") +
+        "Open Trades or Trade Explorer. Calendar totals cannot sync.";
+    if (missing) status = missing + " unassigned. Use Identify account label.";
+    if (unsupported) status += " / " + unsupported + " unreadable rows";
     const batch = {},
       counts = new Map();
     for (const row of rows) {
       const value = JSON.stringify(row);
-      const n = (counts.get(value) || 0) + 1;
-      counts.set(value, n);
+      const group = row.day
+        ? JSON.stringify([
+            row.name,
+            row.day,
+            row.time.slice(0, 5),
+            row.symbol,
+            row.side,
+            row.qty,
+            row.pnl,
+          ])
+        : value;
+      const n = (counts.get(group) || 0) + 1;
+      counts.set(group, n);
       const key = value + n;
       if (!seen.has(key))
         batch[key] = { ...row, n, observed: Date.now(), initial };

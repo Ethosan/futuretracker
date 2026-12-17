@@ -1,6 +1,8 @@
 // Heatmap screen: daily P&L calendar for a year, with a monthly summary.
 import { money, plural, posNeg, isoDate } from "../format.js";
 import { state, visibleTrades } from "../state.js";
+import "../performance.css";
+import { performancePanel, dayRecap } from "./performance.js";
 import { dailyTotals } from "../stats.js";
 import { $ } from "../ui.js";
 
@@ -37,18 +39,42 @@ function cellStyle(day, maxAbs) {
       : "background:rgba(255,193,102,0.4)";
 }
 
-let month,
+let selectedDay,
+  month,
   annual = false;
 
 function compactDay(value) {
   return new Intl.NumberFormat("en-US", {
     signDisplay: "exceptZero",
     notation: "compact",
-    maximumFractionDigits: Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 0 : 1,
+    maximumFractionDigits:
+      Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 0 : 1,
   }).format(value);
 }
 
-function renderMonth(days, year) {
+function dailyCurve(days, dates) {
+  if (dates.length < 2) return "";
+  const totals = [0];
+  for (const date of dates) totals.push(totals.at(-1) + days[date].pnl);
+  const low = Math.min(...totals),
+    range = Math.max(...totals) - low;
+  if (!range) return "";
+  const points = totals
+    .map((n, i) =>
+      [(i * 148) / dates.length, 33 - (30 * (n - low)) / range].join(","),
+    )
+    .join(" ");
+  return `<svg class="equity-strip ${posNeg(totals.at(-1))}" viewBox="0 0 148 36" role="img" aria-label="Cumulative journal P&amp;L by active day"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="${points}"/></svg>`;
+}
+
+function renderMonth(days, year, entries) {
+  const prefix = year + "-" + pad2(month + 1) + "-";
+  const dates = Object.keys(days)
+    .filter(
+      (date) => date.startsWith(prefix) && /^\d{4}-\d{2}-\d{2}$/.test(date),
+    )
+    .sort();
+  if (!dates.includes(selectedDay)) selectedDay = dates.at(-1);
   const start = new Date(year, month, 1).getDay();
   const count = new Date(year, month + 1, 0).getDate();
   const today = isoDate();
@@ -70,22 +96,24 @@ function renderMonth(days, year) {
       const day = days[date];
       const number = `<span class="${date === today ? "today" : ""}">${i}</span>`;
       if (!day) {
-        grid += date <= today
-          ? `<button class="empty-date" data-new-date="${date}" aria-label="Add trade on ${date}">${number}</button>`
-          : `<div>${number}</div>`;
+        grid +=
+          date <= today
+            ? `<button class="empty-date" data-new-date="${date}" aria-label="Add trade on ${date}">${number}</button>`
+            : `<div>${number}</div>`;
         continue;
       }
       weekly += day.pnl;
       size += day.trades;
       wins += day.wins;
-      grid += `<button data-date="${date}" class="${posNeg(day.pnl)}" aria-label="${date}, ${money(day.pnl)}, ${plural(day.trades, "trade")}">${number}<b><span class="full-value">${money(day.pnl)}</span><span class="short-value">${compactDay(day.pnl)}</span></b><small>${plural(day.trades, "trade")}</small></button>`;
+      grid += `<button aria-pressed="${date === selectedDay}" data-date="${date}" class="${day.pnl ? posNeg(day.pnl) : "flat"}" aria-label="${date}, ${money(day.pnl)}, ${plural(day.trades, "trade")}">${number}<b><span class="full-value">${money(day.pnl)}</span><span class="short-value">${compactDay(day.pnl)}</span></b><small>${plural(day.trades, "trade")}</small></button>`;
     }
     total += weekly;
     trades += size;
     grid += `<div class="week">${size ? `<b class="${posNeg(weekly)}">${money(weekly)}</b><small>${plural(size, "trade")}</small>` : "—"}</div>`;
   }
   $("month").innerHTML =
-    `<div class="panel"><div class="month-total"><div><h2>Monthly P&amp;L</h2>${plural(trades, "trade")}${trades ? " · " + Math.round((100 * wins) / trades) + "% win rate" : ""}</div><strong class="${total ? posNeg(total) : ""}">${money(total, { sign: total > 0 })}</strong></div><div class="calendar-grid">${grid}</div></div>`;
+    performancePanel(entries.filter((t) => t.date?.startsWith(prefix))) +
+    `<div class="panel"><div class="month-total"><div><h2>Monthly P&amp;L</h2>${plural(trades, "trade")}${trades ? " · " + Math.round((100 * wins) / trades) + "% win rate" : ""}</div>${dailyCurve(days, dates)}<strong class="${total ? posNeg(total) : ""}">${money(total, { sign: total > 0 })}</strong></div><div class="${selectedDay ? "daily-layout" : ""}"><div class="calendar-grid">${grid}</div>${selectedDay ? '<aside aria-live="polite" class="day-recap">' + dayRecap(selectedDay, days, dates) + "</aside>" : ""}</div></div>`;
 }
 
 export function renderHeatmap() {
@@ -103,7 +131,7 @@ export function renderHeatmap() {
   $("period-toggle").textContent = annual ? "Month" : "Year";
   if (!annual) {
     $("heatmap-year-label").textContent = MONTH_NAMES[month] + " " + year;
-    return renderMonth(days, year);
+    return renderMonth(days, year, trades);
   }
   $("heatmap-empty").hidden = hasDays;
   $("heatmap-empty").textContent = trades.length
@@ -215,7 +243,20 @@ export function setupHeatmap({ openDay, addDay }) {
     const empty = e.target.closest("[data-new-date]");
     if (empty) return addDay(empty.dataset.newDate);
     const cell = e.target.closest("[data-date]");
-    if (cell) openDay(cell.dataset.date);
+    const review = e.target.closest("[data-review]");
+    if (review) return openDay(review.dataset.review);
+    if (cell) {
+      if (selectedDay === cell.dataset.date) return openDay(selectedDay);
+      selectedDay = cell.dataset.date;
+      renderHeatmap();
+      $("month")
+        .querySelector("[aria-pressed=true]")
+        ?.focus({ preventScroll: true });
+      if (window.innerWidth < 1000)
+        $("month")
+          .querySelector(".day-recap")
+          ?.scrollIntoView({ block: "nearest" });
+    }
   };
   $("heatmap-grid").addEventListener("click", (event) => {
     const cell = event.target.closest(".hm-cell[data-date]");

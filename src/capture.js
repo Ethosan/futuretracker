@@ -208,13 +208,20 @@ export function setupCapture(setAccount, render) {
     )
       return;
     try {
-      const items = tradeBatch.flatMap((row) => {
+      const indices = [];
+      const items = tradeBatch.flatMap((row, index) => {
         const item = fromTradeSystem(row);
+        if (item) indices.push(index);
         return item ? [{ ...item, row }] : [];
       });
       await save(items, tradeBatch.length - items.length);
       $("last-delivery").textContent = "Last delivery at " + new Date().toLocaleTimeString() +
         " · " + $("capture-status").textContent;
+      if (items.length !== tradeBatch.length) {
+        $("last-delivery").textContent += " / Unsupported rows kept pending.";
+        window.postMessage({ partial: token, indices }, location.origin);
+        return;
+      }
       window.postMessage({ received: token }, location.origin);
     } catch (error) {
       fail(error);

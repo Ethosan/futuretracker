@@ -46,14 +46,14 @@ Chart.register(
 );
 
 const COLORS = {
-  up: "#087f60",
-  down: "#ca3549",
-  blue: "#6850c9",
-  amber: "#b5761c",
+  up: "#70e7b6",
+  down: "#ff8585",
+  blue: "#c8f56a",
+  amber: "#ffc166",
   upFill: "rgba(200,245,106,0.7)",
   downFill: "rgba(255,107,107,0.7)",
-  grid: "#e6e3ef",
-  text: "#605d70",
+  grid: "#303336",
+  text: "#b5b6bb",
 };
 
 Chart.defaults.color = COLORS.text;

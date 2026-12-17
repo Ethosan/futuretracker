@@ -1,3 +1,4 @@
+import "../extension/explorer.js";
 import { parseCsv } from "./csv.js";
 import { outcomeOf } from "./trade.js";
 
@@ -68,12 +69,41 @@ function tradeSystemAccount(value) {
     : "";
 }
 
+// Explorer prints an Eastern wall clock without an offset. Reject invalid
+// or ambiguous DST hours rather than moving a close to a different session.
+const eastern = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/New_York",
+  hourCycle: "h23",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+function explorerDate(row) {
+  const wall = Date.parse(row.day + "T" + row.time + "Z");
+  if (!Number.isFinite(wall)) return null;
+  const options = [4, 5]
+    .map((h) => new Date(wall + h * 3600000))
+    .filter((date) => {
+      const p = Object.fromEntries(
+        eastern.formatToParts(date).map((v) => [v.type, v.value]),
+      );
+      return (
+        p.year + "-" + p.month + "-" + p.day === row.day &&
+        p.hour + ":" + p.minute + ":" + p.second === row.time
+      );
+    });
+  return options.length === 1 ? options[0] : null;
+}
+
 export function fromTradeSystem(row) {
   const name = tradeSystemAccount(row?.name);
   if (!row || !name || !Number.isSafeInteger(row.n) || row.n < 1) return null;
-  const date = exitDate(row.time, row.observed);
+  const date = row.day ? explorerDate(row) : exitDate(row.time, row.observed);
   const key = row.sourceId || [
-    date?.getTime(),
+    row.day ? Math.floor(date?.getTime() / 60000) * 60000 : date?.getTime(),
     row.symbol,
     String(row.side).toLowerCase(),
     row.qty,
@@ -92,6 +122,9 @@ export function fromTradeSystem(row) {
   if (!trade) return null;
   trade.notes =
     "TradeSystem · " + row.time + " · Reported P&L. Fill prices unavailable.";
+  if (row.day)
+    trade.notes =
+      "TradeSystem / " + row.day + " " + row.time + " ET / Reported P&L.";
   return { trade, stamp: date.getTime() };
 }
 
@@ -100,6 +133,30 @@ export function pastedTrades(text, name, observed = Date.now()) {
     throw Error("Enter a single TradeSystem account ID.");
   const items = [],
     seen = new Map();
+  const explorer = globalThis.parseTradeExplorer(text);
+  if (explorer.length) {
+    for (const row of explorer) {
+      const key = JSON.stringify([
+        row.day,
+        row.time.slice(0, 5),
+        row.symbol,
+        row.side,
+        row.qty,
+        row.pnl,
+      ]);
+      const n = (seen.get(key) || 0) + 1;
+      seen.set(key, n);
+      const item = fromTradeSystem({ ...row, name, observed, n });
+      if (item) items.push(item);
+    }
+    if (!items.length) throw Error("Check the Trade Explorer time and symbol.");
+    return {
+      items,
+      skipped:
+        Math.max(explorer.length, (text.match(/Exit\s*\d\d:/gi) || []).length) -
+        items.length,
+    };
+  }
   const rows = text
     .split(/(?=\bExit\s+[A-Z][a-z]{2}\s+\d)/i)
     .filter((line) => /^Exit\s/i.test(line));
@@ -128,7 +185,7 @@ export function pastedTrades(text, name, observed = Date.now()) {
   }
   if (!items.length)
     throw Error(
-      "No supported closes found. Include the Exit time with EST or EDT, quantity and dollar result.",
+      "Paste complete Trade Explorer rows or Trades rows with EST or EDT. Calendar totals cannot be imported.",
     );
   return { items, skipped: rows.length - items.length };
 }

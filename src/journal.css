@@ -1,29 +1,3 @@
-html[data-theme="light"] {
-  color-scheme: light;
-  --ds-paper: #f4f3fa;
-  --ds-surface: #fff;
-  --ds-surface-2: #f5f4fb;
-  --ds-ink: #222132;
-  --ds-line: #dedbec;
-  --ds-line-strong: #b4aecb;
-  --ds-muted: #605c71;
-  --ds-accent: #6243c5;
-  --ds-font-body: system-ui, "Segoe UI", sans-serif;
-  --ds-font-display: var(--ds-font-body);
-  --ds-r-card: 14px;
-  --accent-dim: #eae5ff;
-  --accent-dim2: #f4f1ff;
-  --muted2: #716c83;
-  --red: #bd2842;
-  --red-dim: #ffebef;
-  --blue: #345aad;
-  --blue-dim: #eaf1ff;
-  --amber: #915b11;
-  --amber-dim: #fff1d8;
-  --fs-xs: 0.79rem;
-  --fs-sm: 0.89rem;
-  font-variant-numeric: tabular-nums;
-}
 body {
   font-size: 0.925rem;
 }
@@ -58,26 +32,26 @@ select:focus-visible {
 .header-tools select,
 .entry input,
 .entry select {
-  border-radius: 8px;
+  border-radius: 5px;
 }
 .btn-primary,
 .btn-primary:hover,
 .step-num.done {
-  color: white;
+  color: #101309;
 }
 .btn-primary:hover {
-  background: #4f33aa;
+  background: #b6e752;
 }
 .btn-small {
   padding: 8px 12px;
-  background: white;
+  background: var(--surface);
   color: var(--text);
 }
 .pos {
-  color: #087452 !important;
+  color: #70e7b6 !important;
 }
 .sidebar {
-  background: white;
+  background: var(--surface);
 }
 .logo-title {
   color: var(--text);
@@ -113,7 +87,7 @@ select:focus-visible {
 .entry input,
 .entry select {
   border: 1px solid var(--border2);
-  background: #fff;
+  background: var(--surface);
   padding: 9px 12px;
   color: var(--text);
   min-width: 0;
@@ -125,7 +99,7 @@ select:focus-visible {
 }
 .source-bar #sources-toggle {
   color: var(--accent);
-  border-color: #c9bff2;
+  border-color: var(--border2);
 }
 .page-header {
   gap: 10px;
@@ -147,7 +121,7 @@ select:focus-visible {
 .table-scroll,
 .review-pnl-card {
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow:
     0 3px 8px #26145406,
@@ -208,7 +182,7 @@ select:focus-visible {
   overflow: hidden;
 }
 .calendar-grid > * {
-  background: white;
+  background: var(--surface);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -220,7 +194,7 @@ select:focus-visible {
 .calendar-grid .weekday,
 .calendar-grid .outside,
 .calendar-grid .week {
-  background: #f8f7fc;
+  background: #101214;
   justify-content: center;
   align-items: center;
   color: var(--muted);
@@ -238,14 +212,14 @@ select:focus-visible {
 }
 .calendar-grid .today {
   background: var(--accent);
-  color: white !important;
+  color: #101309 !important;
   border-radius: 6px;
 }
 .calendar-grid .pos {
-  background: #d8f4e8;
+  background: #122920;
 }
 .calendar-grid .neg {
-  background: #ffe3e7;
+  background: #301b20;
 }
 .calendar-grid .week b {
   background: none;
@@ -331,11 +305,11 @@ select:focus-visible {
   margin-bottom: 10px;
 }
 .demo-banner {
-  background: #ece8ff;
-  color: #4a309a;
+  background: var(--accent-dim);
+  color: var(--accent);
 }
 .info-banner {
-  background: #edf2ff;
+  background: var(--blue-dim);
   color: var(--blue);
 }
 .sw.pos {
@@ -347,13 +321,13 @@ select:focus-visible {
   }
   .nav-item {
     border: 0;
-    border-radius: 9px;
+    border-radius: 5px;
     padding: 13px 14px;
     margin-bottom: 3px;
   }
   .nav-item[data-view="log-trade"] {
     background: var(--accent);
-    color: white;
+    color: #101309;
     order: -1;
     margin-bottom: 18px;
   }
@@ -365,7 +339,7 @@ select:focus-visible {
   }
   .mobile-bar {
     justify-content: flex-end;
-    background: white;
+    background: var(--surface);
   }
   .source-bar {
     gap: 6px;
@@ -528,6 +502,6 @@ select:focus-visible {
   }
 }
 .source-bar #sources-toggle[data-connected] {
-  background: #e0f5ed;
-  color: #086247;
+  background: var(--accent-dim2);
+  color: var(--accent);
 }
