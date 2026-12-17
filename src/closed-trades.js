@@ -56,14 +56,21 @@ function close(account, symbol, side, qty, pnl, date, key) {
   };
 }
 
+// A picker may display "Plan name | identifier" while the row has only the ID.
+function tradeSystemAccount(value) {
+  if (typeof value !== "string") return "";
+  const label = value.trim().replace(/^Account\s*:\s*/i, "");
+  if (/^(all|combined|multiple|select|choose)\b/i.test(label)) return "";
+  const name = label.replace(/^[\w .#()/-]+\|\s*([\w-]{6,64})$/, "$1");
+  return /^[\w][\w .#()/-]{0,63}$/.test(name) &&
+    !/^(?:all|accounts?|live|prop|demo)$/i.test(name)
+    ? name
+    : "";
+}
+
 export function fromTradeSystem(row) {
-  if (
-    !row ||
-    !/^[\w][\w .#()/-]{0,63}$/.test(row.name || "") ||
-    !Number.isSafeInteger(row.n) ||
-    row.n < 1
-  )
-    return null;
+  const name = tradeSystemAccount(row?.name);
+  if (!row || !name || !Number.isSafeInteger(row.n) || row.n < 1) return null;
   const date = exitDate(row.time, row.observed);
   const key = row.sourceId || [
     date?.getTime(),
@@ -74,7 +81,7 @@ export function fromTradeSystem(row) {
     row.n,
   ];
   const trade = close(
-    "Prop · TradeSystem · " + row.name,
+    "Prop · TradeSystem · " + name,
     row.symbol,
     row.side,
     row.qty,
@@ -89,10 +96,7 @@ export function fromTradeSystem(row) {
 }
 
 export function pastedTrades(text, name, observed = Date.now()) {
-  if (
-    !/^[\w][\w .#()/-]{0,63}$/.test(name) ||
-    /^(all|combined|multiple)\b/i.test(name)
-  )
+  if (!tradeSystemAccount(name))
     throw Error("Enter a single TradeSystem account ID.");
   const items = [],
     seen = new Map();

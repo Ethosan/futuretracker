@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { extensionArchive } from "./scripts/extension.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -30,5 +31,16 @@ const pkg = JSON.parse(readFileSync(resolve(__dirname, "package.json"), "utf-8")
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  plugins: [serviceWorker()],
+  plugins: [serviceWorker(), {
+    name: "journal-extension",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "futuretracker-extension.zip", source: extensionArchive() });
+    },
+    configureServer(server) {
+      server.middlewares.use("/futuretracker-extension.zip", (_req, res) => {
+        res.setHeader("Content-Type", "application/zip");
+        res.end(extensionArchive());
+      });
+    },
+  }],
 });

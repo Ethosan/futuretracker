@@ -1,5 +1,37 @@
 // The journal opts in per tab. Only remove a batch after successful persistence.
 let busy = false;
+// Test the journal connection without sending any account or trade data.
+window.addEventListener("message", async (event) => {
+  if (
+    event.source !== window ||
+    event.origin !== location.origin ||
+    typeof event.data?.journalPing !== "string"
+  )
+    return;
+  try {
+    const pending = Object.keys(await chrome.storage.local.get(null)).length;
+    window.postMessage(
+      {
+        journalPong: event.data.journalPing,
+        version: chrome.runtime.getManifest().version,
+        pending,
+      },
+      location.origin,
+    );
+  } catch {
+    // A disabled or reloaded extension must be detected as disconnected.
+    delete document.documentElement.dataset.tradeBridge;
+  }
+});
+chrome.runtime.onMessage.addListener((action, _sender, reply) => {
+  if (action === "journalStatus") {
+    reply(
+      document.documentElement.dataset.tradeReceiver === "on"
+        ? "Journal ready to receive"
+        : "Journal open · receiving off",
+    );
+  }
+});
 async function deliver() {
   if (busy || document.documentElement.dataset.tradeReceiver !== "on") return;
   busy = true;
@@ -37,5 +69,11 @@ async function deliver() {
     busy = false;
   }
 }
-setInterval(deliver, 2500);
+setInterval(
+  () =>
+    deliver().catch(() => {
+      delete document.documentElement.dataset.tradeBridge;
+    }),
+  2500,
+);
 document.documentElement.dataset.tradeBridge = "ready";

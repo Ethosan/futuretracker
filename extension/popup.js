@@ -1,7 +1,15 @@
 async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const status = document.querySelector("#status");
-  const pending = Object.keys(await chrome.storage.local.get(null)).length;
+  async function updateCount() {
+    const pending = Object.keys(await chrome.storage.local.get(null)).length;
+    document.querySelector("#pending").textContent = pending + " pending";
+    document.querySelector("#clear").disabled = !pending;
+  }
+  await updateCount();
+  chrome.storage.onChanged.addListener(updateCount);
+  document.querySelector("#version").textContent =
+    "v" + chrome.runtime.getManifest().version;
   document.querySelector("#clear").onclick = async () => {
     if (confirm("Discard pending trades from all tabs?")) {
       await chrome.storage.local.clear();
@@ -15,7 +23,14 @@ async function init() {
       el.disabled = !allowed || !e.target.checked;
   };
   if (!allowed) {
-    status.textContent = "Open TradeSystem to start. Pending: " + pending;
+    document.querySelector("#controls").hidden = true;
+    status.textContent = tab.url?.startsWith(
+      "https://futuretracker.ethantam.dev/",
+    )
+      ? await chrome.tabs
+          .sendMessage(tab.id, "journalStatus")
+          .catch(() => "Refresh the journal to connect.")
+      : "Open your journal to connect.";
     return;
   }
   await chrome.scripting.executeScript({
@@ -23,15 +38,19 @@ async function init() {
     files: ["watch.js"],
   });
   async function send(action) {
-    status.textContent =
-      (await chrome.tabs.sendMessage(tab.id, action)) +
-      " · Pending: " +
-      pending;
+    status.textContent = await chrome.tabs.sendMessage(tab.id, action);
     if (action === "pick") window.close();
   }
   for (const action of ["pick", "watch", "stop"])
     document.getElementById(action).onclick = () => send(action);
   await send("status");
+  setInterval(
+    () =>
+      send("status").catch(() => {
+        status.textContent = "Tab changed. Reopen this popup.";
+      }),
+    1500,
+  );
 }
 init().catch(
   () =>

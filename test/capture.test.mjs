@@ -19,6 +19,20 @@ const row = {
   observed: Date.UTC(2026, 11, 17, 10),
 };
 
+test("plan labels and plain account IDs resolve to the same account", () => {
+  const close = (name) => fromTradeSystem({ ...row, name });
+  assert.equal(
+    close("Example Flex 50K | ab1234").trade.id,
+    close("ab1234").trade.id,
+  );
+  assert.notEqual(
+    close("Example Flex 50K | ab1234").trade.id,
+    close("Example Flex 50K | cd1234").trade.id,
+  );
+  assert.equal(close("All accounts | ab1234"), null);
+  assert.equal(close("Example Flex 50K | **1234"), null);
+});
+
 test("pasted table and automatic close share an identity", () => {
   const line =
     "Exit Dec 17, 4:38 AM EST\tMNQ\n3 qty\tShort\t—\t—\tLoss\t-$210.75\tReview";

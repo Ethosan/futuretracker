@@ -15,6 +15,7 @@
     "chart.js": "4.5.1"
   },
   "devDependencies": {
+    "fflate": "0.8.2",
     "vite": "5.4.20"
   },
   "version": "0.1.8"

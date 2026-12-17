@@ -30,6 +30,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  if (url.pathname === "/futuretracker-extension.zip") return;
   if (url.origin !== location.origin && !FONTS.has(url.hostname)) return;
 
   if (req.mode === "navigate") {
