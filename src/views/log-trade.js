@@ -8,7 +8,6 @@ import {
   uploadImage,
 } from "../screenshots.js";
 import {
-  copyTraders,
   getStore,
   state,
   storageMode,
@@ -191,24 +190,12 @@ function renderTags(group, values) {
     .join("");
 }
 
-export function renderCopyTraderTags() {
-  const names = copyTraders(),
-    group = $("ct-tags");
-  if (!names.length) {
-    group.innerHTML =
-      '<span class="hint">No copy traders yet. Add them in Settings.</span>';
-    return;
-  }
-  const selected = pressedValues(group)[0];
-  renderTags(group, names);
-  if (selected) {
-    setPressed(group, selected);
-  }
-}
 
 function readForm(id) {
   const trade = {
     id,
+    // Preserve legacy spreadsheet values when editing other fields.
+    ct: tradeById(id)?.ct || "",
   };
   for (const [key, fieldId] of Object.entries(FORM_FIELDS)) {
     trade[key] = $(fieldId).value;
@@ -222,7 +209,6 @@ function readForm(id) {
     strats.push(custom);
   }
   trade.strat = strats.join(" | ");
-  trade.ct = pressedValues($("ct-tags"))[0] || "";
   trade.conf = pressedValues($("conf-btns"))[0] || "";
   trade.outcome =
     pressedValues($("outcome-btns"))[0] ||
@@ -352,7 +338,6 @@ function clearForm() {
   }
   for (const id of [
     "strat-tags",
-    "ct-tags",
     "mistake-tags",
     "conf-btns",
     "outcome-btns",
@@ -409,7 +394,6 @@ export function startEdit(id) {
   $("f-strat-custom").value = strats
     .filter((name) => !STRATEGIES.includes(name))
     .join(" | ");
-  setPressed($("ct-tags"), trade.ct || "");
   setPressed($("mistake-tags"), trade.mistake || "");
   setPressed($("conf-btns"), String(trade.conf || ""));
   setPressed($("outcome-btns"), trade.outcome || "");
@@ -547,7 +531,6 @@ export function setupTradeForm({ afterSave }) {
     (outcome) =>
       `<button type="button" class="out-btn ${outcome.cls}" data-value="${outcome.value}" aria-pressed="false">${outcome.label}</button>`,
   ).join("");
-  renderCopyTraderTags();
   $("strat-tags").addEventListener("click", (event) => {
     const btn = event.target.closest("button[data-value]");
     if (btn) {
@@ -558,7 +541,6 @@ export function setupTradeForm({ afterSave }) {
     }
   });
   for (const groupId of [
-    "ct-tags",
     "mistake-tags",
     "conf-btns",
     "outcome-btns",

@@ -54,7 +54,6 @@ export function openReview(id) {
     <span class="review-sym">${esc(trade.instrument || "—")}</span>
     ${trade.account ? `<span class="account-badge ${trade.account === "Live" ? "badge-live" : "badge-prop"}">${esc(trade.account)}</span>` : ""}
     <span class="chip chip-strat">${esc(trade.strat || "No strategy")}</span>
-    ${trade.ct ? `<span class="ct-name">${esc(trade.ct)}</span>` : ""}
     <span class="out-tag big ${reviewOutcomeClass(trade.outcome)}">${esc(trade.outcome || "—")}</span>
     <span class="dim small">${esc(trade.date)}${trade.entryTime ? " · " + esc(timeIn(trade.entryTime, trade.date, timeZone)) : ""}</span>`;
   let html = "";

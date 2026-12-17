@@ -117,9 +117,6 @@ function tally(trades, keysOf) {
 export const byStrategy = (trades) =>
   tally(trades, (trade) => splitList(trade.strat));
 
-export const byCopyTrader = (trades) =>
-  tally(trades, (trade) => trade.ct || "Own trade");
-
 export const byInstrument = (trades) =>
   tally(trades, (trade) => trade.instrument);
 

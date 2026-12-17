@@ -1,7 +1,6 @@
 // App state, settings in localStorage (or memory in demo mode), and picking the storage backend.
 import {
   DEMO_CONFIG,
-  DEMO_COPY_TRADERS,
   DEMO_YEAR,
   generateDemoTrades,
 } from "./demo.js";
@@ -11,6 +10,7 @@ import { appsScriptStore } from "./stores/apps-script.js";
 import { localStore, memoryStore } from "./stores/local.js";
 import { offlineStore } from "./stores/offline.js";
 import { filterAccounts } from "./trade.js";
+import { forStage,validateBook } from "./ledger.js";
 
 const CONFIG_KEY = "tj_config";
 
@@ -22,6 +22,7 @@ export const state = {
   trades: [],
   loadedAt: 0,
   account: "all",
+  stage: "",
   editingId: null,
   reviewId: null,
   heatmapYear: new Date().getFullYear(),
@@ -97,7 +98,6 @@ export function initMode({ demo = false } = {}) {
     state.cfg = {
       ...DEMO_CONFIG,
     };
-    demoStorage.set(COPY_TRADERS_KEY, [...DEMO_COPY_TRADERS]);
     store = memoryStore(generateDemoTrades());
     state.heatmapYear = DEMO_YEAR;
   } else {
@@ -137,17 +137,24 @@ export function forgetConfig() {
   clearSyncData();
 }
 
-export const copyTraders = () => prefs.get(COPY_TRADERS_KEY, []);
-
-export const saveCopyTraders = (list) => prefs.set(COPY_TRADERS_KEY, list);
-
 export function forgetAll() {
   forgetConfig();
   prefs.remove(COPY_TRADERS_KEY);
 }
 
 export function visibleTrades() {
-  return filterAccounts(state.trades, state.account);
+  return scopedRows(state.trades);
+}
+
+const bookKey = () => "tj_finance_" + (state.cfg?.spreadsheetId ||
+  state.cfg?.scriptUrl?.split("/s/")[1]?.split("/")[0] || storageMode());
+
+export const getBook = () => prefs.get(bookKey(), {payments:[],history:[]});
+export const saveBook = book => prefs.set(bookKey(), validateBook(book));
+
+export function scopedRows(rows) {
+  const matching = filterAccounts(rows,state.account);
+  return state.stage ? forStage(matching,getBook().history,state.stage) : matching;
 }
 
 export const tradeById = (id) =>

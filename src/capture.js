@@ -1,4 +1,4 @@
-import { state, getStore } from "./state.js";
+import { state, getStore, getBook } from "./state.js";
 import { $, toast } from "./ui.js";
 import { normalizeTrade } from "./trade.js";
 import {
@@ -11,9 +11,10 @@ import { imageDb } from "./screenshots.js";
 let shot;
 export function refreshAccounts() {
   const select = $("journal-account");
+  const book=getBook();
   const names = [
     ...new Set(
-      state.trades
+      [...state.trades,...book.payments,...book.history]
         .map((t) => t.account)
         .filter((name) => name && !["Live", "Prop", "all"].includes(name)),
     ),
@@ -25,7 +26,7 @@ export function refreshAccounts() {
     select.dataset.options = signature;
     select.replaceChildren(
       ...options.map(
-        (name) => new Option(name === "all" ? "All accounts" : name, name),
+        (name) => new Option(name === "all" ? "All accounts" : name==="Prop"?"All prop accounts":name, name),
       ),
     );
     const field = $("f-account");
@@ -37,6 +38,7 @@ export function refreshAccounts() {
         field.add(new Option(name, name));
   }
   select.value = state.account;
+  $("account-options").replaceChildren(...["Live","Prop",...names].map(name=>new Option(name,name)));
   if (shot && shot.account !== state.account) stopSharing();
 }
 

@@ -9,6 +9,10 @@ Trade Journal is a personal project by Ethan Tam. It's a futures trading journal
 - **This device:** trades stay in your browser's local storage. Anyone who uses that browser can see them. Settings has a button to delete them.
 - **Demo mode:** sample data in memory. Nothing is saved.
 
+## Finance
+
+Transactions and account stages stay in this browser, including when trades sync to Sheets. They remain after sign-out. Anyone with access to the browser profile may be able to read them. You can delete individual entries in Finance. Finance backups contain all saved transactions, notes and account stages for this journal.
+
 ## Trade connections
 
 Imports include account labels and use your selected journal storage. A watched CSV is read locally while the page is open. The optional extension queues visible trade rows in local extension storage until the journal acknowledges them or you clear the queue in the popup. Automatic exit screenshots save the entire shared tab on this device. Stop sharing before navigating to private content.

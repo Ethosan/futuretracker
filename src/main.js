@@ -1,6 +1,8 @@
 /* global __APP_VERSION__ */
 // App start-up: connects storage, wires the screens together and handles navigation.
 import "./style.css";
+import "./journal.css";
+import { setupFinance,renderFinance,renderComparison } from "./views/finance.js";
 import { setupCapture, refreshAccounts } from "./capture.js";
 import { REFRESH_AFTER_MS } from "./constants.js";
 import { isoDate, money } from "./format.js";
@@ -49,6 +51,7 @@ const RENDERERS = {
   charts: renderCharts,
   review: renderPeriodReview,
   heatmap: renderHeatmap,
+  finance: renderFinance,
 };
 
 let currentView = "log-trade";
@@ -161,6 +164,7 @@ addEventListener("tj:flushed", ({ detail }) => {
 
 function renderCurrentView() {
   refreshAccounts();
+  if(currentView==="stats") renderComparison();
   RENDERERS[currentView]?.();
 }
 
@@ -171,12 +175,13 @@ const VIEWS = [
   "charts",
   "review",
   "heatmap",
+  "finance",
 ];
 
 const viewFromHash = () =>
   VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
 
-async function showView(view, { push = true } = {}) {
+async function showView(view, { push = true, startup = false } = {}) {
   if (push && location.hash !== "#" + view) {
     history.pushState(null, "", "#" + view);
   }
@@ -194,7 +199,7 @@ async function showView(view, { push = true } = {}) {
     }
   });
   $("main").scrollTop = 0;
-  if (view === "log-trade") {
+  if (view === "log-trade" || startup) {
     return;
   }
   const spinner = $(view + "-loading");
@@ -276,6 +281,7 @@ function startApp() {
   $("demo-banner").hidden = !state.demo;
   $("logo-sub").textContent = modeLabel();
   $("f-date").value = isoDate();
+  showView(viewFromHash() || "heatmap",{push:false, startup:true});
   setSync("loading", isRemote() ? "Connecting..." : "Loading...");
   getStore()
     .ensureHeaders()
@@ -356,7 +362,11 @@ setupConnection({
   },
 });
 
-setupCapture(setAccount, renderCurrentView);
+setupFinance(renderCurrentView);
+setupCapture(setAccount, () => {
+  if (currentView === "finance") refreshAccounts();
+  else renderCurrentView();
+});
 setAccount("all");
 
 $("exit-demo").addEventListener("click", exitDemo);
@@ -383,7 +393,7 @@ $("reauth-btn").addEventListener("click", async () => {
 });
 
 addEventListener("popstate", () => {
-  const view = viewFromHash();
+  const view = viewFromHash() || "heatmap";
   if (view && view !== currentView) {
     showView(view, {
       push: false,
@@ -401,12 +411,6 @@ setupPwa({
 
 if (storageMode()) {
   startApp();
-  const view = viewFromHash();
-  if (view && view !== "log-trade") {
-    showView(view, {
-      push: false,
-    });
-  }
 } else {
   $("setup-screen").hidden = false;
 }
