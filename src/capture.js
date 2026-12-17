@@ -39,6 +39,12 @@ export function refreshAccounts() {
         field.add(new Option(name, name));
   }
   select.value = state.account;
+  for (const [id, prefix] of [["ts-name","Prop · TradeSystem · "],["paper-name","Paper · TradingView · "]]) {
+    const field=$(id);
+    if (field.disabled || (field.value && field.value!==field.dataset.prefill)) continue;
+    if (id==="ts-name" && $("ts-rows").value.trim()) continue;
+    field.value=field.dataset.prefill=state.account.startsWith(prefix)?state.account.slice(prefix.length):"";
+  }
   $("account-options").replaceChildren(...["Live","Prop",...names].map(name=>new Option(name,name)));
   if (shot && shot.account !== state.account) stopSharing();
 }
@@ -131,6 +137,7 @@ export function setupCapture(setAccount, render) {
   $("sources-toggle").hidden = state.demo;
   $("sources-toggle").onclick = () => {
     $("sources").hidden = !$("sources").hidden;
+    if (!$("sources").hidden && root.dataset.tradeBridge) $("extension-setup").open=true;
     $("sources-toggle").setAttribute(
       "aria-expanded",
       String(!$("sources").hidden),
@@ -212,6 +219,28 @@ export function setupCapture(setAccount, render) {
     }
   });
 
+  function preview() {
+    const text = $("ts-rows").value.trim();
+    const name = $("ts-name").value.trim();
+    const output = $("ts-preview");
+    output.textContent = "";
+    if (!text) return;
+    if (!name) {
+      output.textContent = "Enter an account ID";
+      return;
+    }
+    try {
+      const {items, skipped} = pastedTrades(text, name);
+      const saved = new Set(state.trades.map(t=>t.id));
+      const fresh = items.filter(item=>!saved.has(item.trade.id));
+      const sum = fresh.reduce((n,item)=>n+item.trade.netPnl,0);
+      output.textContent = [fresh.length+" new",sum.toLocaleString("en-US",{style:"currency",currency:"USD"}),
+        items.length>fresh.length?(items.length-fresh.length)+" saved":"",
+        skipped?skipped+" skipped":""].filter(Boolean).join(" · ");
+    } catch (error) { output.textContent=error.message; }
+  }
+  $("ts-rows").oninput=preview;
+  $("ts-name").oninput=preview;
   $("ts-import").onclick = async () => {
     try {
       const { items, skipped } = pastedTrades(
@@ -220,6 +249,7 @@ export function setupCapture(setAccount, render) {
       );
       await save(items, skipped);
       if (!skipped) $("ts-rows").value = "";
+      preview();
     } catch (err) {
       fail(err);
     }

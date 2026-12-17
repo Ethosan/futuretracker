@@ -15,7 +15,7 @@
   function accountName(s) {
     const label = clean(s).replace(/^Account\s*:\s*/i, "");
     if (/^(all|combined|multiple|select|choose)\b/i.test(label)) return "";
-    const name = label.replace(/^[\w .#()/-]+\|\s*([\w-]{6,64})$/, "$1");
+    const name = label.replace(/^[\w .#()·/-]+\|\s*([\w-]{6,64})$/, "$1");
     return /^[\w][\w .#()/-]{0,63}$/.test(name) &&
       !/^(?:all|accounts?|live|prop|demo)$/i.test(name)
       ? name
@@ -32,6 +32,21 @@
         ).filter(visible);
     if (options.length !== 1 || !visible(options[0])) return "";
     const el = options[0];
+    if (
+      !el.dataset.activeAccount &&
+      !el.selectedOptions &&
+      el.children?.length
+    ) {
+      const labels = [...el.children]
+        .map((c) => clean(c.innerText))
+        .filter((t) => t.includes("|"));
+      if (
+        labels.length > 1 ||
+        /^(all|combined|multiple)\b/i.test(clean(el.innerText))
+      )
+        return "";
+      if (labels.length === 1) return accountName(labels[0]);
+    }
     return accountName(
       el.dataset.activeAccount ||
         el.selectedOptions?.[0]?.innerText ||

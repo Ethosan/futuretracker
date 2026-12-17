@@ -33,6 +33,10 @@ Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth clie
 
 > **About this source.** The original source was only on GitHub, and that account was suspended in October 2026. This code was rebuilt on 19 Oct 2026 from the live site's built files. The account came back on 28 Oct 2026, and the original source is now kept on the tag [`archive/github-main-2026-10-17`](https://gitlab.com/eatentam/futuretracker/-/tree/archive/github-main-2026-10-17) for reference; `main` (this rebuild) is the one to work on. The names, comments and file layout are new, but the behaviour is the same: the rebuilt app was checked against the live one in demo mode, screen by screen (139 screens, including charts pixel for pixel, logging a trade, and the first-run setup screen), with no differences.
 
+## Quick entry
+
+Pick an empty day on the calendar to prefill the date, or open **New trade**. Select Long or Short and enter both fill prices. Enter advances from entry to exit. Ctrl+Enter or Cmd+Enter saves. The next trade reuses the account, instrument and quantity for this session. Prices and direction clear. Use **Split** for multiple fills and expand the sections below for timing, notes and review.
+
 ## Calendar and finance
 
 The calendar opens on the latest available trading month. Select a trading day to review the trades or switch to the annual heatmap. Small screens abbreviate large daily totals. The account and stage filters apply across the journal, including trade exports.

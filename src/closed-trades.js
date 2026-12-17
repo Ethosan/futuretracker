@@ -61,7 +61,7 @@ function tradeSystemAccount(value) {
   if (typeof value !== "string") return "";
   const label = value.trim().replace(/^Account\s*:\s*/i, "");
   if (/^(all|combined|multiple|select|choose)\b/i.test(label)) return "";
-  const name = label.replace(/^[\w .#()/-]+\|\s*([\w-]{6,64})$/, "$1");
+  const name = label.replace(/^[\w .#()·/-]+\|\s*([\w-]{6,64})$/, "$1");
   return /^[\w][\w .#()/-]{0,63}$/.test(name) &&
     !/^(?:all|accounts?|live|prop|demo)$/i.test(name)
     ? name

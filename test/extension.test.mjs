@@ -6,44 +6,90 @@ import { runInNewContext } from "node:vm";
 import { extensionArchive } from "../scripts/extension.mjs";
 
 test("watcher pauses for combined accounts and skips stale rows on switch", async () => {
-  let listen, scan, now = 0;
+  let listen,
+    scan,
+    now = 0;
   const output = [];
   const visible = { getClientRects: () => [1], dataset: {} };
   const picker = { ...visible, innerText: "All accounts" };
-  const cells = ["Exit Dec 17, 4:38 AM EST", "MNQ 3 qty", "SHORT", "-$210.75"].map(innerText=>({innerText}));
+  const cells = [
+    "Exit Dec 17, 4:38 AM EST",
+    "MNQ 3 qty",
+    "SHORT",
+    "-$210.75",
+  ].map((innerText) => ({ innerText }));
   const table = {
     ...visible,
-    querySelectorAll: selector => selector === "thead th"
-      ? ["Date / Time","Symbol","Dir","P&L"].map(innerText=>({innerText}))
-      : [{...visible,cells}],
+    querySelectorAll: (selector) =>
+      selector === "thead th"
+        ? ["Date / Time", "Symbol", "Dir", "P&L"].map((innerText) => ({
+            innerText,
+          }))
+        : [{ ...visible, cells }],
   };
-  runInNewContext(readFileSync(new URL("../extension/watch.js", import.meta.url),"utf8"), {
-    document: {
-      querySelectorAll: selector => selector === "table" ? [table] : [picker],
-      removeEventListener() {},
+  runInNewContext(
+    readFileSync(new URL("../extension/watch.js", import.meta.url), "utf8"),
+    {
+      document: {
+        querySelectorAll: (selector) =>
+          selector === "table" ? [table] : [picker],
+        removeEventListener() {},
+      },
+      Date: { now: () => now },
+      clearInterval() {},
+      setInterval(fn) {
+        scan = fn;
+      },
+      chrome: {
+        runtime: {
+          onMessage: {
+            addListener(fn) {
+              listen = fn;
+            },
+          },
+        },
+        storage: {
+          local: { set: async (batch) => output.push(...Object.values(batch)) },
+        },
+      },
     },
-    Date: { now: () => now },
-    clearInterval() {},
-    setInterval(fn) { scan = fn; },
-    chrome: {
-      runtime: {onMessage:{addListener(fn){listen=fn}}},
-      storage: {local:{set: async batch=>output.push(...Object.values(batch))}},
-    },
-  });
-  listen("watch",null,()=>{});
-  async function settle() { await scan(); now+=1500; await scan(); }
+  );
+  listen("watch", null, () => {});
+  async function settle() {
+    await scan();
+    now += 1500;
+    await scan();
+  }
   await settle();
-  assert.equal(output.length,0);
-  picker.innerText="Example 50K | abc123";
+  assert.equal(output.length, 0);
+  picker.innerText = "Example 50K | abc123";
   await settle();
   await settle();
-  assert.deepEqual(output.map(r=>r.name),["abc123"]);
-  picker.innerText="Example 50K | def456";
+  assert.deepEqual(
+    output.map((r) => r.name),
+    ["abc123"],
+  );
+  picker.innerText = "Example 50K | def456";
   await settle();
-  assert.equal(output.length,1);
-  cells[3].innerText="+$90.00";
+  assert.equal(output.length, 1);
+  cells[3].innerText = "+$90.00";
   await settle();
-  assert.deepEqual(output.map(r=>r.name),["abc123","def456"]);
+  assert.deepEqual(
+    output.map((r) => r.name),
+    ["abc123", "def456"],
+  );
+  picker.children = [
+    { innerText: "Example · Plan 50K | xyz123" },
+    { innerText: "Active" },
+  ];
+  picker.innerText = "Example · Plan 50K | xyz123 Active";
+  cells[3].innerText = "+$5.00";
+  await settle();
+  assert.equal(output[2].name, "xyz123");
+  picker.children.push({ innerText: "Example · Plan 50K | aaa123" });
+  cells[3].innerText = "+$6.00";
+  await settle();
+  assert.equal(output.length, 3);
 });
 
 test("extension download is reproducible, unpackable and scoped to the journal", () => {
