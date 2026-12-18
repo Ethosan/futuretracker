@@ -140,7 +140,7 @@ export function setupCapture(setAccount, render) {
   const enabled = () => !state.demo && state.loadedAt && getStore();
   $("journal-account").onchange = (e) => setAccount(e.target.value);
   $("sources-toggle").hidden = state.demo;
-  if (!state.demo) setupExtensionLink(stopSharing);
+  if (!state.demo) setupExtensionLink(stopSharing, enabled);
 
   $("share-chart").hidden = !navigator.mediaDevices?.getDisplayMedia;
   if ($("share-chart").hidden) {

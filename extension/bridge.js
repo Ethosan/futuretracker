@@ -1,4 +1,5 @@
 // The journal opts in per tab. Only remove a batch after successful persistence.
+chrome.runtime.sendMessage?.("journalOpen").catch(() => {});
 let busy = false;
 const held = new Set();
 // Test the journal connection without sending any account or trade data.
@@ -10,7 +11,9 @@ window.addEventListener("message", async (event) => {
   )
     return;
   try {
-    const pending = Object.keys(await chrome.storage.local.get(null)).length;
+    const pending = Object.keys(await chrome.storage.local.get(null)).filter(
+      (key) => key !== "autoCapture",
+    ).length;
     window.postMessage(
       {
         journalPong: event.data.journalPing,
@@ -38,7 +41,7 @@ async function deliver() {
   busy = true;
   try {
     const pending = Object.entries(await chrome.storage.local.get(null))
-      .filter(([key]) => !held.has(key))
+      .filter(([key]) => key !== "autoCapture" && !held.has(key))
       .slice(0, 100);
     if (!pending.length) return;
     const token = crypto.randomUUID();

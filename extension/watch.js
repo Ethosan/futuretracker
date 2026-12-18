@@ -22,7 +22,7 @@
       : "";
   }
 
-  function account() {
+  function account(fallback = "") {
     const options = label
       ? [label]
       : Array.from(
@@ -30,6 +30,7 @@
             'select[aria-label*="account" i], [data-active-account], [role=combobox][aria-label*="account" i]',
           ),
         ).filter(visible);
+    if (!options.length) return fallback;
     if (options.length !== 1 || !visible(options[0])) return "";
     const el = options[0];
     if (
@@ -164,8 +165,51 @@
     return { rows, missing, selected, unsupported };
   }
 
+  // Resolve identity without parsing financial data during setup.
+  function detectedAccount() {
+    const selected = account(null);
+    if (selected === "") return "";
+    const names = new Set();
+    if (selected) names.add(selected);
+    for (const row of document.querySelectorAll("[data-account-id]")) {
+      if (!visible(row)) continue;
+      const name = accountName(row.dataset.accountId);
+      if (!name) return "";
+      names.add(name);
+    }
+    for (const table of document.querySelectorAll("table")) {
+      if (!visible(table)) continue;
+      const headings = Array.from(table.querySelectorAll("thead th"), (el) =>
+        clean(el.innerText).toLowerCase(),
+      );
+      if (!headings.includes("symbol")) continue;
+      const owner = headings.findIndex((h) => h === "account" || h === "account id");
+      if (owner < 0) continue;
+      for (const row of table.querySelectorAll("tbody tr")) {
+        if (!visible(row) || !row.cells[owner]) continue;
+        const name = accountName(row.cells[owner].innerText);
+        if (!name) return "";
+        names.add(name);
+      }
+    }
+    return names.size === 1 ? [...names][0] : "";
+  }
+
+  let automatic = "",
+    pinned = "";
   async function scan() {
+    if (pinned && detectedAccount() !== pinned) {
+      status = "Paused · Open only " + pinned + " to resume.";
+      previous = null;
+      initial = true;
+      return;
+    }
     const { rows, missing, selected, unsupported } = read();
+    if (pinned && rows.some((row) => row.name !== pinned)) {
+      status = "Paused · Rows must belong to " + pinned + ".";
+      previous = null;
+      return;
+    }
     const signature = JSON.stringify(rows);
     if (signature !== previous) {
       previous = signature;
@@ -209,26 +253,70 @@
       initial = false;
     }
   }
-  chrome.runtime.onMessage.addListener((action, sender, respond) => {
-    if (action !== "status") {
-      clearInterval(timer);
-      document.removeEventListener("click", pick, true);
-      status = "Stopped";
-      if (action === "pick")
-        document.addEventListener("click", pick, { capture: true, once: true });
-      if (action === "watch") {
-        initial = true;
-        previous = null;
-        status = "Checking account and closed trades…";
-        timer = setInterval(
-          () =>
-            scan().catch(
-              () => (status = "Capture failed. Check extension storage."),
-            ),
-          750,
-        );
-      }
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    pinned = automatic = "";
+    document.removeEventListener("click", pick, true);
+    status = "Stopped";
+  }
+
+  function start(name, persist) {
+    stop();
+    pinned = name;
+    if (persist) automatic = name;
+    initial = true;
+    previous = null;
+    status = "Checking account and closed trades…";
+    timer = setInterval(
+      () =>
+        scan().catch(
+          () => (status = "Capture failed. Check extension storage."),
+        ),
+      750,
+    );
+  }
+
+  function restore(config) {
+    if (
+      config?.origin === location.origin &&
+      accountName(config.name) === config.name &&
+      config.name
+    ) {
+      label = null;
+      start(config.name, true);
+    } else if (automatic) stop();
+  }
+  let changed = false;
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === "local" && changes.autoCapture) {
+      changed = true;
+      restore(changes.autoCapture.newValue);
     }
-    respond(status);
+  });
+  chrome.storage.local.get?.("autoCapture").then(({ autoCapture }) => {
+    if (!changed && autoCapture) restore(autoCapture);
+  });
+
+  chrome.runtime.onMessage.addListener((action, sender, respond) => {
+    if (action === "stop") stop();
+    if (action === "pick" && !timer)
+      document.addEventListener("click", pick, { capture: true, once: true });
+    if (action?.watch && !timer && action.watch === detectedAccount())
+      start(action.watch, false);
+    if (
+      action === "status" ||
+      action === "pick" ||
+      action === "stop" ||
+      action?.watch
+    ) {
+      respond({
+        status,
+        running: timer != null,
+        automatic,
+        name: detectedAccount(),
+        manual: !!label,
+      });
+    }
   });
 })();

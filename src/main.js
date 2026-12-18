@@ -79,6 +79,7 @@ async function loadTrades(force = false) {
           const firstLoad = !state.loadedAt;
           state.trades = await getStore().loadTrades();
           state.loadedAt = Date.now();
+          if (firstLoad) dispatchEvent(new Event("tj:journal-ready"));
           if (
             firstLoad &&
             state.trades.length &&

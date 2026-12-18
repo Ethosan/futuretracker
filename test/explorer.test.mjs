@@ -53,7 +53,7 @@ test("watcher matches selectable explorer rows, keeps stable ownership and dedup
   };
   const context = {
     document: {
-      querySelectorAll: (s) => (s.startsWith("button") ? [el] : []),
+      querySelectorAll: (s) => (s.startsWith("button") || s === "[data-account-id]" ? [el] : []),
       removeEventListener() {},
     },
     Date: { now: () => now },
@@ -82,7 +82,7 @@ test("watcher matches selectable explorer rows, keeps stable ownership and dedup
       ),
       context,
     );
-  listener("watch", null, () => {});
+  listener({watch:"testAccount"}, null, () => {});
   await scan();
   now += 1500;
   await scan();
