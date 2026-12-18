@@ -82,7 +82,38 @@
     a:hover {
       text-decoration: underline;
     }
-    #clear {
+    details {
+      margin-top: 12px;
+      border-top: 1px solid #323437;
+      padding-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #rows {
+      max-height: 164px;
+      overflow: auto;
+      margin-top: 6px;
+      background: #17191b;
+      border-radius: 6px;
+    }
+    #rows label {
+      display: flex;
+      gap: 6px;
+      padding: 8px;
+      margin: 0;
+      border-bottom: 1px solid #323437;
+      cursor: pointer;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    #rows label:has(:checked) {
+      background: #283122;
+      color: #fff;
+    }
+    #clear,
+    #queueError {
       color: #ff8080;
     }
   </style>
@@ -109,7 +140,10 @@
         <button disabled id="pick">Identify account label</button
         ><button id="stop">Stop this tab</button>
       </section>
-      <p>Open Trade Explorer for one account. Turn on Receive closed trades in the journal. Reloading stops capture.</p>
+      <p>
+        Open Trade Explorer for one account. Turn on Receive closed trades in
+        the journal. Reloading stops capture.
+      </p>
     </div>
   </main>
   <footer>
@@ -120,6 +154,16 @@
       >Open journal &nearr;</a
     ><span id="pending"></span>
   </footer>
-  <button id="clear" hidden>Clear pending trades</button>
+  <details id="queue" hidden>
+    <summary>Review pending trades</summary>
+    <p>
+      Delivery continues during review. Discarding cannot undo a delivery
+      already in progress.
+    </p>
+    <label><input id="all" type="checkbox" /> Select all pending trades</label>
+    <div id="rows"></div>
+    <button id="clear" disabled>Discard selected</button>
+  </details>
+  <p id="queueError" role="alert" hidden></p>
   <script src="popup.js"></script>
 </html>

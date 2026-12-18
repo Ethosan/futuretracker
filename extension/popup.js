@@ -1,21 +1,138 @@
-async function init() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const status = document.querySelector("#status");
-  async function updateCount() {
-    const pending = Object.keys(await chrome.storage.local.get(null)).length;
-    document.querySelector("#pending").textContent = pending + " pending";
-    document.querySelector("#clear").hidden = !pending;
+function initQueue() {
+  const queue = document.querySelector("#queue");
+  const rows = document.querySelector("#rows");
+  const all = document.querySelector("#all");
+  const discard = document.querySelector("#clear");
+  const error = document.querySelector("#queueError");
+  const selected = new Set();
+  let entries = [],
+    revision = 0,
+    removing = false;
+
+  function updateSelection() {
+    all.checked = selected.size > 0 && selected.size === entries.length;
+    all.indeterminate = selected.size > 0 && !all.checked;
+    discard.disabled = removing || !selected.size;
+    discard.textContent = selected.size
+      ? "Discard selected (" + selected.size + ")"
+      : "Discard selected";
   }
-  await updateCount();
-  chrome.storage.onChanged.addListener(updateCount);
-  document.querySelector("#version").textContent =
-    "v" + chrome.runtime.getManifest().version;
-  document.querySelector("#clear").onclick = async () => {
-    if (confirm("Discard pending trades from all tabs?")) {
-      await chrome.storage.local.clear();
-      window.close();
+
+  function render() {
+    const list = document.createDocumentFragment();
+    if (queue.open) {
+      for (const [key, row] of entries) {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = selected.has(key);
+        box.onchange = () => {
+          if (box.checked) selected.add(key);
+          else selected.delete(key);
+          updateSelection();
+        };
+        const amount = Number.isFinite(row.pnl)
+          ? (row.pnl < 0 ? "-$" : "$") + Math.abs(row.pnl).toFixed(2)
+          : "Unknown P&L";
+        const exit = row.day ? row.day + " " + row.time + " ET" : row.time;
+        const copy = row.n > 1 ? " · #" + row.n : "";
+        label.append(
+          box,
+          row.name +
+            " · " +
+            row.symbol +
+            " " +
+            row.side +
+            " × " +
+            row.qty +
+            " · " +
+            amount +
+            "\n" +
+            exit +
+            copy,
+        );
+        list.append(label);
+      }
+    }
+    rows.replaceChildren(list);
+    updateSelection();
+  }
+
+  async function refresh() {
+    const current = ++revision;
+    try {
+      const pending = await chrome.storage.local.get(null);
+      if (current !== revision) return;
+      for (const key of selected)
+        if (!Object.hasOwn(pending, key)) selected.delete(key);
+      entries = Object.entries(pending).sort(
+        ([, a], [, b]) =>
+          String(a.name).localeCompare(String(b.name)) ||
+          b.observed - a.observed,
+      );
+      document.querySelector("#pending").textContent =
+        entries.length + " pending";
+      queue.hidden = !entries.length;
+      if (queue.hidden) queue.open = false;
+      error.hidden = true;
+      render();
+    } catch {
+      if (current !== revision) return;
+      queue.hidden = true;
+      document.querySelector("#pending").textContent = "";
+      error.textContent = "Unable to read pending trades. Reopen the popup.";
+      error.hidden = false;
+    }
+  }
+  queue.ontoggle = () => {
+    if (!queue.open) selected.clear();
+    render();
+  };
+  all.onchange = () => {
+    selected.clear();
+    if (all.checked) for (const [key] of entries) selected.add(key);
+    render();
+  };
+  discard.onclick = async () => {
+    // Snapshot the selection so new arrivals never join a confirmed discard.
+    const keys = [...selected];
+    if (
+      !keys.length ||
+      !confirm(
+        "Discard " +
+          keys.length +
+          " selected pending trade" +
+          (keys.length === 1 ? "" : "s") +
+          "?",
+      )
+    )
+      return;
+    removing = true;
+    updateSelection();
+    try {
+      await chrome.storage.local.remove(keys);
+      await refresh();
+    } catch {
+      error.textContent =
+        "Could not discard trades. Check the queue and try again.";
+      error.hidden = false;
+    } finally {
+      removing = false;
+      updateSelection();
     }
   };
+  chrome.storage.onChanged.addListener((_, area) => {
+    if (area === "local") refresh();
+  });
+  refresh();
+}
+
+async function init() {
+  initQueue();
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const status = document.querySelector("#status");
+  document.querySelector("#version").textContent =
+    "v" + chrome.runtime.getManifest().version;
   if (/^https:\/\/(?:[\w-]+\.)*tradingview\.com\//i.test(tab.url)) {
     status.textContent = "TradingView";
     document.querySelector("#chart").hidden = false;
