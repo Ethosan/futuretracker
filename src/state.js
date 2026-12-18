@@ -118,7 +118,14 @@ export function storageMode() {
         : null;
 }
 
+function resetReceiver() {
+  if (state.demo) return;
+  localStorage.removeItem("tj_auto_receive");
+  window.dispatchEvent(new Event("tj:receiver-reset"));
+}
+
 export function saveConfig(cfg) {
+  resetReceiver();
   state.cfg = cfg;
   prefs.set(CONFIG_KEY, cfg);
   if (!state.demo) {
@@ -133,6 +140,7 @@ export function clearSyncData() {
 }
 
 export function forgetConfig() {
+  resetReceiver();
   prefs.remove(CONFIG_KEY);
   clearSyncData();
 }

@@ -24,7 +24,11 @@ test("popup keeps new arrivals out of selections and drops delivered rows", asyn
     time: "Exit Dec 17, 4:38 AM EST",
     pnl: -10,
   };
-  const pending = { a: row, b: { ...row, name: "B" } };
+  const pending = {
+    a: row,
+    b: { ...row, name: "B" },
+    autoCapture: { name: "A" },
+  };
   let change,
     confirmed = false,
     fail = false;
@@ -118,7 +122,11 @@ test("watcher pauses for combined accounts and skips stale rows on switch", asyn
     {
       document: {
         querySelectorAll: (selector) =>
-          selector === "table" ? [table] : [picker],
+          selector === "table"
+            ? [table]
+            : selector.startsWith("select")
+              ? [picker]
+              : [],
         removeEventListener() {},
       },
       Date: { now: () => now },
@@ -140,15 +148,17 @@ test("watcher pauses for combined accounts and skips stale rows on switch", asyn
       },
     },
   );
-  listen("watch", null, () => {});
+  const watch = (watch) => listen({ watch }, null, () => {});
+  watch("abc123");
+  assert.equal(scan, undefined);
   async function settle() {
     await scan();
     now += 1500;
     await scan();
   }
-  await settle();
   assert.equal(output.length, 0);
   picker.innerText = "Example 50K | abc123";
+  watch("abc123");
   await settle();
   await settle();
   assert.deepEqual(
@@ -160,6 +170,10 @@ test("watcher pauses for combined accounts and skips stale rows on switch", asyn
   assert.equal(output.length, 1);
   cells[3].innerText = "+$90.00";
   await settle();
+  assert.equal(output.length, 1);
+  listen("stop", null, () => {});
+  watch("def456");
+  await settle();
   assert.deepEqual(
     output.map((r) => r.name),
     ["abc123", "def456"],
@@ -169,6 +183,8 @@ test("watcher pauses for combined accounts and skips stale rows on switch", asyn
     { innerText: "Active" },
   ];
   picker.innerText = "Example · Plan 50K | xyz123 Active";
+  listen("stop", null, () => {});
+  watch("xyz123");
   cells[3].innerText = "+$5.00";
   await settle();
   assert.equal(output[2].name, "xyz123");
@@ -184,6 +200,9 @@ test("extension download is reproducible, unpackable and scoped to the journal",
   const files = unzipSync(zip);
   const manifest = JSON.parse(new TextDecoder().decode(files["manifest.json"]));
   assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "storage"]);
+  assert.deepEqual(manifest.optional_host_permissions, [
+    "https://*.tradesystem.io/*",
+  ]);
   assert.deepEqual(manifest.content_scripts[0].matches, [
     "https://futuretracker.ethantam.dev/*",
   ]);
@@ -223,7 +242,10 @@ test("bridge tests expose only version and count, and delivery requires an ackno
     },
   };
   const dataset = {};
-  const pending = { one: { name: "private", pnl: 10 } };
+  const pending = {
+    one: { name: "private", pnl: 10 },
+    autoCapture: { name: "private" },
+  };
   let tick;
   const send = (data, origin = location.origin) => {
     events.dispatchEvent(
@@ -269,6 +291,7 @@ test("bridge tests expose only version and count, and delivery requires an ackno
   const delivered = tick();
   await new Promise((resolve) => setImmediate(resolve));
   const { token, tradeBatch } = messages[1];
+  assert.equal(tradeBatch.length, 1);
   assert.equal(tradeBatch[0].pnl, 10);
   send({ received: "wrong" });
   send({ received: token }, "https://example.test");
@@ -335,4 +358,153 @@ test("chart plans are scoped to the journal link, short lived and single use", a
   now = 900001;
   assert.equal(await send(read(), url), null);
   assert.deepEqual(items, {});
+});
+
+test("only the popup can register capture for one granted site, and revocation stops it", async () => {
+  const popup = "chrome-extension://fixture/popup.html";
+  const origin = "https://app.tradesystem.io";
+  const config = { origin, name: "demo123" };
+  const local = {};
+  let handler,
+    revoked,
+    registered,
+    granted = false;
+  const chrome = {
+    tabs: {},
+    runtime: {
+      getURL: () => popup,
+      onMessage: {
+        addListener(fn) {
+          handler = fn;
+        },
+      },
+    },
+    storage: {
+      local: {
+        get: async () => local,
+        set: async (data) => Object.assign(local, data),
+        remove: async (key) => delete local[key],
+      },
+    },
+    permissions: {
+      contains: async ({ origins }) => granted && origins[0] === origin + "/*",
+      remove: async () => {
+        granted = false;
+      },
+      onRemoved: {
+        addListener(fn) {
+          revoked = fn;
+        },
+      },
+    },
+    scripting: {
+      registerContentScripts: async ([script]) => {
+        registered = script;
+      },
+      unregisterContentScripts: async () => {
+        registered = null;
+      },
+    },
+  };
+  runInNewContext(
+    readFileSync(new URL("../extension/draft.js", import.meta.url), "utf8"),
+    { chrome },
+  );
+  const send = (capture, url = popup) =>
+    new Promise((resolve) => handler({ capture }, { url }, resolve));
+  assert.equal(await send(config), false);
+  granted = true;
+  await send(config, origin);
+  assert.equal(registered, undefined);
+  assert.equal(await send(config), true);
+  assert.equal(registered.matches.join(), origin + "/*");
+  assert.equal(registered.persistAcrossSessions, true);
+  assert.deepEqual({ ...local.autoCapture }, config);
+  assert.equal(await send({ ...config, name: "other" }), false);
+  granted = false;
+  await revoked();
+  assert.equal(registered, null);
+  assert.equal(local.autoCapture, undefined);
+  granted = true;
+  await send(config);
+  assert.equal(await send("stop"), true);
+  assert.equal(granted, false);
+  assert.equal(local.autoCapture, undefined);
+});
+
+test("saved capture resumes for one site and account, pauses on switch and stops across tabs", async () => {
+  const origin = "https://app.tradesystem.io";
+  const config = { origin, name: "demo123" };
+  const el = {
+    innerText:
+      "MES SHORT · 2026-07-14 09:00:05 Exit 09:04:03 1 contract 3m 58s 5,000 → 5,001 -$6.25",
+    dataset: { accountId: "other" },
+    getClientRects: () => [1],
+  };
+  let scan,
+    change,
+    now = 0;
+  const output = [];
+  const context = {
+    location: { origin },
+    Date: { now: () => now },
+    setInterval(fn) {
+      scan = fn;
+      return 1;
+    },
+    clearInterval() {
+      scan = null;
+    },
+    document: {
+      removeEventListener() {},
+      querySelectorAll(s) {
+        return s.startsWith("button") || s === "[data-account-id]" ? [el] : [];
+      },
+    },
+    chrome: {
+      runtime: { onMessage: { addListener() {} } },
+      storage: {
+        local: {
+          get: async () => ({
+            autoCapture: { ...config, origin: "https://other.tradesystem.io" },
+          }),
+          set: async (batch) => output.push(...Object.values(batch)),
+        },
+        onChanged: {
+          addListener(fn) {
+            change = fn;
+          },
+        },
+      },
+    },
+  };
+  for (const file of ["explorer", "watch"])
+    runInNewContext(
+      readFileSync(
+        new URL("../extension/" + file + ".js", import.meta.url),
+        "utf8",
+      ),
+      context,
+    );
+  await new Promise(setImmediate);
+  assert.equal(scan, undefined);
+  change({ autoCapture: { newValue: config } }, "local");
+  async function settle() {
+    await scan();
+    now += 1500;
+    await scan();
+  }
+  await settle();
+  assert.equal(output.length, 0);
+  el.dataset.accountId = config.name;
+  await settle();
+  await settle();
+  assert.equal(output.length, 1);
+  assert.equal(output[0].name, config.name);
+  el.dataset.accountId = "other";
+  el.innerText = el.innerText.replace("6.25", "9.25");
+  await settle();
+  assert.equal(output.length, 1);
+  change({ autoCapture: { oldValue: config } }, "local");
+  assert.equal(scan, null);
 });

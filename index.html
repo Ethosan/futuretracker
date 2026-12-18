@@ -217,8 +217,10 @@
       </div>
       <div id="extension-setup" hidden>
         <div class="source-actions"><span id="link-state"></span><button id="test-bridge">Test connection</button></div>
-        <label class="source-switch">Receive closed trades<input id="receive" type="checkbox" role="switch" disabled></label>
-        <p>Open <b>Trade Explorer</b> for one account. In the extension, start <b>Watch closed trades</b>. Keep both tabs open. Reloading stops capture. <a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem requires permission</a> for automatic reading.</p>
+        <label class="source-switch">Receive closed trades automatically<input id="resume-receive" type="checkbox" role="switch" disabled></label>
+        <p>Starts now and resumes whenever this journal opens on this device. Pending trades from all accounts go to this journal.</p>
+        <label class="source-switch">Receive in this tab<input id="receive" type="checkbox" role="switch" disabled></label>
+        <p>With <a href="https://tradesystem.io/terms" target="_blank" rel="noopener noreferrer">TradeSystem permission</a>, open one account in <b>Trade Explorer</b>. Choose <b>Start automatic capture</b> in the extension. Leave the list open and updating.</p>
         <p id="last-delivery" role="status"></p>
         <details class="install-help">
           <summary>Install or update</summary>

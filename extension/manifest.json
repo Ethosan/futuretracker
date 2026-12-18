@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FutureTracker | Trading Journal",
-  "version": "0.4.0",
+  "version": "0.5.0",
+  "optional_host_permissions": ["https://*.tradesystem.io/*"],
   "description": "Plan risk and reward on TradingView, capture chart snapshots and send authorized TradeSystem history to your journal.",
   "permissions": [
     "activeTab",

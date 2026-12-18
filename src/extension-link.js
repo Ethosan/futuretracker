@@ -1,7 +1,11 @@
 import { $ } from "./ui.js";
 
 // A response verifies the local extension, never the upstream trade feed.
-export function setupExtensionLink(stopSharing) {
+export function setupExtensionLink(stopSharing, ready) {
+  const resume = $("resume-receive");
+  const key = "tj_auto_receive";
+  const remembered = () => localStorage.getItem(key) === "on";
+  let stale = false;
   const root = document.documentElement;
   const receive = $("receive"),
     info = $("bridge-info"),
@@ -90,6 +94,7 @@ export function setupExtensionLink(stopSharing) {
     showConnection();
   }
   function check() {
+    if (stale) return status("Journal changed. Reload this tab.");
     clearTimeout(timeout);
     ping = crypto.randomUUID();
     if (receive.disabled) status("Checking extension…");
@@ -98,6 +103,7 @@ export function setupExtensionLink(stopSharing) {
       ping = null;
       if (receive.checked) pause();
       receive.disabled = true;
+      resume.disabled = !remembered();
       installed = null;
       status("Disconnected");
     }, 4000);
@@ -115,15 +121,36 @@ export function setupExtensionLink(stopSharing) {
       return;
     clearTimeout(timeout);
     ping = null;
-    receive.disabled = false;
+    receive.disabled = stale || !ready();
+    resume.disabled = stale || (!ready() && !remembered());
     installed = data.version;
     pending = data.pending;
     showConnection();
+    if (!stale && !receive.checked && remembered() && ready()) {
+      receive.checked = true;
+      receive.onchange();
+    }
   });
   $("test-bridge").onclick = check;
 
+  resume.checked = remembered();
+  resume.onchange = () => {
+    if (!resume.checked) {
+      localStorage.removeItem(key);
+      return pause();
+    }
+    localStorage.setItem(key, "on");
+    if (!receive.checked) {
+      receive.checked = true;
+      receive.onchange();
+    }
+  };
   receive.onchange = () => {
-    if (!receive.checked) return pause();
+    if (!receive.checked) {
+      resume.checked = false;
+      localStorage.removeItem(key);
+      return pause();
+    }
     navigator.locks
       .request("futuretracker-receiver", { ifAvailable: true }, (lock) => {
         if (!lock) {
@@ -131,7 +158,7 @@ export function setupExtensionLink(stopSharing) {
           status("Another journal tab is receiving. Turn it off there first.");
           return;
         }
-        if (!receive.checked) return;
+        if (!receive.checked || stale || !ready()) return pause();
         root.dataset.tradeReceiver = "on";
         showConnection();
         toggle.textContent = "Receiver on";
@@ -145,11 +172,53 @@ export function setupExtensionLink(stopSharing) {
         status("This browser cannot start a receiver.");
       });
   };
-  setInterval(() => {
-    if (receive.checked || dialog.open) check();
-  }, 15000);
-  window.addEventListener("pagehide", pause);
-  window.addEventListener("pageshow", () => {
-    if (dialog.open) check();
+  window.addEventListener("tj:receiver-reset", () => {
+    resume.checked = false;
+    pause();
   });
+  window.addEventListener("storage", (event) => {
+    if (event.key === "tj_config" || event.key === null) {
+      stale = true;
+      clearTimeout(timeout);
+      ping = null;
+      pause();
+      receive.disabled = true;
+      resume.disabled = true;
+      status("Journal changed. Reload this tab.");
+    }
+    if (event.key === key) {
+      resume.checked = remembered();
+      if (!resume.checked) pause();
+    }
+  });
+  setInterval(() => {
+    if (!stale && (receive.checked || dialog.open || remembered())) check();
+  }, 15000);
+  window.addEventListener("pagehide", () => {
+    clearTimeout(timeout);
+    ping = null;
+    pause();
+  });
+  window.addEventListener("tj:journal-ready", () => {
+    if (dialog.open || remembered()) check();
+  });
+  window.addEventListener("pageshow", () => {
+    resume.checked = remembered();
+    if (dialog.open || remembered()) check();
+  });
+  if (new URLSearchParams(location.search).get("connect") === "extension") {
+    window.addEventListener(
+      "tj:journal-ready",
+      () => {
+        const url = new URL(location.href);
+        url.searchParams.delete("connect");
+        history.replaceState(history.state, "", url);
+        toggle.click();
+        showPage(
+          choices.find((choice) => choice.dataset.page === "extension-setup"),
+        );
+      },
+      { once: true },
+    );
+  } else if (remembered()) check();
 }

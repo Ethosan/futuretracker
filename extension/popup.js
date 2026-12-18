@@ -19,12 +19,18 @@ function initQueue() {
   }
 
   function render() {
+    const focus = rows.contains?.(document.activeElement)
+      ? document.activeElement.tradeKey
+      : null;
+    let restore;
     const list = document.createDocumentFragment();
     if (queue.open) {
       for (const [key, row] of entries) {
         const label = document.createElement("label");
         const box = document.createElement("input");
         box.type = "checkbox";
+        box.tradeKey = key;
+        if (key === focus) restore = box;
         box.checked = selected.has(key);
         box.onchange = () => {
           if (box.checked) selected.add(key);
@@ -55,13 +61,14 @@ function initQueue() {
       }
     }
     rows.replaceChildren(list);
+    if (focus) (restore || all).focus();
     updateSelection();
   }
 
   async function refresh() {
     const current = ++revision;
     try {
-      const pending = await chrome.storage.local.get(null);
+      const { autoCapture, ...pending } = await chrome.storage.local.get(null);
       if (current !== revision) return;
       for (const key of selected)
         if (!Object.hasOwn(pending, key)) selected.delete(key);
@@ -172,13 +179,7 @@ async function init() {
     return;
   }
   const allowed = /^https:\/\/(?:[\w-]+\.)*tradesystem\.io\//i.test(tab.url);
-  document.querySelector("#stop").disabled = !allowed;
-  document.querySelector("#permission").onchange = (e) => {
-    for (const el of document.querySelectorAll("#watch,#pick"))
-      el.disabled = !allowed || !e.target.checked;
-  };
   if (!allowed) {
-    document.querySelector("#controls").hidden = true;
     status.textContent = tab.url?.startsWith(
       "https://futuretracker.ethantam.dev/",
     )
@@ -188,25 +189,125 @@ async function init() {
       : "Open TradingView or TradeSystem.";
     return;
   }
-  document.querySelector("#controls").hidden = false;
+  const origin = new URL(tab.url).origin;
+  const get = (id) => document.getElementById(id);
   await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     files: ["explorer.js", "watch.js"],
   });
-  async function send(action) {
-    status.textContent = await chrome.tabs.sendMessage(tab.id, action);
-    if (action === "pick") window.close();
+  get("controls").hidden = false;
+  let current,
+    saved,
+    busy = false;
+  async function journalStatus() {
+    const entries = Object.entries(await chrome.storage.session.get(null));
+    const signals = await Promise.all(
+      entries
+        .filter(([key]) => key.startsWith("journal:"))
+        .map(([, item]) =>
+          chrome.tabs.sendMessage(item.tab, "journalStatus").catch(() => null),
+        ),
+    );
+    const ready = signals.includes("Journal ready to receive");
+    get("journal").hidden = ready;
+    get("delivery").textContent = ready
+      ? "Journal ready to receive"
+      : signals.some(Boolean)
+        ? "Receiving is off. Trades wait in the queue."
+        : "Open the journal to deliver pending trades.";
   }
-  for (const action of ["pick", "watch", "stop"])
-    document.getElementById(action).onclick = () => send(action);
-  await send("status");
-  setInterval(
-    () =>
-      send("status").catch(() => {
-        status.textContent = "Tab changed. Reopen this popup.";
-      }),
-    1500,
-  );
+  function display() {
+    const approved = get("permission").checked;
+    const { running, name, manual, automatic } = current;
+    get("setup").hidden = running || !!saved;
+    get("stop").hidden = !running && !saved;
+    get("stop").textContent = saved
+      ? "Turn off automatic capture"
+      : "Stop this tab";
+    get("pick").disabled = !approved;
+    get("pick").hidden = !!name && !manual;
+    get("watch").hidden = !name;
+    get("watch").disabled = !approved || !name;
+    get("auto").hidden = manual || !name;
+    get("auto").disabled = !approved || !name || manual;
+    get("autoHint").textContent = manual
+      ? "A manually chosen label works only until reload."
+      : !name
+        ? "Choose the account label on the page to watch until reload."
+        : "Resumes on this site after reload for the detected account only.";
+    status.textContent =
+      saved && !automatic
+        ? "Automatic capture for " +
+          saved.name +
+          " on " +
+          new URL(saved.origin).hostname +
+          ". Open that site or reload."
+        : running
+          ? (automatic ? "Automatic · " : "") + current.status
+          : name
+            ? "Account · " + name
+            : "Select one account or identify its label.";
+  }
+  async function refresh() {
+    await journalStatus();
+    const result = await chrome.tabs.sendMessage(tab.id, "status");
+    const { autoCapture } = await chrome.storage.local.get("autoCapture");
+    if (busy) return;
+    if (current?.name !== result.name || current?.running !== result.running)
+      get("permission").checked = false;
+    current = result;
+    saved = autoCapture;
+    display();
+  }
+  get("permission").onchange = display;
+  const changed = () => {
+    status.textContent = "Tab changed. Reopen this popup.";
+  };
+  for (const id of ["auto", "pick", "watch", "stop"])
+    get(id).onclick = async () => {
+      if (busy) return;
+      busy = true;
+      get("captureError").hidden = true;
+      const name = current.name;
+      try {
+        if (id === "auto") {
+          const granted = await chrome.permissions.request({
+            origins: [origin + "/*"],
+          });
+          if (!granted)
+            throw Error("Access declined. Choose Watch until reload instead.");
+          const check = await chrome.tabs.sendMessage(tab.id, "status");
+          if (!name || check.name !== name || check.manual)
+            throw Error("Account changed. Reopen this popup.");
+          if (
+            !(await chrome.runtime.sendMessage({ capture: { origin, name } }))
+          )
+            throw Error("Could not save automatic capture. Reopen to retry.");
+        } else if (id === "stop" && saved) {
+          if (!(await chrome.runtime.sendMessage({ capture: "stop" })))
+            throw Error(
+              "Check site access and reopen to verify capture stopped.",
+            );
+        } else {
+          await chrome.tabs.sendMessage(
+            tab.id,
+            id === "watch" ? { watch: name } : id,
+          );
+          if (id === "pick") window.close();
+        }
+        busy = false;
+        await refresh();
+      } catch (err) {
+        get("captureError").textContent = err.message;
+        get("captureError").hidden = false;
+      } finally {
+        busy = false;
+      }
+    };
+  await refresh();
+  setInterval(() => {
+    if (!busy) refresh().catch(changed);
+  }, 1500);
 }
 init().catch(
   () =>

@@ -88,8 +88,30 @@
       padding-top: 10px;
     }
     summary {
+      padding: 6px 0;
       cursor: pointer;
       font-weight: 600;
+    }
+    body:has(details[open]) main {
+      display: none;
+    }
+    body:has(details[open]) footer {
+      margin-top: 14px;
+    }
+    body:has(#controls:not([hidden]) #journal:not([hidden])):not(
+        :has(details[open])
+      )
+      footer
+      a {
+      display: none;
+    }
+    #journal {
+      display: block;
+      margin-top: 12px;
+    }
+    #setup[hidden],
+    #journal[hidden] {
+      display: none;
     }
     #rows {
       max-height: 164px;
@@ -131,19 +153,34 @@
       <p>Snapshot includes the entire visible tab.</p>
     </div>
     <div id="controls" hidden>
-      <label
-        ><input type="checkbox" id="permission" /> TradeSystem explicitly
-        authorized this account for automatic reading.</label
+      <div id="setup">
+        <p>
+          Open Trade Explorer for one account. The first sync includes visible
+          history.
+        </p>
+        <label
+          ><input type="checkbox" id="permission" /> I have explicit permission
+          from TradeSystem to read this account automatically.</label
+        >
+        <button class="primary" disabled id="auto">
+          Start automatic capture
+        </button>
+        <p id="autoHint">
+          Resumes on this site after reload for the detected account only.
+        </p>
+        <button disabled id="watch">Watch until reload</button>
+        <button disabled id="pick">Identify account label</button>
+      </div>
+      <button id="stop" hidden>Stop capture</button>
+      <p id="captureError" role="alert" hidden></p>
+      <a
+        id="journal"
+        href="https://futuretracker.ethantam.dev/?connect=extension#trade-log"
+        target="_blank"
+        rel="noopener"
+        >Set up journal delivery &nearr;</a
       >
-      <button class="primary" disabled id="watch">Watch closed trades</button>
-      <section>
-        <button disabled id="pick">Identify account label</button
-        ><button id="stop">Stop this tab</button>
-      </section>
-      <p>
-        Open Trade Explorer for one account. Turn on Receive closed trades in
-        the journal. Reloading stops capture.
-      </p>
+      <p id="delivery" role="status">Checking journal…</p>
     </div>
   </main>
   <footer>
