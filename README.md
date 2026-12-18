@@ -54,6 +54,17 @@ Open **Connect trades** outside demo mode. The account filter applies to the log
 
 Check results against the platform. Only supported instruments are imported. Identical rows without execution IDs can be ambiguous across pages. Avoid mixing overlapping sources or importing the same activity under different labels.
 
+### Import TradeSystem history
+
+Open [Import all historical trades](https://futuretracker.ethantam.dev/?connect=history#trade-log) from the extension or choose **Connect trades → TradeSystem** outside demo mode. Use the same account ID as automatic capture. Paste one page of complete rows or add multiple TXT or TSV files, one page per file. You can also prepare CSV files using this format with Eastern exit dates and times, positive whole quantities and signed dollar amounts.
+
+```csv
+symbol,side,day,time,qty,pnl
+MES,SHORT,2026-07-14,09:04:03,1,-6.25
+```
+
+Blank dates include all supplied history. Both bounds use inclusive device-local exit dates. Check the new count, net P&L and skipped rows before importing. The importer checks saved IDs again before writing. Overlapping files are matched by trade ID. Identical closes within one file can represent separate fills, so do not paste a page twice into one block. Stop between batches and retry with the same inputs to skip completed rows. This tool only reads the data you supply and does not fetch hidden pages.
+
 ### FutureTracker browser extension
 
 On TradingView, click the extension and choose **Chart panel** or **Snapshot**. Snapshot includes the entire visible tab. Drag the title to move the panel. Enter your levels and choose **Review in journal**. Check the account and fills before saving. This works without enabling the TradeSystem receiver. The panel reads no live prices and submits no orders.

@@ -128,14 +128,55 @@ export function fromTradeSystem(row) {
   return { trade, stamp: date.getTime() };
 }
 
-export function pastedTrades(text, name, observed = Date.now()) {
+// A portable history format with the same exit identity as Trade Explorer.
+function historyCsv(text) {
+  const [header, ...lines] = parseCsv(text);
+  if (
+    header?.map((s) => s.trim().toLowerCase()).join(",") !==
+    "symbol,side,day,time,qty,pnl"
+  )
+    throw Error("Use the CSV header shown under Supported formats.");
+  return lines
+    .filter((line) => line.some((cell) => cell.trim()))
+    .map((line) => {
+      const [symbol, side, day, time, qty, pnl] = line.map((cell) =>
+        cell.trim(),
+      );
+      if (
+        line.length !== 6 ||
+        !/^\d+$/.test(qty) ||
+        !/^[+-]?\d+(?:\.\d{1,2})?$/.test(pnl) ||
+        !/^\d{4}-\d\d-\d\d$/.test(day) ||
+        !/^\d\d:\d\d:\d\d$/.test(time)
+      )
+        return null;
+      return {
+        symbol: symbol.toUpperCase(),
+        side: side.toUpperCase(),
+        day,
+        time,
+        qty: Number(qty),
+        pnl: Number(pnl),
+      };
+    });
+}
+
+export function pastedTrades(text, name, observed = Date.now(), csv = false) {
   if (!tradeSystemAccount(name))
     throw Error("Enter a single TradeSystem account ID.");
   const items = [],
     seen = new Map();
-  const explorer = globalThis.parseTradeExplorer(text);
-  if (explorer.length) {
+  const isCsv = csv || /^symbol\s*,\s*side\s*,/i.test(text.trim());
+  const explorer = isCsv
+    ? historyCsv(text)
+    : globalThis.parseTradeExplorer(text);
+  if (isCsv || explorer.length) {
+    if (!isCsv && /\bExit\s+[a-z]{3}\s+\d/i.test(text))
+      throw Error(
+        "Put Trade Explorer and legacy Trades rows in separate files.",
+      );
     for (const row of explorer) {
+      if (!row) continue;
       const key = JSON.stringify([
         row.day,
         row.time.slice(0, 5),
@@ -149,7 +190,8 @@ export function pastedTrades(text, name, observed = Date.now()) {
       const item = fromTradeSystem({ ...row, name, observed, n });
       if (item) items.push(item);
     }
-    if (!items.length) throw Error("Check the Trade Explorer time and symbol.");
+    if (!items.length)
+      throw Error("Check the exit dates, times, amounts and symbols.");
     return {
       items,
       skipped:

@@ -2,11 +2,8 @@ import { setupExtensionLink } from "./extension-link.js";
 import { state, getStore, getBook } from "./state.js";
 import { $, toast } from "./ui.js";
 import { normalizeTrade } from "./trade.js";
-import {
-  fromTradingView,
-  fromTradeSystem,
-  pastedTrades,
-} from "./closed-trades.js";
+import { fromTradingView, fromTradeSystem } from "./closed-trades.js";
+import { setupHistory } from "./import-history.js";
 import { imageDb } from "./screenshots.js";
 
 let shot;
@@ -228,41 +225,7 @@ export function setupCapture(setAccount, render) {
     }
   });
 
-  function preview() {
-    const text = $("ts-rows").value.trim();
-    const name = $("ts-name").value.trim();
-    const output = $("ts-preview");
-    output.textContent = "";
-    if (!text) return;
-    if (!name) {
-      output.textContent = "Enter an account ID";
-      return;
-    }
-    try {
-      const {items, skipped} = pastedTrades(text, name);
-      const saved = new Set(state.trades.map(t=>t.id));
-      const fresh = items.filter(item=>!saved.has(item.trade.id));
-      const sum = fresh.reduce((n,item)=>n+item.trade.netPnl,0);
-      output.textContent = [fresh.length+" new",sum.toLocaleString("en-US",{style:"currency",currency:"USD"}),
-        items.length>fresh.length?(items.length-fresh.length)+" saved":"",
-        skipped?skipped+" skipped":""].filter(Boolean).join(" · ");
-    } catch (error) { output.textContent=error.message; }
-  }
-  $("ts-rows").oninput=preview;
-  $("ts-name").oninput=preview;
-  $("ts-import").onclick = async () => {
-    try {
-      const { items, skipped } = pastedTrades(
-        $("ts-rows").value,
-        $("ts-name").value.trim(),
-      );
-      await save(items, skipped);
-      if (!skipped) $("ts-rows").value = "";
-      preview();
-    } catch (err) {
-      fail(err);
-    }
-  };
+  setupHistory({ $, state, enabled, getStore, render, toast });
 
   async function read(file, name) {
     const { trades, skipped } = fromTradingView(await file.text(), name);

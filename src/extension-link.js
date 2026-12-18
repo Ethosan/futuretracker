@@ -206,7 +206,8 @@ export function setupExtensionLink(stopSharing, ready) {
     resume.checked = remembered();
     if (dialog.open || remembered()) check();
   });
-  if (new URLSearchParams(location.search).get("connect") === "extension") {
+  const connect = new URLSearchParams(location.search).get("connect");
+  if (connect === "extension" || connect === "history") {
     window.addEventListener(
       "tj:journal-ready",
       () => {
@@ -214,9 +215,8 @@ export function setupExtensionLink(stopSharing, ready) {
         url.searchParams.delete("connect");
         history.replaceState(history.state, "", url);
         toggle.click();
-        showPage(
-          choices.find((choice) => choice.dataset.page === "extension-setup"),
-        );
+        const page = connect === "history" ? "source-ts" : "extension-setup";
+        choices.find((choice) => choice.dataset.page === page).click();
       },
       { once: true },
     );

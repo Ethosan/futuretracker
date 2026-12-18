@@ -201,7 +201,7 @@
         </button>
         <button data-page="source-ts">
           <svg viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM9 12h6m-6 4h4"/></svg>
-          <span><b>TradeSystem</b><small>Paste closed trades</small></span>
+          <span><b>TradeSystem</b><small>Import historical trades from files or pasted rows</small></span>
           <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
         </button>
         <button data-page="source-tv">
@@ -234,11 +234,38 @@
         </details>
       </div>
       <div id="source-ts" hidden>
-        <p>Copy complete rows from one account. Dates use your local time.</p>
-        <input id="ts-name" aria-label="TradeSystem account ID" placeholder="Account ID" maxlength="64">
-        <textarea id="ts-rows" rows="4" aria-label="TradeSystem rows" placeholder="Paste Trade Explorer or Trades rows"></textarea>
+        <p>Use one account per import. Enter the same ID you use for automatic capture.</p>
+        <label>TradeSystem account ID
+          <input id="ts-name" placeholder="Account ID" maxlength="64" autocomplete="off">
+        </label>
+        <textarea id="ts-rows" rows="3" aria-label="Trade history" placeholder="Paste complete Trade Explorer or Trades rows"></textarea>
+        <section class="source-actions">
+          <button id="ts-open">Add files</button>
+          <input type="file" id="ts-files" accept=".txt,.tsv,.csv" multiple hidden>
+          <button id="ts-clear" hidden>Clear files</button>
+          <output id="ts-files-info"></output>
+        </section>
+        <details>
+          <summary>Supported formats</summary>
+          <p>Paste complete English rows or add TXT or TSV files with those rows. Use one file per page. Include the year for older Trades rows. Yearless exits assume recent history.</p>
+          <p>For CSV, use this header and Eastern exit times. Use signed numbers for P&amp;L.</p>
+          <pre>symbol,side,day,time,qty,pnl
+MES,SHORT,2026-07-14,09:04:03,1,-6.25</pre>
+          <p>Repeated rows in the same source can be separate fills. Avoid copying the same page twice. Matches without execution IDs can be ambiguous.</p>
+        </details>
+        <fieldset>
+          <legend>Exit dates · local time</legend>
+          <div class="history-dates">
+            <label>From<input id="ts-from" type="date"></label>
+            <label>Through<input id="ts-to" type="date"></label>
+          </div>
+          <button id="ts-reset" hidden>All dates</button>
+        </fieldset>
         <output id="ts-preview" aria-live="polite"></output>
-        <button class="primary" id="ts-import">Import trades</button>
+        <progress id="ts-progress" aria-label="History import progress" hidden></progress>
+        <output id="ts-result" role="status"></output>
+        <button class="primary" id="ts-import" disabled>Import all historical trades</button>
+        <button id="ts-cancel" hidden>Stop after this batch</button>
       </div>
       <div id="source-tv" hidden>
         <input id="paper-name" aria-label="Paper account name" placeholder="Paper account name" maxlength="64">

@@ -190,6 +190,57 @@
 #sources textarea {
   resize: vertical;
 }
+#sources #source-ts:not([hidden]) {
+  gap: 10px;
+}
+#source-ts label, #source-ts fieldset {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+#source-ts fieldset {
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+#source-ts legend {
+  padding: 0 0 5px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.history-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#sources .history-dates input[type="date"] {
+  padding: 10px 6px;
+  font-size: 14px;
+}
+@media (max-width: 350px) {
+  .history-dates { grid-template-columns: minmax(0, 1fr); }
+}
+#source-ts pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+#source-ts progress {
+  width: 100%;
+  accent-color: var(--action);
+}
+#source-ts #ts-preview, #source-ts #ts-result {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+#source-ts #ts-import:disabled {
+  background: #36393c;
+  color: #c5c9c0;
+  cursor: default;
+}
 #sources a,
 #sources summary,
 #sources #test-bridge {

@@ -105,9 +105,14 @@
       a {
       display: none;
     }
-    #journal {
+    #journal,
+    #history {
       display: block;
       margin-top: 12px;
+    }
+    #history {
+      border-top: 1px solid #323437;
+      padding: 11px 0 2px;
     }
     #setup[hidden],
     #journal[hidden] {
@@ -183,6 +188,13 @@
       <p id="delivery" role="status">Checking journal…</p>
     </div>
   </main>
+  <a
+    id="history"
+    href="https://futuretracker.ethantam.dev/?connect=history#trade-log"
+    target="_blank"
+    rel="noopener"
+    >Import all historical trades &nearr;</a
+  >
   <footer>
     <a
       href="https://futuretracker.ethantam.dev/#trade-log"
