@@ -5,6 +5,92 @@ import { unzipSync } from "fflate";
 import { runInNewContext } from "node:vm";
 import { extensionArchive } from "../scripts/extension.mjs";
 
+test("popup keeps new arrivals out of selections and drops delivered rows", async () => {
+  const controls = {};
+  const element = () => ({
+    children: [],
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+    replaceChildren(list) {
+      this.children = list.children;
+    },
+  });
+  const row = {
+    name: "A",
+    symbol: "MNQ",
+    side: "SHORT",
+    qty: 2,
+    time: "Exit Dec 17, 4:38 AM EST",
+    pnl: -10,
+  };
+  const pending = { a: row, b: { ...row, name: "B" } };
+  let change,
+    confirmed = false,
+    fail = false;
+  const removed = [];
+  runInNewContext(
+    readFileSync(new URL("../extension/popup.js", import.meta.url), "utf8"),
+    {
+      document: {
+        querySelector: (id) => (controls[id] ??= element()),
+        createElement: element,
+        createDocumentFragment: element,
+      },
+      confirm: () => confirmed,
+      chrome: {
+        tabs: { query: async () => [{ url: "https://example.org/" }] },
+        runtime: { getManifest: () => ({ version: "test" }) },
+        storage: {
+          local: {
+            get: async () => ({ ...pending }),
+            remove: async (keys) => {
+              if (fail) throw Error();
+              removed.push(...keys);
+              for (const key of keys) delete pending[key];
+            },
+          },
+          onChanged: {
+            addListener(fn) {
+              change = fn;
+            },
+          },
+        },
+      },
+    },
+  );
+  await new Promise(setImmediate);
+  const queue = controls["#queue"],
+    all = controls["#all"],
+    clear = controls["#clear"];
+  queue.open = true;
+  queue.ontoggle();
+  const [box, text] = controls["#rows"].children[0].children;
+  assert.match(text, /MNQ SHORT × 2 · -\$10.00/);
+  box.checked = true;
+  box.onchange();
+  assert.equal(all.indeterminate, true);
+  await clear.onclick();
+  assert.deepEqual(removed, []);
+  all.checked = true;
+  all.onchange();
+  delete pending.a;
+  pending.c = { ...row, name: "C" };
+  change({}, "local");
+  await new Promise(setImmediate);
+  assert.equal(all.indeterminate, true);
+  assert.equal(controls["#rows"].children[1].children[0].checked, false);
+  confirmed = fail = true;
+  await clear.onclick();
+  assert.equal(controls["#queueError"].hidden, false);
+  assert.equal(clear.disabled, false);
+  fail = false;
+  await clear.onclick();
+  assert.deepEqual(removed, ["b"]);
+  assert.equal(controls["#pending"].textContent, "1 pending");
+  assert.equal(clear.disabled, true);
+});
+
 test("watcher pauses for combined accounts and skips stale rows on switch", async () => {
   let listen,
     scan,
