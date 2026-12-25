@@ -3,14 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Floe: every prop firm account, its rules and payouts, in one place</title>
-<meta name="description" content="Track Tradeify, Pace and Lucid accounts, their drawdown, targets and payouts, and every futures trade. Your trades stay in your own Google Drive or on your device.">
+<title>Floe: the prop firm trading journal for futures day traders</title>
+<meta name="description" content="Floe is a fast, easy trading journal for prop firm day traders. It tracks drawdown, targets and payouts for every Tradeify, Pace and Lucid account and logs trades automatically.">
+<meta name="keywords" content="prop firm trading journal, day trading journal, futures trading journal, prop firm tracker, trading journal app, automatic trade journaling, prop firm drawdown, prop firm payouts, Tradeify, Pace, Lucid, best trading journal, smart, intuitive, fast, easy">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Floe">
+<meta name="application-name" content="Floe">
 <link rel="canonical" href="https://floe.ethantam.dev/landing">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Floe">
-<meta property="og:title" content="Floe: know where every prop account stands">
-<meta property="og:description" content="Rules, room left, payouts and every trade, on one calm screen.">
-<meta property="og:image" content="https://floe.ethantam.dev/icon-512.png">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://floe.ethantam.dev/landing">
+<meta property="og:title" content="Floe: the prop firm trading journal that watches your rules">
+<meta property="og:description" content="Every prop firm account, its drawdown, targets and payouts, and every futures trade in one calm, fast place.">
+<meta property="og:image" content="https://floe.ethantam.dev/landing/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="The Floe iceberg app icon over an Arctic sea at dawn, with the words: the prop firm trading journal that watches your rules">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Floe: the prop firm trading journal that watches your rules">
+<meta name="twitter:description" content="Drawdown, targets, payouts and every futures trade for all your prop firm accounts, in one calm place.">
+<meta name="twitter:image" content="https://floe.ethantam.dev/landing/og.jpg">
+<meta name="twitter:image:alt" content="The Floe iceberg app icon over an Arctic sea at dawn">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://floe.ethantam.dev/#site", "name": "Floe", "url": "https://floe.ethantam.dev/"}, {"@type": "WebApplication", "@id": "https://floe.ethantam.dev/#app", "name": "Floe", "alternateName": "Floe prop firm trading journal", "url": "https://floe.ethantam.dev/", "applicationCategory": "FinanceApplication", "operatingSystem": "Web, Android, iOS", "browserRequirements": "Requires JavaScript", "image": "https://floe.ethantam.dev/landing/og.jpg", "screenshot": ["https://floe.ethantam.dev/landing/shots/accounts-aurora.webp", "https://floe.ethantam.dev/landing/shots/insights-aurora.webp"], "description": "A trading journal and account tracker for futures prop firm day traders. It tracks drawdown, profit targets and payouts for Tradeify, Pace and Lucid accounts, brings trades in automatically and keeps them in your own Google Drive or on your device.", "featureList": ["Prop firm drawdown, target and payout tracking", "Automatic trade import from a browser extension", "Reads trade screenshots on your phone", "Copy trading grouped into one trade idea", "Futures market hours with holidays and early closes", "Win rate, profit factor and equity curve insights"], "keywords": "prop firm, trading journal, day trading, futures, drawdown, payouts"}, {"@type": "FAQPage", "@id": "https://floe.ethantam.dev/landing#faq", "mainEntity": [{"@type": "Question", "name": "Where are my trades kept?", "acceptedAnswer": {"@type": "Answer", "text": "In your own Google Drive, a Google Sheet you own, or only on this device. Floe has no server of its own that stores trades."}}, {"@type": "Question", "name": "Which firms does it know?", "acceptedAnswer": {"@type": "Answer", "text": "Tradeify, Pace and Lucid plans come with their drawdown, targets and payout rules. For any other firm, enter the rules once and save them as a plan; the next account on that plan fills itself."}}, {"@type": "Question", "name": "Can it handle a lot of accounts?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It's made for 10 to 30 accounts and more: search by firm, size or number, a folder per firm, and copied trades folded into one line."}}, {"@type": "Question", "name": "Does it work on my phone?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add it to your home screen and it opens like an app, and it still opens when you're offline."}}, {"@type": "Question", "name": "Does it place trades or need my broker login?", "acceptedAnswer": {"@type": "Answer", "text": "No. It records closed trades. The extension reads the trades table you open and never sends orders."}}, {"@type": "Question", "name": "Is it the final word on my account?", "acceptedAnswer": {"@type": "Answer", "text": "No, the firm's own numbers are. Floe estimates from the trades it has, so check with the firm before you request a payout."}}]}]}</script>
 <meta name="theme-color" content="#f2f6fb">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -23,6 +39,14 @@
   <meta name="app-version" content="0.11.6">
 </head>
 <body>
+<div class="intro" data-intro aria-hidden="true">
+  <div class="intro-mark">
+    <span class="intro-ring"></span>
+    <img src="/icon.svg" width="76" height="76" alt="">
+    <span class="intro-word">Floe</span>
+    <span class="intro-bar"><i></i></span>
+  </div>
+</div>
 <a class="skip" href="#main">Skip to the page</a>
 <div class="progress" aria-hidden="true"></div>
 
@@ -41,6 +65,7 @@
 
   <!-- Hero -->
   <section class="hero scene" style="--scene: image-set(url(/landing/dawn-1920.webp) 1x, url(/landing/dawn-3840.webp) 2x)">
+    <canvas class="snow" data-snow aria-hidden="true"></canvas>
     <div class="hero-light" aria-hidden="true"></div>
     <div class="wrap hero-in">
       <div class="hero-copy reveal">
@@ -54,7 +79,7 @@
         <p class="fine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3 3 7-7.5"/></svg>No account to make. Your trades stay in your Google Drive or on this device.</p>
       </div>
       <div class="hero-phone reveal" data-tilt>
-        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" alt="The Accounts screen: money spent and paid out, pinned accounts and accounts grouped by firm, worst news first"></figure>
+        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" alt="Floe prop firm tracker, Accounts screen: money spent and paid out, pinned accounts and every account grouped by firm with the closest to its drawdown first"></figure>
         <div class="floats" data-floats aria-hidden="true"></div>
         <div class="pager" role="tablist" aria-label="Screens" data-pager></div>
       </div></div>
@@ -84,19 +109,19 @@
       <div class="rail" data-rail>
         <ol class="tour">
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" loading="lazy" alt="Accounts grouped by firm with room left on each"></figure>
+            <figure class="phone sm"><img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" loading="lazy" alt="Prop firm accounts grouped by firm, each showing the room left before its drawdown limit"></figure>
             <p class="num">01</p><h3>Accounts</h3><p>Grouped by firm, worst news first, with the room left above each floor.</p>
           </li>
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/trades-aurora.webp" width="1084" height="2216" loading="lazy" alt="The trade list by day with copied trades grouped"></figure>
+            <figure class="phone sm"><img src="/landing/shots/trades-aurora.webp" width="1084" height="2216" loading="lazy" alt="Trading journal list of futures trades by day, with trades copied across accounts folded into one line"></figure>
             <p class="num">02</p><h3>Trades</h3><p>Copied fills fold into one line. Open it to see what each account made.</p>
           </li>
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/insights-aurora.webp" width="1084" height="2216" loading="lazy" alt="Insights with net profit, win rate, profit factor and the equity curve"></figure>
+            <figure class="phone sm"><img src="/landing/shots/insights-aurora.webp" width="1084" height="2216" loading="lazy" alt="Day trading insights: net profit, win rate, profit factor and the equity curve"></figure>
             <p class="num">03</p><h3>Insights</h3><p>Your curve, win rate and profit factor, split by hour, session, setup and mood.</p>
           </li>
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/money-aurora.webp" width="1084" height="2216" loading="lazy" alt="Money: payouts ready now, the next two weeks and each account's next payout"></figure>
+            <figure class="phone sm"><img src="/landing/shots/money-aurora.webp" width="1084" height="2216" loading="lazy" alt="Prop firm payouts: money ready to withdraw now, payouts due in the next two weeks and each account's next payout date"></figure>
             <p class="num">04</p><h3>Money</h3><p>What you can request now, what lands in the next two weeks, and what each account cost.</p>
           </li>
         </ol>
@@ -219,6 +244,7 @@
 
   <!-- Habits -->
   <section class="band scene" id="habits" style="--scene: image-set(url(/landing/aurora-1920.webp) 1x, url(/landing/aurora-3840.webp) 2x)">
+    <canvas class="snow" data-snow aria-hidden="true"></canvas>
     <div class="aurora-sway" aria-hidden="true"></div>
     <div class="wrap">
       <header class="sec-head reveal">
@@ -248,6 +274,7 @@
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><path d="m17 15 2.5 2.5L23 13"/></svg><div><h3>Browser extension</h3><p>Closed trades from TradeSystem save themselves while the app is open.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M14 3.5V8h4.5M9.5 13h5M9.5 16.5h5"/></svg><div><h3>TradingView paper</h3><p>Bring in the balance history file, one per account.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2"/><rect x="9.5" y="11" width="11" height="8" rx="2"/></svg><div><h3>Copy trading</h3><p>Same contract, side and minute on several accounts becomes one trade idea.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg><div><h3>Screenshot</h3><p>Snap the trade window on your platform. Floe reads it on your phone and fills in the trade.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><div><h3>By hand</h3><p>One short form with the setup, your confidence and how you felt.</p></div></li>
     </ul>
   </section>
@@ -266,7 +293,7 @@
         </div>
       </header>
       <div class="look-stage reveal" id="lookPanel" role="tabpanel">
-        <figure class="phone"><img data-look-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" loading="lazy" alt="The Accounts screen in the Aurora look"></figure>
+        <figure class="phone"><img data-look-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" loading="lazy" alt="The Floe Accounts screen in the Aurora look"></figure>
       </div>
     </div>
   </section>
@@ -324,6 +351,7 @@
 
   <!-- Final call -->
   <section class="final scene" style="--scene: image-set(url(/landing/bluehour-1920.webp) 1x, url(/landing/bluehour-3840.webp) 2x)">
+    <canvas class="snow" data-snow aria-hidden="true"></canvas>
     <div class="wrap final-in reveal">
       <h2>Trade your plan. Let the app watch the rules.</h2>
       <div class="cta">
