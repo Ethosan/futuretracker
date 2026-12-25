@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/landing/dawn.svg">
+<link rel="preload" as="image" href="/landing/dawn-1920.webp" imagesrcset="/landing/dawn-1920.webp 1x, /landing/dawn-3840.webp 2x">
 <script type="module" src="/src/landing/landing.js"></script>
   <meta name="app-version" content="0.11.0">
 </head>
@@ -40,7 +40,7 @@
 <main id="main">
 
   <!-- Hero -->
-  <section class="hero scene" style="--scene: url(/landing/dawn.svg)">
+  <section class="hero scene" style="--scene: image-set(url(/landing/dawn-1920.webp) 1x, url(/landing/dawn-3840.webp) 2x)">
     <div class="hero-light" aria-hidden="true"></div>
     <div class="wrap hero-in">
       <div class="hero-copy reveal">
@@ -54,7 +54,7 @@
         <p class="fine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3 3 7-7.5"/></svg>No account to make. Your trades stay in your Google Drive or on this device.</p>
       </div>
       <div class="hero-phone reveal" data-tilt>
-        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="486" height="992" alt="The Accounts screen: money spent and paid out, pinned accounts and accounts grouped by firm, worst news first"></figure>
+        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" alt="The Accounts screen: money spent and paid out, pinned accounts and accounts grouped by firm, worst news first"></figure>
         <div class="floats" data-floats aria-hidden="true"></div>
         <div class="pager" role="tablist" aria-label="Screens" data-pager></div>
       </div></div>
@@ -74,7 +74,7 @@
   </section>
 
   <!-- Tour -->
-  <section class="band scene scene-soft" id="tour" style="--scene: url(/landing/noon.svg)">
+  <section class="band scene scene-soft" id="tour" style="--scene: image-set(url(/landing/noon-1920.webp) 1x, url(/landing/noon-3840.webp) 2x)">
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">The tour</p>
@@ -84,19 +84,19 @@
       <div class="rail" data-rail>
         <ol class="tour">
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/accounts-aurora.webp" width="486" height="992" loading="lazy" alt="Accounts grouped by firm with room left on each"></figure>
+            <figure class="phone sm"><img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" loading="lazy" alt="Accounts grouped by firm with room left on each"></figure>
             <p class="num">01</p><h3>Accounts</h3><p>Grouped by firm, worst news first, with the room left above each floor.</p>
           </li>
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/trades-aurora.webp" width="486" height="992" loading="lazy" alt="The trade list by day with copied trades grouped"></figure>
+            <figure class="phone sm"><img src="/landing/shots/trades-aurora.webp" width="1084" height="2216" loading="lazy" alt="The trade list by day with copied trades grouped"></figure>
             <p class="num">02</p><h3>Trades</h3><p>Copied fills fold into one line. Open it to see what each account made.</p>
           </li>
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/insights-aurora.webp" width="486" height="992" loading="lazy" alt="Insights with net profit, win rate, profit factor and the equity curve"></figure>
+            <figure class="phone sm"><img src="/landing/shots/insights-aurora.webp" width="1084" height="2216" loading="lazy" alt="Insights with net profit, win rate, profit factor and the equity curve"></figure>
             <p class="num">03</p><h3>Insights</h3><p>Your curve, win rate and profit factor, split by hour, session, setup and mood.</p>
           </li>
           <li class="shot reveal">
-            <figure class="phone sm"><img src="/landing/shots/money-aurora.webp" width="486" height="992" loading="lazy" alt="Money: payouts ready now, the next two weeks and each account's next payout"></figure>
+            <figure class="phone sm"><img src="/landing/shots/money-aurora.webp" width="1084" height="2216" loading="lazy" alt="Money: payouts ready now, the next two weeks and each account's next payout"></figure>
             <p class="num">04</p><h3>Money</h3><p>What you can request now, what lands in the next two weeks, and what each account cost.</p>
           </li>
         </ol>
@@ -193,29 +193,33 @@
     <p class="sim-foot reveal">Example accounts and simplified rules. In the app each account follows its firm's real drawdown, target and payout rules.</p>
   </section>
 
-  <!-- Trading clock -->
+  <!-- Market hours -->
   <section class="wrap sec" id="clock">
     <div class="split">
       <header class="sec-head left reveal">
-        <p class="eyebrow">Your clock</p>
-        <h2>Know when the market is open, and when you trade worst</h2>
-        <p>The ring follows your own time zone. Tap an hour to see how you usually do in it.</p>
+        <p class="eyebrow">Market hours</p>
+        <h2>Know when the market is closed, not just when it's open</h2>
+        <p>Holidays, 1 PM half days, the shorter futures sessions on holidays and the daily break, all in your own time zone. Home in the app counts down to the next open or close and says when today is a holiday or a half day.</p>
         <dl class="clock-facts">
           <div><dt>Futures</dt><dd data-out="cFut">…</dd></div>
+          <div><dt data-out="cNextL">Next change</dt><dd data-out="cNext">…</dd></div>
           <div><dt>New York stocks</dt><dd data-out="cNy">…</dd></div>
-          <div><dt>Your hour</dt><dd data-out="cHour">Tap the ring</dd></div>
         </dl>
+        <p class="up-head">Coming up</p>
+        <ul class="upcoming" data-upcoming></ul>
       </header>
       <div class="dial-card glass reveal">
-        <svg class="dial" viewBox="0 0 320 320" data-dial role="img" aria-label="A 24-hour ring in your time zone with the Asia, London and New York sessions and the time now"></svg>
-        <ul class="dial-key"><li><i class="s-asia"></i>Asia</li><li><i class="s-ldn"></i>London</li><li><i class="s-ny"></i>New York</li><li><i class="s-bad"></i>Your worst hour</li></ul>
-        <p class="note">Win rates here are an example. In the app they come from your own trades.</p>
+        <svg class="dial" viewBox="0 0 320 320" data-dial role="img" aria-label="A 24-hour ring in your time zone with the Asia, London and New York sessions, the futures break and the time now"></svg>
+        <ul class="dial-key"><li><i class="s-asia"></i>Asia</li><li><i class="s-ldn"></i>London</li><li><i class="s-ny"></i>New York</li><li><i class="s-brk"></i>Futures break</li><li><i class="s-bad"></i>Your worst hour</li></ul>
+        <p class="dial-hour" data-out="cHour">Tap an hour on the ring to see how you usually do in it.</p>
+        <p class="note">Hours are for index futures like ES and NQ and their micros. Win rates are an example; in the app they come from your own trades.</p>
       </div>
     </div>
   </section>
 
   <!-- Habits -->
-  <section class="band scene" id="habits" style="--scene: url(/landing/aurora.svg)">
+  <section class="band scene" id="habits" style="--scene: image-set(url(/landing/aurora-1920.webp) 1x, url(/landing/aurora-3840.webp) 2x)">
+    <div class="aurora-sway" aria-hidden="true"></div>
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="eyebrow">Habits</p>
@@ -249,7 +253,7 @@
   </section>
 
   <!-- Looks -->
-  <section class="band scene" id="looks" style="--scene: url(/landing/fjord.svg)">
+  <section class="band scene" id="looks" style="--scene: image-set(url(/landing/fjord-1920.webp) 1x, url(/landing/fjord-3840.webp) 2x)">
     <div class="wrap split looks">
       <header class="sec-head left reveal">
         <p class="eyebrow">Looks</p>
@@ -262,7 +266,7 @@
         </div>
       </header>
       <div class="look-stage reveal" id="lookPanel" role="tabpanel">
-        <figure class="phone"><img data-look-img src="/landing/shots/accounts-aurora.webp" width="486" height="992" loading="lazy" alt="The Accounts screen in the Aurora look"></figure>
+        <figure class="phone"><img data-look-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" loading="lazy" alt="The Accounts screen in the Aurora look"></figure>
       </div>
     </div>
   </section>
@@ -287,11 +291,11 @@
         <label class="field"><span>What should we call you?</span><input type="text" maxlength="24" autocomplete="given-name" placeholder="Your first name" data-yours-name></label>
         <p class="field-label">Backdrop</p>
         <div class="swatches" role="radiogroup" aria-label="Backdrop" data-group="scene">
-          <button role="radio" aria-checked="true" data-v="dawn" style="--sw: url(/landing/dawn.svg)"><span>Dawn</span></button>
-          <button role="radio" aria-checked="false" data-v="noon" style="--sw: url(/landing/noon.svg)"><span>Noon</span></button>
-          <button role="radio" aria-checked="false" data-v="aurora" style="--sw: url(/landing/aurora.svg)"><span>Aurora</span></button>
-          <button role="radio" aria-checked="false" data-v="fjord" style="--sw: url(/landing/fjord.svg)"><span>Fjord</span></button>
-          <button role="radio" aria-checked="false" data-v="bluehour" style="--sw: url(/landing/bluehour.svg)"><span>Blue hour</span></button>
+          <button role="radio" aria-checked="true" data-v="dawn" style="--sw: url(/landing/dawn-640.webp)"><span>Dawn</span></button>
+          <button role="radio" aria-checked="false" data-v="noon" style="--sw: url(/landing/noon-640.webp)"><span>Noon</span></button>
+          <button role="radio" aria-checked="false" data-v="aurora" style="--sw: url(/landing/aurora-640.webp)"><span>Aurora</span></button>
+          <button role="radio" aria-checked="false" data-v="fjord" style="--sw: url(/landing/fjord-640.webp)"><span>Fjord</span></button>
+          <button role="radio" aria-checked="false" data-v="bluehour" style="--sw: url(/landing/bluehour-640.webp)"><span>Blue hour</span></button>
         </div>
         <p class="fine">Kept on this device only.</p>
       </div>
@@ -319,7 +323,7 @@
   </section>
 
   <!-- Final call -->
-  <section class="final scene" style="--scene: url(/landing/bluehour.svg)">
+  <section class="final scene" style="--scene: image-set(url(/landing/bluehour-1920.webp) 1x, url(/landing/bluehour-3840.webp) 2x)">
     <div class="wrap final-in reveal">
       <h2>Trade your plan. Let the app watch the rules.</h2>
       <div class="cta">
