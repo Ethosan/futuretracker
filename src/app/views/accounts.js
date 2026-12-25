@@ -1,5 +1,6 @@
 // Accounts list and the account page.
 import { app, accountById, txnsFor, saveRecords, saveTrades, syncStatus } from "../store.js";
+import { smartConfig, sizeLimit } from "../smart.js";
 import { accountMetrics, accountName, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, moneyByFirm, ruleWarnings } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue, money, rings, info } from "../ui.js";
@@ -22,8 +23,19 @@ const isFunded = (a) => ["funded", "live"].includes(a.status);
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The three lines and the main action for an open row.
+// "Up to 3 MNQ today": one full stop at that size stays inside today's room.
+function sizeLine(a, m) {
+  if (!smartConfig(app.settings).size) return null;
+  const mine = app.trades.filter((t) => t.account === a.label);
+  const z = sizeLimit(a, m, mine, app.trades);
+  if (!z) return null;
+  return ["Size today", z.n ? `Up to ${z.n} ${z.instrument}` : "No room today"];
+}
+
 function rowDetail(a, m, s) {
   const lines = [];
+  const size = sizeLine(a, m);
+  if (size) lines.push(size);
   if (m.room != null) lines.push(["Drawdown room", `${money(Math.max(0, m.room))} of ${money(m.rules?.dd || 0)}`]);
   if (m.phase === "funded") {
     if (m.rules?.minPayout) lines.push(["Payout threshold", `${money(Math.max(0, m.cyclePnl))} of ${money(Number(m.rules.minPayout))}`]);
@@ -204,6 +216,13 @@ export function renderAccount(root, id) {
     <div class="acc-head"><div><div class="label">${a.size ? "Balance" : "Net"}</div><div class="ah-v num">${a.size ? money(m.balance) : `<span class="${cls(m.pnl)}">${money(m.pnl, { sign: true })}</span>`}</div></div>
       <div class="end"><div class="label">Today</div><div class="num ${cls(m.todayPnl)}" style="font-weight:650;font-size:19px">${money(m.todayPnl, { sign: true })}</div></div></div>
     ${next || more.length ? `<div class="row" style="gap:8px;margin-top:10px">${next ? `<button class="btn small ${next[0] === "breached" ? "danger" : "primary"}" data-status="${next[0]}">${esc(next[1])}</button>` : ""}${more.length ? `<button class="icon-btn" data-more-status aria-label="More">${icon("more")}</button>` : ""}</div>` : ""}
+    ${(() => {
+      if (!smartConfig(app.settings).size || !ACTIVE.has(a.status)) return "";
+      const z = sizeLimit(a, m, app.trades.filter((t) => t.account === a.label), app.trades);
+      if (!z) return "";
+      const why = `One full stop is about ${money(z.risk)} a contract, from your ${z.from === "stops" ? "logged stops" : "usual losses"} on ${z.instrument}. Today's room is ${money(z.budget)}${z.capped ? `, and the firm allows ${z.cap}` : ""}.`;
+      return `<div class="size-line"><b>${z.n ? `Up to ${z.n} ${esc(z.instrument)} today` : "No room left today"}</b>${info(why)}</div>`;
+    })()}
     ${ringItems.length ? `<div class="ring-row">${ringItems.map((x) => `<div class="rr">${rings([{ v: x.v, tone: x.tone }], 64)}<b class="num">${esc(x.text)}</b><span>${esc(x.label)}${info(x.note)}</span></div>`).join("")}</div>` : a.firm !== "personal" ? `<div class="banner" style="margin-top:12px"><div class="grow">No rules yet</div><button class="btn small" data-edit>Add rules</button></div>` : ""}
     ${m.daily.length > 1 ? `<div class="card chart-card" style="margin-top:14px"><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
     <details class="fold"><summary><span>Money</span><span class="num">In ${money(cash.received)} · Out ${money(cash.spent)} · <b class="${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></summary>

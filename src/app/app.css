@@ -923,3 +923,24 @@ dialog.sheet { z-index: 40; }
 .empty { padding: 28px 16px; text-align: center; color: var(--text2); }
 .empty h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; color: var(--text); }
 .empty p { margin: 0; font-size: 15px; }
+
+/* 0.8 smart help: one line on Home at most, a size line on accounts, the habit review sheet */
+.smart-line { display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+.smart-line > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.smart-line.warn > i { background: var(--warn); }
+.smart-line > span { flex: 1; min-width: 0; }
+.smart-line .f-chev { width: 16px; height: 16px; color: var(--text3); flex: none; }
+.smart-line:disabled { opacity: 1; }
+.pills button.pill-line { font: inherit; cursor: pointer; text-align: left; width: 100%; }
+.size-line { display: flex; align-items: center; gap: 6px; margin: 12px 4px 0; font-size: 15px; }
+.size-line b { font-weight: 600; }
+.hr-lead, .hr-what { margin: 8px 4px 12px; font-size: 14px; color: var(--text2); }
+.hr-what { margin-top: 16px; line-height: 1.5; }
+.hr-row { display: flex; align-items: center; gap: 8px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.hr-row:last-child { border-bottom: 0; }
+.hr-tag { font-size: 15px; }
+.hr-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.hr-yes { color: var(--pos); font-weight: 700; font-size: 18px; }
+.hr-no { color: var(--text3); }
+.hr-auto { display: block; margin: 4px auto 8px; }
+.rd.recap dd { text-align: right; }

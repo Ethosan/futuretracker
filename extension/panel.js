@@ -38,7 +38,7 @@
   <article aria-label="FutureTracker journal">
   <header><span>⠿</span> FutureTracker <button id="close" aria-label="Close panel">×</button></header>
   <section><button id="Long">Long</button><button id="Short">Short</button></section>
-  <section><label>Instrument<select id="instrument"><option>MNQ</option><option>MES</option><option>MGC</option><option>XAUUSD</option></select></label><label>Qty<input type="number" id="contracts" min="1" required value="1"></label></section>
+  <section><label>Instrument<select id="instrument"><option>MNQ</option><option>MES</option><option>MGC</option><option>M2K</option><option>MYM</option><option>MCL</option><option>NQ</option><option>ES</option><option>GC</option><option>RTY</option><option>YM</option><option>CL</option><option>SI</option><option>XAUUSD</option></select></label><label>Qty<input type="number" id="contracts" min="1" required value="1"></label></section>
   <section><label>Entry<input id="entry" type="number" min="0.01" step=".01"></label><label>Exit<input id="exit" type="number" min="0.01" step=".01"></label></section>
   <section><label>Stop<input id="stop" type="number" min="0.01" step=".01"></label><label>Target<input id="target" type="number" min="0.01" step=".01"></label></section>
   <footer>Risk / reward <b aria-live="polite">—</b></footer><aside></aside>

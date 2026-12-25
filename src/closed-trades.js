@@ -1,3 +1,4 @@
+import { POINT_VALUE } from "./constants.js";
 import "../extension/explorer.js";
 import { parseCsv } from "./csv.js";
 import { outcomeOf } from "./trade.js";
@@ -26,11 +27,17 @@ export function exitDate(time, observed) {
   return new Date(stamp());
 }
 
+// Any contract the app knows the point value of, with or without a month code ("NQH7", "CME:ES1!").
+// Longest names first, so "MNQ" isn't read as "NQ".
+const SYMBOL = new RegExp(
+  "^(?:\\w+:)?(" +
+    Object.keys(POINT_VALUE).sort((a, b) => b.length - a.length).join("|") +
+    ")(?:[FGHJKMNQUVXZ]\\d{1,4}|\\d!|!)?$",
+  "i",
+);
+
 function close(account, symbol, side, qty, pnl, date, key) {
-  const instrument =
-    /^(?:\w+:)?(MNQ|MES|MGC|XAUUSD)(?:[FGHJKMNQUVXZ]\d{1,4}|\d!|!)?$/i
-      .exec(symbol)?.[1]
-      ?.toUpperCase();
+  const instrument = SYMBOL.exec(symbol)?.[1]?.toUpperCase();
   if (
     !instrument ||
     !/^(long|short)$/i.test(side) ||
