@@ -1,4 +1,4 @@
-"""Detailed, realistic-looking background scenes for FutureTracker, painted with numpy.
+"""Detailed, realistic-looking background scenes for Floe, painted with numpy.
 
 Detail comes from structure (fractal terrain lit by the sun, ice striations, cloud
 volume, perspective waves), never from pixel noise. A sub-level dither at the end

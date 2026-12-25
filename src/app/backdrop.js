@@ -1,5 +1,5 @@
 // A picture behind the whole app, with the panels turned to glass over it.
-// Four scenes ship with the app (painted for FutureTracker at 4K by scripts/draw-backdrops.py, a tall one for
+// Four scenes ship with the app (painted for Floe at 4K by scripts/draw-backdrops.py, a tall one for
 // phones and a wide one for computers), or you can use a photo of your own.
 // Your photo is shrunk on the phone and kept on this device only.
 

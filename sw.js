@@ -1,4 +1,4 @@
-/* Service worker for Trade Journal. vite.config.js builds it: PRECACHE (every
+/* Service worker for Floe. vite.config.js builds it: PRECACHE (every
    file of this build) and VERSION are added in front of this file.
    - Install: save the whole app, so it opens offline from the first launch.
    - Pages: network first, falling back to the saved copy when offline.
@@ -30,7 +30,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.pathname === "/futuretracker-extension.zip") return;
+  if (url.pathname === "/floe-extension.zip") return;
   if (url.origin !== location.origin && !FONTS.has(url.hostname)) return;
 
   if (req.mode === "navigate") {

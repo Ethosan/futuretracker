@@ -1,6 +1,6 @@
 {
-  "name": "FutureTracker",
-  "short_name": "Journal",
+  "name": "Floe",
+  "short_name": "Floe",
   "description": "A futures trading journal. Log each trade with what you felt and what you did wrong, then see where the money goes. Saves to your own Google Drive or this device.",
   "id": "/",
   "start_url": "/#today",
@@ -24,8 +24,8 @@
     { "name": "Accounts", "short_name": "Accounts", "url": "/#accounts", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ],
   "screenshots": [
-    { "src": "/screenshots/phone-stats.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Stats: expectancy, profit factor and drawdown (demo data)" },
-    { "src": "/screenshots/phone-heatmap.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Heatmap of daily P&L (demo data)" },
-    { "src": "/screenshots/desktop-stats.webp", "sizes": "1440x900", "type": "image/webp", "form_factor": "wide", "label": "Stats on a computer (demo data)" }
+    { "src": "/screenshots/phone-home.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Home: market hours, this month and what needs a look (demo data)" },
+    { "src": "/screenshots/phone-accounts.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Accounts and the room left on each (demo data)" },
+    { "src": "/screenshots/desktop-home.webp", "sizes": "1440x900", "type": "image/webp", "form_factor": "wide", "label": "Home on a computer (demo data)" }
   ]
 }

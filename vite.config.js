@@ -59,16 +59,16 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __FORCE_DEMO__: JSON.stringify(process.env.FT_PREVIEW_DEMO === "1") },
   build: {
     rollupOptions: {
-      input: { main: resolve(__dirname, "index.html"), classic: resolve(__dirname, "classic.html") },
+      input: { main: resolve(__dirname, "index.html"), classic: resolve(__dirname, "classic.html"), landing: resolve(__dirname, "landing.html") },
     },
   },
   plugins: [serviceWorker(), ocrFiles(), {
     name: "journal-extension",
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "futuretracker-extension.zip", source: extensionArchive() });
+      this.emitFile({ type: "asset", fileName: "floe-extension.zip", source: extensionArchive() });
     },
     configureServer(server) {
-      server.middlewares.use("/futuretracker-extension.zip", (_req, res) => {
+      server.middlewares.use("/floe-extension.zip", (_req, res) => {
         res.setHeader("Content-Type", "application/zip");
         res.end(extensionArchive());
       });

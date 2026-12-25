@@ -1,10 +1,15 @@
-const journal = "https://futuretracker.ethantam.dev/";
+const journal = "https://floe.ethantam.dev/";
+// The older address runs the same app, so a journal open there still counts.
+const isJournal = (url) =>
+  [journal, "https://futuretracker.ethantam.dev/"].some((base) =>
+    url?.startsWith(base),
+  );
 const session = chrome.storage.session;
 async function handle(message, sender) {
   if (
     message === "journalOpen" &&
     sender.tab &&
-    sender.url?.startsWith(journal)
+    isJournal(sender.url)
   ) {
     await session.set({ ["journal:" + sender.tab.id]: { tab: sender.tab.id } });
     return true;
@@ -62,7 +67,7 @@ async function handle(message, sender) {
     await chrome.tabs.create({ url: journal + "?draft=" + key + "#log-trade" });
     return true;
   }
-  if (sender.url?.startsWith(journal) && message.readPlan) {
+  if (isJournal(sender.url) && message.readPlan) {
     const key = new URL(sender.url).searchParams.get("draft");
     if (!key || key !== message.readPlan) return null;
     const item = (await session.get(key))[key];
