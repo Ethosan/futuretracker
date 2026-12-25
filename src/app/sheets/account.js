@@ -4,6 +4,7 @@ import { app, saveRecords, removeRecord, saveTrades } from "../store.js";
 import { STATUSES, FUNDED_BY, newAccount, rulesFromPreset, firmById, planById, uid, blankRules, shortSize, templateFrom } from "../model.js";
 import { openSheet, esc, toast, confirmSheet, $ } from "../ui.js";
 import { isoDate } from "../../format.js";
+import { firmMark, markTile } from "../marks.js";
 
 const DD_TYPES = [
   ["eod", "End of day trailing"],
@@ -91,7 +92,7 @@ export function openAccountSheet(existing = null, onSaved) {
   function render() {
     body.innerHTML = `
     <div class="group-label" style="margin-top:16px">Firm</div>
-    <div class="chips wrap firm-chips">${firmOpts.map(([v, l]) => `<button type="button" class="chip" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${esc(l.replace(" broker", "").replace("Paper / sim", "Paper"))}</button>`).join("")}</div>
+    <div class="chips wrap firm-chips">${firmOpts.map(([v, l]) => `<button type="button" class="chip" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${markTile(firmMark(v === "other" ? "n-other" : v, app.logos), 20)}${esc(l.replace(" broker", "").replace("Paper / sim", "Paper"))}</button>`).join("")}</div>
     ${picker()}
     ${a.firm === "personal" ? "" : `<div class="group-label">Rules <span class="faint">Tap any rule to change it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>`}
     <div class="form-group" style="margin-top:16px">

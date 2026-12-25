@@ -20,6 +20,7 @@ export const app = {
   reviews: [],
   days: [],
   plans: [],
+  logos: [],
   settings: { id: "settings", kind: "settings", locations: ["Home", "Camp", "Out"], defaultLocation: "" },
   filters: defaultFilters(),
   meta: null,
@@ -63,6 +64,7 @@ function readMeta(records) {
   app.days = records.filter((r) => r.kind === "day" && !r.deleted);
   app.plans = records.filter((r) => r.kind === "plan" && !r.deleted);
   app.habitRecs = records.filter((r) => r.kind === "habit" && !r.deleted);
+  app.logos = records.filter((r) => r.kind === "logo" && !r.deleted);
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
   if (s) app.settings = { ...app.settings, ...s };
   setDayMode(app.settings.dayMode);

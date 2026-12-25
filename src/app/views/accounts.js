@@ -6,7 +6,8 @@ import { isoDate } from "../../format.js";
 import { esc, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue, money, rings, info } from "../ui.js";
 import { tradeRow, banners } from "./journal.js";
 import { openTradeSheet } from "../sheets/trade.js";
-import { accountRings, roomTone, metricsFor, accountState, accountTag, firmOf, phaseWord, folderRow, pinCard } from "./parts.js";
+import { accountRings, roomTone, metricsFor, accountState, accountTag, firmOf, phaseWord, folderRow, pinCard, accMark, firmTile } from "./parts.js";
+import { openMarkSheet } from "../sheets/mark.js";
 import { openAccountSheet, openTxnSheet } from "../sheets/account.js";
 import { lineChart } from "./charts.js";
 
@@ -70,7 +71,7 @@ export function renderAccounts(root) {
     </div>
     <div data-acc-list></div>
     ${done.length ? `<section class="panel folder closed-folder" data-folder="__done"><button type="button" class="fd-head" data-fold="__done" aria-expanded="false"><span class="fd-name">Closed <span class="f-tag">${done.length}</span></span>${icon("down", 'class="t-chev"')}</button>
-      <div class="collapse"><div class="collapse-in"><div class="f-list">${metricsFor(done).map(({ a, m }) => folderRow(a, m, { line: a.breachedAt ? "Breached " + niceDate(a.breachedAt) : a.closedAt ? "Closed " + niceDate(a.closedAt) : STATUS[a.status].label, tone: "" })).join("")}</div></div></div></section>` : ""}
+      <div class="collapse"><div class="collapse-in"><div class="f-list">${metricsFor(done).map(({ a, m }) => folderRow(a, m, { line: a.breachedAt ? "Breached " + niceDate(a.breachedAt) : a.closedAt ? "Closed " + niceDate(a.closedAt) : STATUS[a.status].label, tone: "" }, { mark: true })).join("")}</div></div></div></section>` : ""}
   `;
   const list = root.querySelector("[data-acc-list]");
   const all = metricsFor(active).map((x) => ({ ...x, s: accountState(x.a, x.m) }));
@@ -105,7 +106,7 @@ export function renderAccounts(root) {
       ${pinned.length ? `<h2 class="f-h2">Pinned</h2><div class="pin-strip">${pinned.map(({ a, m, s }) => pinCard(a, m, s)).join("")}</div>` : ""}
       ${folders
         .map(
-          (f) => `<section class="panel folder${f.open ? " open" : ""}" data-folder="${esc(f.firm)}"><button type="button" class="fd-head" data-fold="${esc(f.firm)}" aria-expanded="${f.open}"><span class="fd-name">${esc(f.firm)} <span class="f-tag">${f.rows.length}</span></span><span class="fd-note ${f.tone}">${esc(f.note)}${icon("down", 'class="t-chev"')}</span></button>
+          (f) => `<section class="panel folder${f.open ? " open" : ""}" data-folder="${esc(f.firm)}"><button type="button" class="fd-head" data-fold="${esc(f.firm)}" aria-expanded="${f.open}"><span class="fd-name">${firmTile(f.rows[0].a, 26)}${esc(f.firm)} <span class="f-tag">${f.rows.length}</span></span><span class="fd-note ${f.tone}">${esc(f.note)}${icon("down", 'class="t-chev"')}</span></button>
         <div class="collapse"><div class="collapse-in"><div class="f-list">${f.rows
           .map(({ a, m, s }) => `<div class="acc-item${openRow === a.id ? " open" : ""}" data-item="${a.id}">${folderRow(a, m, s, { button: true, open: openRow === a.id })}<div class="collapse"><div class="collapse-in">${rowDetail(a, m, s)}</div></div></div>`)
           .join("")}</div></div></div></section>`,
@@ -209,7 +210,7 @@ export function renderAccount(root, id) {
 
   root.innerHTML = `
     <a class="back" href="#accounts">${icon("back", 'style="width:18px;height:18px"')} Accounts</a>
-    <div class="topbar"><div class="grow"><h1 class="ellipsis">${esc(accountName(a))}</h1><div class="sub"><span class="pill s-${a.status}">${STATUS[a.status].label}</span></div></div>
+    <div class="topbar acc-top"><button type="button" class="mark-btn" data-mark aria-label="Change icon">${accMark(a, 52)}<span class="mark-edit">${icon("edit")}</span></button><div class="grow"><h1 class="ellipsis">${esc(accountName(a))}</h1><div class="sub"><span class="pill s-${a.status}">${STATUS[a.status].label}</span></div></div>
       <button class="icon-btn${a.pinned ? " on" : ""}" data-pin aria-pressed="${!!a.pinned}" aria-label="${a.pinned ? "Unpin" : "Pin"}">${icon("pin")}</button>
       <button class="icon-btn" data-edit aria-label="Edit">${icon("edit")}</button></div>
     ${banner}
@@ -255,6 +256,7 @@ export function renderAccount(root, id) {
   }
   root.onclick = async (e) => {
     if (e.target.closest("[data-edit]")) openAccountSheet(a, () => {});
+    if (e.target.closest("[data-mark]")) openMarkSheet(a);
     if (e.target.closest("[data-pin]")) {
       await saveRecords([{ ...a, pinned: !a.pinned }]);
       toast(a.pinned ? "Unpinned" : "Pinned to Accounts");

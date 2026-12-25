@@ -3,6 +3,7 @@ import { app } from "../store.js";
 import { accountMetrics, accountName, payoutProgress, ruleWarnings, ACTIVE, STATUS, shortSize } from "../model.js";
 import { esc, money, cls, rings, icon } from "../ui.js";
 import { accountTag, accountState, firmOf, phaseWord, shortName } from "../status.js";
+import { markFor, firmMark, firmKey, markTile } from "../marks.js";
 export { accountTag, accountState, firmOf, phaseWord, shortName };
 
 export const roomTone = (p) => (p == null ? "pos" : p >= 0.5 ? "pos" : p >= 0.25 ? "warn" : "neg");
@@ -89,26 +90,31 @@ export function frostRings(a, m, size = 40) {
   ], size);
 }
 
+// The account's icon (its own, else its firm's). firmTile: the firm's icon, for folder heads.
+export const accMark = (a, size = 22, label = "") => markTile(markFor(a, app.logos), size, label);
+export const firmTile = (a, size = 26) => markTile(firmMark(firmKey(a), app.logos), size);
+const ownMark = (a) => !!app.logos.find((r) => r.id === "logo_acc_" + a.id) || !!a.mark;
+
 export const balanceText = (a, m) => (a.size ? money(m.balance) : money(m.pnl, { sign: true }));
 
 // Home row: rings, name and number, one status line.
 export function stateRow(a, m, s = accountState(a, m)) {
   return `<a class="f-row" href="#account/${a.id}">${frostRings(a, m, 40)}
-    <span class="f-main"><span class="f-title ellipsis">${esc(shortName(a))} <span class="f-tag">${esc(accountTag(a))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
+    <span class="f-main"><span class="f-title ellipsis">${accMark(a, 18)}${esc(shortName(a))} <span class="f-tag">${esc(accountTag(a))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
     ${icon("chev", 'class="f-chev"')}</a>`;
 }
 
 // Accounts row: size, number and phase, status line, balance on the right.
-export function folderRow(a, m, s = accountState(a, m), { button = false, open = false } = {}) {
+export function folderRow(a, m, s = accountState(a, m), { button = false, open = false, mark = false } = {}) {
   const size = a.size ? shortSize(a.size) : shortName(a);
   const tag = button ? `button type="button" class="f-row" data-row="${a.id}" aria-expanded="${open}"` : `a class="f-row" href="#account/${a.id}"`;
   return `<${tag}>${frostRings(a, m, 40)}
-    <span class="f-main"><span class="f-title ellipsis">${esc(size)} <span class="f-tag">${esc([accountTag(a), phaseWord(a)].filter(Boolean).join(", "))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
+    <span class="f-main"><span class="f-title ellipsis">${mark || ownMark(a) ? accMark(a, 18) : ""}${esc(size)} <span class="f-tag">${esc([accountTag(a), phaseWord(a)].filter(Boolean).join(", "))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
     <span class="f-bal num">${balanceText(a, m)}</span></${button ? "button" : "a"}>`;
 }
 
 // Pinned card: big rings, name, number and balance, status line.
 export function pinCard(a, m, s = accountState(a, m)) {
   return `<a class="pin-card" href="#account/${a.id}">${frostRings(a, m, 68)}
-    <span class="f-main"><span class="f-title ellipsis">${esc(shortName(a))}</span><span class="f-sub">${esc([accountTag(a), balanceText(a, m)].filter(Boolean).join(", "))}</span><span class="f-line ${s.tone}">${esc(s.line)}</span></span></a>`;
+    <span class="f-main"><span class="f-title ellipsis">${accMark(a, 18)}${esc(shortName(a))}</span><span class="f-sub">${esc([accountTag(a), balanceText(a, m)].filter(Boolean).join(", "))}</span><span class="f-line ${s.tone}">${esc(s.line)}</span></span></a>`;
 }

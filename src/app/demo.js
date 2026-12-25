@@ -58,5 +58,7 @@ export function demoSeed(trades) {
     txn(tfy, "Payout", 750, "2026-10-20", { pending: true }),
   ];
   const settings = { id: "settings", kind: "settings", locations: ["Home", "Camp", "Cafe"], defaultLocation: "Home", migratedAt: "demo" };
-  return { trades: out, records: [...accounts, ...txns, settings] };
+  // One account with its own icon, to show that each account can have its own.
+  const mark = { id: "logo_acc_" + tfy.id, kind: "logo", scope: "acc", key: tfy.id, image: "", glyph: "crown", color: "amber" };
+  return { trades: out, records: [...accounts, ...txns, settings, mark] };
 }
