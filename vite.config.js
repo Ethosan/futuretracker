@@ -8,7 +8,7 @@ import { dirname, resolve } from "node:path";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Files from public/ the service worker saves for offline use (screenshots are left out).
-const PUBLIC_PRECACHE = ["icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg", "manifest.webmanifest", "privacy.html", "terms.html"];
+const PUBLIC_PRECACHE = ["icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg", "icon-glass.svg", "manifest.webmanifest", "privacy.html", "terms.html"];
 
 // Builds dist/sw.js from ./sw.js: puts PRECACHE (every file of this build) and VERSION (a hash
 // of those files, so any change installs a new worker) in front of it.
