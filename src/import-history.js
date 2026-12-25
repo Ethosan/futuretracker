@@ -1,5 +1,16 @@
 ﻿import { pastedTrades } from "./closed-trades.js";
 import { normalizeTrade } from "./trade.js";
+import { tradingDayOf, isoLocal } from "./app/market.js";
+
+// Past trades are read on this device's calendar. Keep each exit's exact moment and file it under its
+// futures trading day (6 PM to 5 PM New York), the same as trades the extension sends now.
+export function onTradingDay(trade) {
+  const t = { ...trade };
+  if (!t.date || !t.exitTime) return t;
+  if (!t.exitAt) t.exitAt = isoLocal(new Date(`${t.date}T${t.exitTime.length === 5 ? t.exitTime + ":00" : t.exitTime}`));
+  t.date = tradingDayOf(t.date, t.exitTime);
+  return t;
+}
 
 export function historyPreview(
   sources,
@@ -24,7 +35,8 @@ export function historyPreview(
       throw Error(source.name + " · " + error.message);
     }
     skipped += parsed.skipped;
-    for (const { trade } of parsed.items) {
+    for (const item of parsed.items) {
+      const trade = onTradingDay(item.trade);
       if ((from && trade.date < from) || (to && trade.date > to)) {
         outside++;
         continue;

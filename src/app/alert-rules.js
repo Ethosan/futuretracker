@@ -21,8 +21,9 @@ export function alertsFor(a, m, cfg = ALERT_DEFAULTS) {
     out.push({ kind: "dll", breach: m.dllRoom <= 0, title: m.dllRoom <= 0 ? `${who(a)}: daily loss limit hit` : `${who(a)}: ${money(m.dllRoom)} left today`, body: m.dllRoom <= 0 ? "Stop trading this account for today." : "You're close to the daily loss limit." });
   if (cfg.room.on && m.trades && m.roomPct != null && m.roomPct * 100 <= cfg.room.pct)
     out.push({ kind: "room", breach: m.room <= 0, title: m.room <= 0 ? `${who(a)}: at the drawdown floor` : `${who(a)}: ${money(m.room)} drawdown room left`, body: m.room <= 0 ? "The account is at its drawdown floor." : `That's ${Math.round(m.roomPct * 100)}% of the drawdown left.` });
-  if (cfg.consistency.on && m.phase === "funded" && m.consistency != null && m.tradingDays > 1 && m.consistency >= cfg.consistency.pct)
-    out.push({ kind: "consistency", breach: !!m.consistencyLimit && m.consistency > m.consistencyLimit, title: `${who(a)}: best day is ${Math.round(m.consistency)}% of profit`, body: m.consistencyLimit ? `The firm's cap is ${m.consistencyLimit}% before a payout.` : "Spread profit over more days before a payout." });
+  // Only for plans with a consistency rule, and never later than the firm's own cap.
+  if (cfg.consistency.on && m.phase === "funded" && m.consistencyLimit && m.consistency != null && m.tradingDays > 1 && m.consistency >= Math.min(cfg.consistency.pct, m.consistencyLimit))
+    out.push({ kind: "consistency", breach: !!m.consistencyLimit && m.consistency > m.consistencyLimit, title: `${who(a)}: best day is ${Math.round(m.consistency)}% of profit`, body: `The firm's cap is ${m.consistencyLimit}% before a payout.` });
   if (cfg.payout.on && m.hints.some((h) => h.kind === "payout")) out.push({ kind: "payout", breach: false, title: `${who(a)}: payout ready`, body: "You can request a payout." });
   if (cfg.passed.on && m.hints.some((h) => h.kind === "passed")) out.push({ kind: "passed", breach: false, title: `${who(a)}: evaluation passed`, body: "Profit target reached with the minimum days." });
   return out;

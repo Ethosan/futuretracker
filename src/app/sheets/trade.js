@@ -1,5 +1,6 @@
 // Log or edit a trade. Fast path: account, instrument, side, size, entry and exit. Everything else is optional.
 import { INSTRUMENTS, SESSIONS, STRATEGIES, MISTAKES } from "../../constants.js";
+import { tradingToday, momentIn, isoLocal } from "../market.js";
 import { computeTrade, outcomeOf } from "../../trade.js";
 import { isoDate, splitList } from "../../format.js";
 import { app, saveTrade, deleteTrade, saveRecords } from "../store.js";
@@ -13,8 +14,8 @@ export const EMOTIONS = ["Calm", "Focused", "Confident", "Patient", "FOMO", "Rev
 // The session from the entry time on this device, read in New York time.
 export function guessSession(date, time) {
   if (!date || !time) return "";
-  const local = new Date(`${date}T${time}`);
-  if (isNaN(local)) return "";
+  const local = momentIn(date, time);
+  if (!local) return "";
   const ny = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(local));
   if (ny >= 18 || ny < 3) return "Asia";
   if (ny < 8) return "London";
@@ -28,13 +29,11 @@ const nowTime = () => new Date().toTimeString().slice(0, 5);
 // "2026-03-19T10:58:00+08:00" from a date and a time on this device. An exit before the entry is the next day.
 export function stamp(date, time, after = "") {
   if (!date || !time) return "";
-  const d = new Date(`${date}T${time.length === 5 ? time + ":00" : time}`);
-  if (isNaN(d)) return "";
-  if (after && time < after) d.setDate(d.getDate() + 1);
-  const off = -d.getTimezoneOffset();
-  const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
-  const local = new Date(d.getTime() + off * 60000).toISOString().slice(0, 19);
-  return local + (off >= 0 ? "+" : "-") + pad(off / 60) + ":" + pad(off % 60);
+  const d = momentIn(date, time);
+  if (!d) return "";
+  const start = after ? momentIn(date, after) : null;
+  if (start && d < start) d.setDate(d.getDate() + 1);
+  return isoLocal(d);
 }
 
 export function openTradeSheet(existing = null, preset = {}) {
@@ -95,7 +94,7 @@ export function openTradeSheet(existing = null, preset = {}) {
     </div>
     <details class="fold" data-more><summary><span>More</span></summary>
       <div class="form-group">
-        <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || isoDate())}"></div>
+        <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || tradingToday())}"></div>
         <div class="field"><label for="tf-in">Entry time</label><input id="tf-in" name="entryTime" type="time" value="${esc(t?.entryTime || (t ? "" : nowTime()))}"></div>
         <div class="field"><label for="tf-out">Exit time</label><input id="tf-out" name="exitTime" type="time" value="${esc(t?.exitTime || "")}"></div>
         <div class="field"><label for="tf-session">Session</label><select id="tf-session" name="session"><option value="">Auto</option>${SESSIONS.map((x) => `<option ${t?.session === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
@@ -256,7 +255,7 @@ export function openTradeSheet(existing = null, preset = {}) {
       const trade = {
         ...(t || {}),
         id: t?.id || String(Date.now()),
-        date: f("date").value || isoDate(),
+        date: f("date").value || tradingToday(),
         entryTime: f("entryTime").value,
         exitTime: f("exitTime").value,
         instrument: ins,
@@ -296,7 +295,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         trade.exitAt = stamp(trade.date, trade.exitTime, trade.entryTime);
       }
       await saveTrade(trade, !t);
-      try {
+      if (!app.demo) try {
         localStorage.setItem("tj2_last", JSON.stringify({ account: trade.account, instrument: trade.instrument, contracts: trade.contracts, location: trade.location }));
       } catch {}
       toast(t ? "Trade updated" : "Trade saved · " + usd(trade.netPnl));

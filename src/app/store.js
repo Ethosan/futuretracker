@@ -2,9 +2,10 @@
 import { initMode, getStore, state, storageMode, getBook } from "../state.js";
 import { tradeToRow, outcomeOf } from "../trade.js";
 import { metaStore } from "./meta.js";
-import { migrateLegacy } from "./model.js";
+import { migrateLegacy, backdateAutoAccounts } from "./model.js";
 import { enrich } from "./analytics.js";
 import { demoSeed } from "./demo.js";
+import { setDayMode } from "./market.js";
 
 const FILTER_KEY = "tj2_filters";
 const defaultFilters = () => ({ range: "all", accounts: [], firms: [], phases: [], instruments: [], statuses: [], gamble: "include" });
@@ -62,6 +63,7 @@ function readMeta(records) {
   app.plans = records.filter((r) => r.kind === "plan" && !r.deleted);
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
   if (s) app.settings = { ...app.settings, ...s };
+  setDayMode(app.settings.dayMode);
   app.enriched = enrich(app.trades, app.accounts, app.days);
 }
 
@@ -100,6 +102,7 @@ async function autoMigrate(allRecords) {
   } catch {}
   const { accounts, txns } = migrateLegacy({ trades: app.trades, book, existing: allRecords });
   const fresh = [...accounts, ...txns];
+  if (!app.demo) fresh.push(...backdateAutoAccounts(allRecords.filter((r) => r.kind === "account" && !r.deleted), app.trades));
   if (!fresh.length) return;
   await app.meta.put(fresh);
   readMeta(app.meta.records());

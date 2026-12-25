@@ -1,7 +1,7 @@
 // One status per account (need care, payout ready, on track) and the bits that tell accounts apart. No DOM, no store.
-import { ruleWarnings } from "./model.js";
+import { ruleWarnings, payoutFigures } from "./model.js";
 import { money, cls, niceDate } from "./ui.js";
-import { addTradingDays, isTradingDay } from "./market.js";
+import { addTradingDays, isTradingDay, tradingToday } from "./market.js";
 import { isoDate } from "../format.js";
 
 // Twin accounts are told apart by the last digits of their account number.
@@ -39,10 +39,7 @@ export const phaseWord = (a) => ({ pending: "not started", eval: "evaluation", p
 export const shortName = (a) => a.nickname || [a.firmName?.split(" ")[0], a.size ? Math.round(a.size / 1000) + "K" : ""].filter(Boolean).join(" ") || a.label;
 
 // ---- Payout estimates and check-in streaks ----
-const share = (split) => {
-  const n = parseFloat(String(split || "").split("/")[0]);
-  return n > 0 && n <= 100 ? n / 100 : 1;
-};
+
 export const plusDays = (day, n) => {
   const d = new Date(day + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
@@ -50,13 +47,9 @@ export const plusDays = (day, n) => {
 };
 
 // One payout estimate per account: when, how much after the split and cap, and whether it can be asked for now.
-export function payoutPlan(a, m, today = isoDate()) {
+export function payoutPlan(a, m, today = tradingToday()) {
   const r = m.rules || {};
-  const cut = (v) => {
-    let x = Math.max(0, v) * share(r.split);
-    if (r.payoutCap) x = Math.min(x, Number(r.payoutCap));
-    return Math.round(x);
-  };
+  const cut = (v) => payoutFigures(r, v).net;
   if (m.phase === "eval") {
     if (m.hints?.some((h) => h.kind === "passed") || a.status === "passed") return { ready: false, date: null, amount: null, when: "Passed. Payouts start once it's funded" };
     const left = m.target ? Math.max(0, m.target - m.pnl) : null;
@@ -69,7 +62,9 @@ export function payoutPlan(a, m, today = isoDate()) {
     const date = addTradingDays(plusDays(today, 1), n - 1);
     return { ready: false, date, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: `${niceDate(date, { weekday: "short", day: "numeric", month: "short" })}, after ${n} more winning ${n === 1 ? "day" : "days"}` };
   }
-  if (r.minPayout && m.cyclePnl < Number(r.minPayout)) return { ready: false, date: null, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: `${money(Number(r.minPayout) - m.cyclePnl)} more profit to go` };
+  // The minimum payout is on the amount you request, so a plan that pays half your profit needs twice as much.
+  const need = r.minPayout ? Number(r.minPayout) / payoutFigures(r, 1).pct : 0;
+  if (need && m.cyclePnl < need) return { ready: false, date: null, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: `${money(need - m.cyclePnl)} more profit to go` };
   return { ready: false, date: null, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: m.cyclePnl > 0 ? "Check your firm's payout rules" : "No profit since the last payout yet" };
 }
 

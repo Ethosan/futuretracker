@@ -4,7 +4,7 @@ import { ACTIVE, accountMetrics, cashSummary } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, money, cls, icon, niceDate } from "../ui.js";
 import { accountTag, shortName, payoutPlan, plusDays } from "../status.js";
-import { isTradingDay } from "../market.js";
+import { isTradingDay, tradingToday } from "../market.js";
 import { openTxnSheet } from "../sheets/account.js";
 import { banners } from "./journal.js";
 import { syncStatus } from "../store.js";
@@ -13,7 +13,7 @@ let tab = "payouts";
 let pickDay = null;
 
 export function renderMoney(root) {
-  const today = isoDate();
+  const today = tradingToday();
   const props = app.accounts.filter((a) => a.firm !== "personal" && a.firm !== "paper");
   const active = props.filter((a) => ACTIVE.has(a.status) && a.status !== "pending");
   const plans = active.map((a) => {

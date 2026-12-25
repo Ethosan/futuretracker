@@ -3,7 +3,7 @@ import { state, getStore, getBook } from "./state.js";
 import { $, toast } from "./ui.js";
 import { normalizeTrade } from "./trade.js";
 import { fromTradingView, fromTradeSystem } from "./closed-trades.js";
-import { setupHistory } from "./import-history.js";
+import { setupHistory, onTradingDay } from "./import-history.js";
 import { imageDb } from "./screenshots.js";
 
 let shot;
@@ -208,6 +208,7 @@ export function setupCapture(setAccount, render) {
       const indices = [];
       const items = tradeBatch.flatMap((row, index) => {
         const item = fromTradeSystem(row);
+        if (item) item.trade = onTradingDay(item.trade);
         if (item) indices.push(index);
         return item ? [{ ...item, row }] : [];
       });
