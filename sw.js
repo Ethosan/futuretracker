@@ -11,6 +11,10 @@ const CACHE = "tj-" + VERSION;
 // A script or stylesheet that came back as a web page is a host's "not found" page, never the real file.
 const isPage = res => (res.headers.get("content-type") || "").includes("text/html");
 const wantsCode = req => ["script", "style", "worker"].includes(req.destination) || /\.(js|css)$/.test(new URL(req.url).pathname);
+// Fetch from the network; when a bad saved copy is being replaced, or the network sent a page for a
+// script or stylesheet, skip the browser's own long-lived cache and ask the server again.
+const fresh = (req, hadBadCopy) => (hadBadCopy ? fetch(req, { cache: "reload" }) : fetch(req))
+  .then(res => (wantsCode(req) && isPage(res) && !hadBadCopy) ? fetch(req, { cache: "reload" }) : res);
 const FONTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", e => {
@@ -58,7 +62,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   e.respondWith(
-    caches.match(req).then(hit => (hit && !(wantsCode(req) && isPage(hit))) ? hit : fetch(req).then(res => {
+    caches.match(req).then(hit => (hit && !(wantsCode(req) && isPage(hit))) ? hit : fresh(req, hit).then(res => {
       if ((res.ok || res.type === "opaque") && !(wantsCode(req) && isPage(res))) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }))
