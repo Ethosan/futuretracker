@@ -1066,25 +1066,60 @@ th .acc-firm { font-size: 12px; }
 /* Background picture. :not(#_) lifts these above every look's own rules, so any look turns to glass over it. */
 .photo-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg-tall) center / cover no-repeat; }
 @media (min-aspect-ratio: 1/1) { .photo-bg { background-image: var(--bg-wide, var(--bg-tall)); } }
-.photo-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 48%, transparent) 0%, color-mix(in srgb, var(--bg) 22%, transparent) 40%, color-mix(in srgb, var(--bg) 34%, transparent) 100%); }
-:root[data-bg]:not(#_) { --glass: color-mix(in srgb, var(--panel-solid) 66%, transparent); --glass-edge: color-mix(in srgb, #fff 55%, transparent); background: var(--bg); }
+/* Only a faint veil at the very top and bottom, where the clock and the tab bar sit; the scene stays clear in between. */
+.photo-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 34%, transparent) 0%, transparent 18%, transparent 78%, color-mix(in srgb, var(--bg) 22%, transparent) 100%); }
+/* Real glass: see-through, blurred and brightened, with a light rim and a soft reflection across the top. */
+:root[data-bg]:not(#_) {
+  --glass: color-mix(in srgb, var(--panel-solid) 42%, transparent);
+  --glass-edge: rgba(255, 255, 255, 0.58);
+  --glass-shine: linear-gradient(150deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 60%);
+  --glass-blur: blur(26px) saturate(185%) brightness(1.08);
+  --text2: #3d4a60;
+  --text3: #5a667b;
+  background: var(--bg);
+}
 :root[data-bg]:not(#_) body { background: transparent; }
 :root[data-bg]:not(#_) .backdrop { display: none; }
 :root[data-bg]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group) {
-  background: var(--glass);
-  border-color: var(--glass-edge);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent), 0 14px 34px -22px rgba(8, 27, 51, 0.55);
+  background: var(--glass-shine), var(--glass);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -26px rgba(6, 22, 44, 0.55);
 }
-:root[data-bg]:not(#_) :is(.tabbar, .sidebar, .sticky-bar) { background: color-mix(in srgb, var(--panel-solid) 72%, transparent); backdrop-filter: blur(26px) saturate(170%); -webkit-backdrop-filter: blur(26px) saturate(170%); }
+:root[data-bg]:not(#_) :is(.tabbar, .sidebar, .sticky-bar) { background: var(--glass-shine), color-mix(in srgb, var(--panel-solid) 48%, transparent); border-color: var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
 :root[data-bg]:not(#_) .log-stats { background: var(--glass-edge); }
-:root[data-bg]:not(#_) .log-stats > div, :root[data-bg]:not(#_) .log-table th[scope="row"], :root[data-bg]:not(#_) .log-table thead th { background: color-mix(in srgb, var(--panel-solid) 80%, transparent); }
+:root[data-bg]:not(#_) .log-stats > div, :root[data-bg]:not(#_) .log-table th[scope="row"], :root[data-bg]:not(#_) .log-table thead th { background: color-mix(in srgb, var(--panel-solid) 70%, transparent); }
 /* Words that sit straight on the picture get a soft halo so they stay readable on any photo. */
-:root[data-bg]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .f-empty, .log-head, .faint) { text-shadow: 0 0 12px color-mix(in srgb, var(--bg) 90%, transparent), 0 0 2px color-mix(in srgb, var(--bg) 80%, transparent); }
-/* A dark picture under a light theme gets a stronger veil, so dark text above it still reads. */
-:root[data-bg][data-bg-tone="dark"]:not([data-theme="dark"]):not(#_) .photo-bg::after { background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 46%, transparent)); }
-:root[data-bg][data-bg-tone="light"][data-theme="dark"]:not(#_) .photo-bg::after { background: color-mix(in srgb, var(--bg) 60%, transparent); }
+:root[data-bg]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .f-empty, .log-head, .faint) { text-shadow: 0 0 14px color-mix(in srgb, var(--bg) 85%, transparent), 0 0 3px color-mix(in srgb, var(--bg) 75%, transparent); }
+/* A dark picture, or the dark theme: smoked glass with light text, instead of light boxes. */
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_) {
+  --bg: #0a1020;
+  --panel: rgba(17, 25, 44, 0.6);
+  --panel-solid: #111a2e;
+  --panel-2: #16213a;
+  --fill: rgba(226, 232, 240, 0.08);
+  --fill2: rgba(226, 232, 240, 0.14);
+  --line: rgba(226, 232, 240, 0.12);
+  --text: #f1f5fb;
+  --text2: #b8c3d6;
+  --text3: #8d99ae;
+  --accent: #7cb7ff;
+  --accent-bg: rgba(124, 183, 255, 0.16);
+  --pos: #3ee0a4;
+  --neg: #ff8aa0;
+  --warn: #fcc94a;
+  --glass: rgba(10, 20, 40, 0.34);
+  --glass-edge: rgba(255, 255, 255, 0.2);
+  --glass-shine: linear-gradient(150deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0) 60%);
+  --glass-blur: blur(26px) saturate(160%) brightness(0.92);
+  color-scheme: dark;
+}
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group),
+:root[data-bg][data-theme="dark"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+}
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.tabbar, .sidebar, .sticky-bar), :root[data-bg][data-theme="dark"]:not(#_) :is(.tabbar, .sidebar, .sticky-bar) { background: var(--glass-shine), rgba(10, 20, 40, 0.5); }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-bg]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group, .tabbar, .sidebar) { background: var(--panel-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
@@ -1142,9 +1177,6 @@ th .acc-firm { font-size: 12px; }
 .more-details { margin-top: 16px; }
 :root .log-head .chip-btn { display: inline-flex; flex-direction: row; align-items: center; height: 34px; white-space: nowrap; }
 :root .log-head .chip-btn svg { width: 16px; height: 16px; }
-/* Over a dark picture in the light theme, keep the panels nearly solid so warning and helper text stay readable. */
-:root[data-bg][data-bg-tone="dark"]:not([data-theme="dark"]):not(#_) { --glass: color-mix(in srgb, var(--panel-solid) 88%, transparent); }
-:root[data-bg][data-bg-tone="dark"]:not([data-theme="dark"]):not(#_) :is(.tabbar, .sidebar, .sticky-bar) { background: color-mix(in srgb, var(--panel-solid) 90%, transparent); }
 /* No scroll bars anywhere: pages, sheets and side-scrolling tables still scroll by touch, trackpad and mouse wheel. */
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -1152,4 +1184,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg]:not(#_) .f-seg { background: var(--glass); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-edge); }
 :root[data-bg]:not(#_) .f-top .date { color: var(--text); font-weight: 600; text-shadow: 0 0 12px color-mix(in srgb, var(--bg) 90%, transparent), 0 0 2px color-mix(in srgb, var(--bg) 80%, transparent); }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 2; }
+:root { --release: 3; }
