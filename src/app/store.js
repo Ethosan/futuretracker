@@ -15,6 +15,8 @@ export const app = {
   demo: false,
   trades: [],
   enriched: [],
+  allTrades: [],
+  backtests: [],
   accounts: [],
   txns: [],
   reviews: [],
@@ -68,7 +70,7 @@ function readMeta(records) {
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
   if (s) app.settings = { ...app.settings, ...s };
   setDayMode(app.settings.dayMode);
-  app.enriched = enrich(app.trades, app.accounts, app.days, habitState());
+  splitTrades(enrich(app.trades, app.accounts, app.days, habitState()));
 }
 
 // Habit tags the app spots, with your approvals. Worked out again whenever trades or approvals change.
@@ -148,6 +150,14 @@ export async function saveRecords(recs) {
   readMeta(app.meta.records());
   emit();
 }
+// Backtest and sim trades are kept apart, so they never move your real P&L, streaks or recaps.
+// app.enriched holds live trades only; the Trades screen can still show backtests on their own.
+function splitTrades(all) {
+  app.allTrades = all;
+  app.enriched = all.filter((t) => !t._bt);
+  app.backtests = all.filter((t) => t._bt);
+}
+
 export async function removeRecord(rec) {
   await app.meta.remove(rec);
   readMeta(app.meta.records());
@@ -191,7 +201,7 @@ export async function refreshTrades() {
   } catch (e) {
     app.loadError = e.name === "NeedsSignIn" ? "signin" : e.message;
   }
-  app.enriched = enrich(app.trades, app.accounts, app.days, habitState());
+  splitTrades(enrich(app.trades, app.accounts, app.days, habitState()));
   await autoMigrate(app.meta.everything());
   emit();
 }

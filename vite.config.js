@@ -27,6 +27,32 @@ function serviceWorker() {
   };
 }
 
+// Screenshot reading runs on the phone itself, with no upload. Its engine and English text data are
+// copied from node_modules into /ocr/ at build time and only downloaded the first time you scan.
+// They stay out of the offline cache so the app itself stays small.
+const OCR_FILES = [
+  ["ocr/worker.min.js", "node_modules/tesseract.js/dist/worker.min.js"],
+  ["ocr/tesseract-core-lstm.wasm.js", "node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js"],
+  ["ocr/tesseract-core-simd-lstm.wasm.js", "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js"],
+  ["ocr/tesseract-core-relaxedsimd-lstm.wasm.js", "node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js"],
+  ["ocr/eng.traineddata.gz", "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"],
+];
+function ocrFiles() {
+  return {
+    name: "ocr-files",
+    generateBundle() {
+      for (const [fileName, from] of OCR_FILES) this.emitFile({ type: "asset", fileName, source: readFileSync(resolve(__dirname, from)) });
+    },
+    configureServer(server) {
+      for (const [fileName, from] of OCR_FILES)
+        server.middlewares.use("/" + fileName, (_req, res) => {
+          res.setHeader("Content-Type", fileName.endsWith(".js") ? "text/javascript" : "application/octet-stream");
+          res.end(readFileSync(resolve(__dirname, from)));
+        });
+    },
+  };
+}
+
 const pkg = JSON.parse(readFileSync(resolve(__dirname, "package.json"), "utf-8"));
 
 export default defineConfig({
@@ -36,7 +62,7 @@ export default defineConfig({
       input: { main: resolve(__dirname, "index.html"), classic: resolve(__dirname, "classic.html") },
     },
   },
-  plugins: [serviceWorker(), {
+  plugins: [serviceWorker(), ocrFiles(), {
     name: "journal-extension",
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "futuretracker-extension.zip", source: extensionArchive() });
