@@ -116,9 +116,15 @@ export function markTile(m, size = 28, label = "") {
   return `<span class="mark${look}" style="${style}" ${aria}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[m.glyph] || GLYPHS.firm}</svg></span>`;
 }
 
+// What the logo upload takes. Shown next to the upload so you know before you pick.
+export const LOGO_TYPES = "image/png,image/jpeg,image/webp";
+export const LOGO_MAX_MB = 5;
+export const LOGO_HINT = `PNG, JPG or WebP, up to ${LOGO_MAX_MB} MB. Square works best, at least 128 × 128.`;
+
 // Shrinks a picture to a square tile on the device (contain, centred), small enough to sync in one sheet cell.
 export async function shrinkImage(file, px = 128) {
-  if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw new Error("Pick a PNG, JPG or WebP picture.");
+  if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Pick a PNG, JPG or WebP picture.");
+  if (file.size > LOGO_MAX_MB * 1024 * 1024) throw new Error(`That picture is over ${LOGO_MAX_MB} MB. Pick a smaller one.`);
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, bad) => {

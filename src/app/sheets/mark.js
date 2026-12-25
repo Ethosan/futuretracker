@@ -1,7 +1,7 @@
 // Pick the icon for one account or for every account at its firm: a colour and an icon, or your own logo picture.
 import { app, saveRecords, removeRecord } from "../store.js";
 import { openSheet, esc, toast } from "../ui.js";
-import { GLYPHS, COLORS, firmKey, firmMark, firmDesigns, markFor, markTile, logoId, shrinkImage, safeImage } from "../marks.js";
+import { GLYPHS, COLORS, firmKey, firmMark, firmDesigns, markFor, markTile, logoId, shrinkImage, safeImage, LOGO_TYPES, LOGO_HINT } from "../marks.js";
 import { firmOf } from "../status.js";
 
 export function openMarkSheet(a, opts = {}) {
@@ -49,7 +49,8 @@ export function openMarkSheet(a, opts = {}) {
         .map((g) => `<button type="button" class="mk-glyph" data-glyph="${g}" aria-label="${g}" aria-pressed="${!m.image && m.glyph === g}">${markTile({ glyph: g, color: m.color, style: m.style }, 34)}</button>`)
         .join("")}</div>
       <div class="group-label">Logo</div>
-      <div class="form-group"><label class="field mk-upload"><span class="grow">${d.image ? "Change picture" : `Use a picture${scope === "firm" ? ` of the ${esc(firmName)} logo` : ""}`}</span><span class="small muted">Stays on your sheet</span><input type="file" accept="image/png,image/jpeg,image/webp" data-file hidden></label></div>
+      <div class="form-group"><label class="field mk-upload"><span class="grow">${d.image ? "Change picture" : `Use a picture${scope === "firm" ? ` of the ${esc(firmName)} logo` : ""}`}</span><input type="file" accept="${LOGO_TYPES}" data-file hidden></label></div>
+      <p class="form-note">${LOGO_HINT} It's shrunk on your phone and saved with your accounts.</p>
       ${d.image || d.glyph || d.color || d.style ? `<button type="button" class="link mk-reset" data-reset>${scope === "firm" ? "Back to the built-in look" : `Same as the other ${esc(firmName)} accounts`}</button>` : ""}`;
   }
   render();

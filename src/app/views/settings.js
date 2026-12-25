@@ -4,8 +4,13 @@ function firmIcons() {
   for (const a of app.accounts) if (!firms.has(firmKey(a))) firms.set(firmKey(a), a);
   if (!firms.size) return "";
   return `<div class="group-label">Firm icons</div><div class="list">${[...firms]
-    .map(([k, a]) => `<button class="item" data-firm-icon="${esc(k)}">${markTile(firmMark(k, app.logos), 30)}<div class="grow title" style="margin-left:12px">${esc(firmOf(a))}</div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button>`)
-    .join("")}</div>`;
+    .map(([k, a]) => {
+      const m = firmMark(k, app.logos);
+      return `<div class="item firm-icon-row">${markTile(m, 34)}<div class="grow" style="margin-left:12px"><div class="title">${esc(firmOf(a))}</div><div class="meta">${m.image ? "Your logo" : "Built-in design"}</div></div>
+        <label class="btn small">${m.image ? "Change logo" : "Upload logo"}<input type="file" accept="${LOGO_TYPES}" data-firm-logo="${esc(k)}" hidden></label>
+        <button class="link" style="margin-left:12px" data-firm-icon="${esc(k)}">Designs</button></div>`;
+    })
+    .join("")}</div><p class="form-note">${LOGO_HINT} Every account at that firm uses it.</p>`;
 }
 
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
@@ -22,7 +27,7 @@ import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.
 import { installMode, install, isInstalled } from "../install.js";
 import { openAlertsSheet } from "../sheets/alerts.js";
 import { openMarkSheet } from "../sheets/mark.js";
-import { firmKey, firmMark, markTile } from "../marks.js";
+import { firmKey, firmMark, markTile, logoId, shrinkImage, safeImage, LOGO_TYPES, LOGO_HINT } from "../marks.js";
 import { firmOf } from "../status.js";
 import { alertConfig, notifyAllowed } from "../alerts.js";
 
@@ -143,6 +148,18 @@ export function renderSettings(root) {
       <div class="item"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
     </div>
   `;
+  root.onchange = async (e) => {
+    const k = e.target.dataset?.firmLogo;
+    if (!k) return;
+    try {
+      const image = safeImage(await shrinkImage(e.target.files[0]));
+      const prev = app.logos.find((r) => r.id === logoId("firm", k));
+      await saveRecords([{ ...(prev || {}), id: logoId("firm", k), kind: "logo", scope: "firm", key: k, image, glyph: prev?.glyph || "", color: prev?.color || "", style: prev?.style || "" }]);
+      toast("Logo saved");
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
   root.onclick = async (e) => {
     if (e.target.closest("[data-alerts]")) return openAlertsSheet();
     const fi = e.target.closest("[data-firm-icon]")?.dataset.firmIcon;

@@ -68,3 +68,12 @@ test("each firm offers six ready-made designs, all valid", async () => {
   assert.match(markTile(m), /class="mark dark"/);
   assert.equal(markFor(tfy, [{ id: logoId("firm", "tradeify"), style: "weird" }]).style, "solid");
 });
+
+test("logo upload rules are spelled out", async () => {
+  const { LOGO_HINT, LOGO_MAX_MB, LOGO_TYPES, shrinkImage } = await import("../src/app/marks.js");
+  assert.match(LOGO_HINT, /PNG, JPG or WebP/);
+  assert.match(LOGO_HINT, new RegExp(LOGO_MAX_MB + " MB"));
+  assert.equal(LOGO_TYPES, "image/png,image/jpeg,image/webp");
+  await assert.rejects(shrinkImage({ type: "image/gif", size: 10 }), /PNG, JPG or WebP/);
+  await assert.rejects(shrinkImage({ type: "image/png", size: 6 * 1024 * 1024 }), /over 5 MB/);
+});
