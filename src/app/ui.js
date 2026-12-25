@@ -48,6 +48,10 @@ const P = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   sync: '<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  pin: '<path d="M12 17v4M8 3h8l-1 6 3 3v2H6v-2l3-3z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  compare: '<path d="M7 4v16M17 4v16M4 8h6M14 16h6"/>',
 };
 export const icon = (name, extra = "") =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[name] || ""}</svg>`;
@@ -173,8 +177,8 @@ export function money(v, { sign = false } = {}) {
 
 // Concentric progress rings, like Activity rings. Each ring: { v: 0 to 1 or null, tone }.
 export function rings(list, size = 64) {
-  const stroke = size >= 60 ? 7 : 5;
-  const gap = 2;
+  const stroke = size >= 60 ? 7 : 4;
+  const gap = size >= 60 ? 2 : 1;
   let r = size / 2 - stroke / 2;
   const out = list.map((x) => {
     const c = 2 * Math.PI * r;

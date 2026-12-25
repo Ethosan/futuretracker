@@ -62,9 +62,6 @@ export function renderSettings(root) {
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
 
-    <div class="group-label">Appearance</div>
-    <div class="card" style="padding:10px">${seg("theme", [{ v: "light", l: "Light" }, { v: "device", l: "Match device" }, { v: "dark", l: "Dark" }], theme())}</div>
-
     <div class="group-label">Places you trade from</div>
     <div class="list">${locs
       .map((l) => `<div class="item"><div class="grow">${esc(l)}${app.settings.defaultLocation === l ? ` <span class="pill">Default</span>` : ""}</div>

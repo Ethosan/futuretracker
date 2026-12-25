@@ -11,3 +11,13 @@ Open on the monthly calendar with account and stage filters visible. Show actual
 Light first, in the style of the ZiziDesk landing page. A cool grey ground (#f3f4f8) with a fine dot grid and soft drifting light in blue, mint and peach, which follows the pointer on desktop. Headlines are heavy, ink dark and tightly set; small labels are mono capitals with wide spacing. Panels are frosted white with thin lines, and key cards sit in a soft outer frame. Primary buttons are a solid blue (#3b5fe0); the blue to teal gradient marks the selected tab. No purple. Blocks fade up as they scroll into view. Home is a calm trading desk: market clock, month P&L over a bare curve, and accounts as cards with Activity-style rings (green to red for drawdown room, blue for target, teal for payout). Text is kept to labels and numbers; notes sit behind a small (i). Mint and coral stay for signed results, always with a sign. Inter for text. Dark is available in Settings but never the default.
 
 Nothing is wider than the phone: every row can shrink, text wraps or ends in an ellipsis, filters wrap or use segmented controls, and pinch zoom is off. Phones get a floating glass tab bar and a log button; wide screens get a sidebar. The account dashboard is a table on wide screens and two-line rows on phones. Screens fade in; sheets slide up on phones and sit centred on desktop; motion is off under reduced motion.
+
+### Frost v2 (0.5)
+
+- Light only. Background #f2f6fb to #e9eff6, one soft cyan light in the top corner that drifts slowly and never sits behind text.
+- Panels are near-solid white (82 to 86%) with a white border, a soft blue-grey shadow and at most 14px blur. Only the Home P&L card has the diagonal reflection.
+- Geist 400/500/600 with tabular numbers. Ink #0f2236, secondary #3d4f63. One accent blue #0b6fe8; green #0f7a55 and red #b3361f for P&L; amber #9a4410 only for warnings.
+- Rings everywhere: outer green drawdown room, middle blue profit target (evaluation) or payout threshold (funded), inner orange payout progress.
+- Home: greeting and date with a New York clock chip, the P&L for Day, Week or Month over its curve, then accounts sorted into Need care, Payout ready and On track (four rows at most), then Today folded.
+- Accounts: Spent, Paid out and Net; search by firm, size or number; All, Evaluation or Funded; pinned ring cards; one folder per firm, worst news first; closed accounts folded at the end. Pin an account from its page.
+- Twin accounts are told apart by the last four digits of the account number.

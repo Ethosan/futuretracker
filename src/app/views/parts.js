@@ -1,7 +1,9 @@
 // Pieces shared by Home, Accounts and the account page: rings, account cards and rows, warning pills.
 import { app } from "../store.js";
-import { accountMetrics, accountName, payoutProgress, ruleWarnings, ACTIVE, STATUS } from "../model.js";
-import { esc, money, cls, rings } from "../ui.js";
+import { accountMetrics, accountName, payoutProgress, ruleWarnings, ACTIVE, STATUS, shortSize } from "../model.js";
+import { esc, money, cls, rings, icon } from "../ui.js";
+import { accountTag, accountState, firmOf, phaseWord } from "../status.js";
+export { accountTag, accountState, firmOf, phaseWord };
 
 export const roomTone = (p) => (p == null ? "pos" : p >= 0.5 ? "pos" : p >= 0.25 ? "warn" : "neg");
 
@@ -71,3 +73,41 @@ export function attentionPills(metrics, chores = [], max = 3) {
 }
 
 export const shortName = (a) => a.nickname || [a.firmName?.split(" ")[0], a.size ? Math.round(a.size / 1000) + "K" : ""].filter(Boolean).join(" ") || a.label;
+
+// ---- Frost: one status per account, three rings everywhere, rows built for 30+ accounts ----
+
+// Outer: drawdown room. Middle: profit target (evaluation) or payout threshold (funded). Inner: payout progress.
+export function frostRings(a, m, size = 40) {
+  const funded = m.phase === "funded";
+  const mid = funded
+    ? m.rules?.minPayout ? Math.max(0, m.cyclePnl) / Number(m.rules.minPayout) : null
+    : m.target ? Math.max(0, m.targetPct) : null;
+  return rings([
+    { v: m.roomPct, tone: m.roomPct != null && m.roomPct < 0.25 ? "neg" : m.roomPct != null && m.roomPct < 0.5 ? "warn" : "pos" },
+    { v: mid, tone: "blue" },
+    { v: funded ? payoutProgress(m) : null, tone: "teal" },
+  ], size);
+}
+
+export const balanceText = (a, m) => (a.size ? money(m.balance) : money(m.pnl, { sign: true }));
+
+// Home row: rings, name and number, one status line.
+export function stateRow(a, m, s = accountState(a, m)) {
+  return `<a class="f-row" href="#account/${a.id}">${frostRings(a, m, 40)}
+    <span class="f-main"><span class="f-title ellipsis">${esc(shortName(a))} <span class="f-tag">${esc(accountTag(a))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
+    ${icon("chev", 'class="f-chev"')}</a>`;
+}
+
+// Accounts row: size, number and phase, status line, balance on the right.
+export function folderRow(a, m, s = accountState(a, m)) {
+  const size = a.size ? shortSize(a.size) : shortName(a);
+  return `<a class="f-row" href="#account/${a.id}">${frostRings(a, m, 40)}
+    <span class="f-main"><span class="f-title ellipsis">${esc(size)} <span class="f-tag">${esc([accountTag(a), phaseWord(a)].filter(Boolean).join(", "))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
+    <span class="f-bal num">${balanceText(a, m)}</span></a>`;
+}
+
+// Pinned card: big rings, name, number and balance, status line.
+export function pinCard(a, m, s = accountState(a, m)) {
+  return `<a class="pin-card" href="#account/${a.id}">${frostRings(a, m, 68)}
+    <span class="f-main"><span class="f-title ellipsis">${esc(shortName(a))}</span><span class="f-sub">${esc([accountTag(a), balanceText(a, m)].filter(Boolean).join(", "))}</span><span class="f-line ${s.tone}">${esc(s.line)}</span></span></a>`;
+}
