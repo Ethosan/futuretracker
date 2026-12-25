@@ -99,7 +99,7 @@ export function renderAccounts(root) {
           .join("")}</div></div></div></section>`,
         )
         .join("")}
-      ${!folders.length ? (q ? `<div class="f-empty">No accounts match. Try a firm name like Lucid, or a size like 50K.</div>` : `<div class="panel empty"><h3>Nothing here</h3><a class="btn primary" href="#accounts/new">Add an account</a></div>`) : ""}`;
+      ${!folders.length ? (q ? `<div class="f-empty">No accounts match. Try a firm name like Lucid, or a size like 50K.</div>` : all.length ? `<div class="f-empty">No ${filter === "eval" ? "evaluation" : "funded"} accounts right now</div>` : `<div class="panel empty"><h3>No accounts yet</h3><p class="muted">Add one, or let the extension set them up from your trades.</p><a class="btn primary" href="#accounts/new">Add an account</a></div>`) : ""}`;
   }
   draw();
   root.querySelector("[data-q]").addEventListener("input", (e) => {
@@ -166,8 +166,8 @@ export function renderAccount(root, id) {
   const cash = cashSummary(app.txns, [a]);
   const rg = accountRings(a, m);
   const ringItems = [];
-  if (m.roomPct != null) ringItems.push({ label: "Drawdown", v: m.roomPct, tone: roomTone(m.roomPct), text: money(m.room), note: `${labelDd(r.ddType)} ${usd0(r.dd)}. Floor ${usd0(m.floor)}${r.lockFloor ? `, stops trailing at ${usd0(r.lockFloor)}` : ""}.` });
-  if (m.dll) ringItems.push({ label: "Daily", v: Math.max(0, m.dllRoom / m.dll), tone: m.dllRoom / m.dll < 0.3 ? "neg" : "pos", text: money(m.dllRoom), note: `Daily loss limit ${usd0(m.dll)}.` });
+  if (m.roomPct != null) ringItems.push({ label: "Drawdown", v: m.roomPct, tone: roomTone(m.roomPct), text: money(Math.max(0, m.room)), note: `${labelDd(r.ddType)} ${usd0(r.dd)}. Floor ${usd0(m.floor)}${r.lockFloor ? `, stops trailing at ${usd0(r.lockFloor)}` : ""}.` });
+  if (m.dll) ringItems.push({ label: "Daily", v: Math.max(0, m.dllRoom / m.dll), tone: m.dllRoom / m.dll < 0.3 ? "neg" : "pos", text: money(Math.max(0, m.dllRoom)), note: `Daily loss limit ${usd0(m.dll)}.` });
   if (rg.target != null) ringItems.push({ label: "Target", v: rg.target, tone: "blue", text: Math.round(rg.target * 100) + "%", note: `${usd0(Math.max(0, m.pnl))} of ${usd0(m.target)}${m.minDays ? `, ${m.tradingDays} of ${m.minDays} days` : ""}.` });
   if (rg.payout != null) ringItems.push({ label: "Payout", v: rg.payout, tone: "teal", text: Math.round(rg.payout * 100) + "%", note: `${m.winDays ?? m.tradingDays} of ${m.minDays || "?"} days${r.minPayout ? `, min payout ${usd0(r.minPayout)}` : ""}.` });
   if (m.consistencyLimit) ringItems.push({ label: "Consistency", v: m.consistency == null ? 0 : Math.min(1, m.consistency / m.consistencyLimit), tone: m.consistencyOk ? "pos" : "neg", text: m.consistency == null ? "—" : Math.round(m.consistency) + "%", note: `Best day as a share of profit. Limit ${m.consistencyLimit}%.` });

@@ -100,3 +100,37 @@ test("check-in streak counts trading days in a row", () => {
   assert.equal(checkinStreak(days, "2026-12-28"), 4); // the weekend and the holiday don't break it
   assert.equal(checkinStreak(days.slice(1), "2026-12-24"), 3);
 });
+
+import { money } from "../src/app/ui.js";
+import { accountMetrics } from "../src/app/model.js";
+
+test("every case: money stays readable from zero to millions", () => {
+  assert.equal(money(0), "$0");
+  assert.equal(money(0, { sign: true }), "$0");
+  assert.equal(money(-0.4, { sign: true }), "$0");
+  assert.equal(money(-1070, { sign: true }), "−$1,070");
+  assert.equal(money(52415), "$52,415");
+  assert.equal(money(1136568, { sign: true }), "+$1.14M");
+  assert.equal(money(-12500000), "−$12.5M");
+  assert.equal(money(NaN), "$0");
+});
+
+test("every case: payouts with no profit show no amount, and a passed evaluation says so", () => {
+  const f = newAccount({ status: "funded", size: 50000 });
+  const none = payoutPlan(f, { phase: "funded", rules: { split: "90/10", minPayout: 250 }, cyclePnl: 0, minDays: 5, winDays: 0, hints: [], trades: 0 }, "2026-12-22");
+  assert.equal(none.amount, null);
+  const p = payoutPlan(newAccount({ status: "passed" }), { phase: "eval", target: 3000, pnl: 3200, hints: [{ kind: "passed" }], rules: {} });
+  assert.equal(p.when, "Passed. Payouts start once it's funded");
+});
+
+test("every case: a green day counts toward payout when the plan sets no winning-day minimum", () => {
+  const a = newAccount({ status: "funded", label: "F1", size: 50000, fundedAt: "2026-12-01", rules: { eval: blankRules(50000), funded: { ...blankRules(50000), dd: 2000, minDays: 3, minPayout: 250 } } });
+  const trades = ["2026-12-02", "2026-12-03", "2026-12-04"].map((date, i) => ({ id: "x" + i, date, account: "F1", netPnl: 400 }));
+  const m = accountMetrics(a, trades, [], "2026-12-05");
+  assert.equal(m.winDays, 3);
+  assert.ok(m.hints.some((h) => h.kind === "payout"));
+  // All losses: nothing to pay out, nothing counted.
+  const lost = accountMetrics(a, trades.map((t) => ({ ...t, netPnl: -100 })), [], "2026-12-05");
+  assert.equal(lost.winDays, 0);
+  assert.equal(lost.hints.some((h) => h.kind === "payout"), false);
+});

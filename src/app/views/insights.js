@@ -72,8 +72,8 @@ export function renderInsights(root, tab) {
 }
 
 const stat = (label, value) => `<div class="card stat"><div class="label">${esc(label)}</div><div class="value">${value}</div></div>`;
-const empty = { html: `<div class="empty"><h3>No trades</h3></div>` };
-const ratio = (x, d = 2) => (x == null ? "—" : isFinite(x) ? x.toFixed(d) : "∞");
+const emptyState = () => ({ html: app.enriched.length ? `<div class="f-empty">No trades match these filters</div>` : `<div class="panel empty"><h3>No trades yet</h3><p class="muted">Insights fill in as you log trades.</p></div>` });
+const ratio = (x, d = 2) => (x == null ? "—" : isFinite(x) ? x.toFixed(d) : "No losses");
 const rText = (r) => (r == null ? "—" : (r >= 0 ? "+" : "") + r.toFixed(2) + "R");
 
 // Bar and dollars only; a tap shows trades, win rate and anything extra.
@@ -91,7 +91,7 @@ function bars(rows, { extra = () => "" } = {}) {
 
 // Overview: three numbers, the curve, the best and worst group. The rest under More stats.
 function overview(list, k) {
-  if (!list.length) return empty;
+  if (!list.length) return emptyState();
   const b = beyond(list);
   const rows = breakdown(list, ui.dim);
   const ranked = rows.filter((r) => r.n >= 3 && r.key !== "Not set");
@@ -153,7 +153,7 @@ const two = (x) => String(x).padStart(2, "0");
 
 // Time: a weekday by hour map, the best and worst windows, and a table.
 function time(list) {
-  if (!list.length) return empty;
+  if (!list.length) return emptyState();
   const h = heatmap(list, ui.tz);
   const rows = breakdown(list, ui.timeDim);
   const win = (c, tone) => `<span class="chip static ${tone}">${c.day} ${two(c.hour)}:00 ${money(c.net, { sign: true })}</span>`;
@@ -197,7 +197,7 @@ function adherenceText(list, dimId, key) {
 
 // Setups: which setups pay, how often the plan is followed on each, and what is untagged.
 function setups(list) {
-  if (!list.length) return empty;
+  if (!list.length) return emptyState();
   const rows = breakdown(list, "strategy");
   const b = beyond(list);
   const withR = (key) => {
@@ -221,7 +221,7 @@ const pair2 = (mc) => `<div class="grid two" style="margin-bottom:10px">
 
 // Behaviour: plan adherence, gambles, mistakes and feelings.
 function behavior(list) {
-  if (!list.length) return empty;
+  if (!list.length) return emptyState();
   const mc = mistakeCost(list.map((t) => ({ ...t, mistake: (t.mistake || "").split(" | ")[0] })));
   const g = list.filter(isGamble);
   const ng = list.filter((t) => !isGamble(t));
@@ -253,7 +253,7 @@ function behavior(list) {
 
 // Weekly: each week's numbers made for you, with a short reflection you can save.
 function weekly(list) {
-  if (!list.length) return empty;
+  if (!list.length) return emptyState();
   const ws = weeks(list);
   const done = new Map(app.reviews.map((r) => [r.week, r]));
   const thisWeek = weekOf(isoDate());

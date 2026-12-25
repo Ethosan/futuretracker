@@ -116,7 +116,7 @@ export function renderTrades(root) {
   const bodyEl = root.querySelector("[data-body]");
   if (tradesMode === "cal") bodyEl.innerHTML = calendar(list);
   else if (tradesMode === "year") bodyEl.innerHTML = yearView(list);
-  else bodyEl.innerHTML = list.length ? groupedList(list) : `<div class="empty"><h3>No trades</h3></div>`;
+  else bodyEl.innerHTML = list.length ? groupedList(list) : app.enriched.length ? `<div class="f-empty">No trades match these filters</div>` : `<div class="panel empty"><h3>No trades yet</h3><p class="muted">Tap + to log one, or connect the extension in More.</p></div>`;
   root.onchange = (e) => {
     if (e.target.matches("[data-group-copies]")) {
       try {
