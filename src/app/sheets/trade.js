@@ -36,6 +36,28 @@ export function stamp(date, time, after = "") {
   return isoLocal(d);
 }
 
+// Puts a scanned trade's values into the form: prices, size, side and times. Anything not read stays as it was.
+function applyFill(body, fill) {
+  const el = body.elements;
+  const set = (name, v) => {
+    if (v != null && v !== "" && el[name]) el[name].value = String(v);
+  };
+  set("contracts", fill.contracts);
+  set("entry", fill.entry);
+  set("exit", fill.exit);
+  set("entryTime", fill.entryTime);
+  set("exitTime", fill.exitTime);
+  set("date", fill.date);
+  set("commission", fill.fees);
+  if (fill.dir) body.querySelector(`[data-seg="dir"] button[data-v="${fill.dir}"]`)?.click();
+  // Only a P&L was read: switch to the P&L-only form and put it there.
+  if ((!fill.entry || !fill.exit) && fill.netPnl != null) {
+    body.querySelector("[data-toggle-pnl]")?.click();
+    set("netPnl", fill.netPnl);
+    set("contracts2", fill.contracts);
+  }
+}
+
 export function openTradeSheet(existing = null, preset = {}) {
   const t = existing ? { ...existing } : null;
   let recent = {};
@@ -44,7 +66,10 @@ export function openTradeSheet(existing = null, preset = {}) {
   } catch {}
   const tradable = app.accounts.filter((a) => ACTIVE.has(a.status) || a.label === t?.account);
   const account = t?.account ?? preset.account ?? (tradable.some((a) => a.label === recent.account) ? recent.account : tradable[0]?.label || "Live");
-  const instrument = t?.instrument || recent.instrument || "MNQ";
+  // A trade read from a screenshot arrives as preset.fill; it fills the form, and you check it before saving.
+  const fill = preset.fill || null;
+  const instrument = t?.instrument || fill?.instrument || recent.instrument || "MNQ";
+  const isBt = t ? t.backtest === "1" || t.backtest === true : !!preset.backtest;
   const hasLegs = !!(t?.legs && ((t.legs.entry?.length || 0) > 1 || (t.legs.exit?.length || 0) > 1));
   const pnlOnly = t ? !t.entry || !t.exit : false;
   const locations = app.settings.locations || [];
@@ -73,8 +98,11 @@ export function openTradeSheet(existing = null, preset = {}) {
   body.noValidate = true;
   body.innerHTML = `
     <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
+    ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>Filled in from your screenshot. Check each number before you save.</span></p>` : ""}
+    <div class="seg kind-seg" data-seg="kind"><button type="button" data-v="live" aria-pressed="${!isBt}">Live</button><button type="button" data-v="bt" aria-pressed="${isBt}">Backtest</button></div>
     ${chips("acct", accOptions, [account], { clearable: false })}
-    <button type="button" class="link small" data-new-acct style="margin:2px 4px 0">+ New account</button>
+    <div class="row sheet-links"><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>
+    <div class="scan-progress" data-scan-progress hidden><span></span><b>Reading the screenshot</b></div>
     <div style="margin-top:12px">${chips("ins", instruments, [instrument], { clearable: false })}</div>
     <div class="seg big" data-seg="dir" style="margin-top:12px"><button type="button" data-v="Long" class="long" aria-pressed="${t?.dir === "Long"}">▲ Long</button><button type="button" data-v="Short" class="short" aria-pressed="${t?.dir === "Short"}">▼ Short</button></div>
     <div class="form-group" data-prices ${pnlOnly ? "hidden" : ""}>
@@ -231,7 +259,36 @@ export function openTradeSheet(existing = null, preset = {}) {
       }
     }
   });
+  // A picture of a fill or a closed position: read on the phone, then the form opens again filled in.
+  body.addEventListener("change", async (e) => {
+    const input = e.target.closest("[data-scan]");
+    const file = input?.files?.[0];
+    if (!file) return;
+    const bar = $("[data-scan-progress]", body);
+    bar.hidden = false;
+    const label = $("b", bar);
+    try {
+      const { readTradeFromImage } = await import("../ocr.js");
+      const r = await readTradeFromImage(file, (m) => {
+        if (m.status === "recognizing text") label.textContent = `Reading the screenshot, ${Math.round(m.progress * 100)}%`;
+        else if (/load/i.test(m.status || "")) label.textContent = "Getting the reader ready (first time only)";
+      });
+      if (r.found < 2) {
+        bar.hidden = true;
+        input.value = "";
+        return toast("I couldn't find a trade in that picture. Try a crop of the fill or the closed position.", true);
+      }
+      const keepAccount = chipValues(body, "acct")[0];
+      sheet.close();
+      setTimeout(() => openTradeSheet(null, { ...preset, account: keepAccount, backtest: segValue(body, "kind") === "bt", fill: { ...r, picture: URL.createObjectURL(file) } }), 60);
+    } catch (err) {
+      bar.hidden = true;
+      input.value = "";
+      toast("The screenshot reader didn't load. Check your connection and try again.", true);
+    }
+  });
   let sheet = null;
+  if (fill) applyFill(body, fill);
   update();
 
   sheet = openSheet({
@@ -287,6 +344,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         gamble: planPick === "gamble" ? "1" : "",
         adherence: planPick === "gamble" ? "broke" : planPick,
         grade: segValue(body, "grade") || "",
+        backtest: segValue(body, "kind") === "bt" ? "1" : "",
       };
       // Exact moments with this device's time zone, kept for a later trade replay.
       const timesChanged = !t || t.date !== trade.date || t.entryTime !== trade.entryTime || t.exitTime !== trade.exitTime;

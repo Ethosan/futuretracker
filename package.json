@@ -12,11 +12,13 @@
     "version:check": "node scripts/bump-version.mjs --check"
   },
   "dependencies": {
-    "chart.js": "4.5.1"
+    "@tesseract.js-data/eng": "^1.0.0",
+    "chart.js": "4.5.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "fflate": "0.8.2",
     "vite": "5.4.20"
   },
-  "version": "0.9.1"
+  "version": "0.10.0"
 }

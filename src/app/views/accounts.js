@@ -175,7 +175,7 @@ export function renderAccount(root, id) {
   const m = accountMetrics(a, app.trades, app.txns);
   const r = m.rules;
   const txns = txnsFor(a.id);
-  const allTrades = app.enriched.filter((t) => t.account === a.label).sort((x, y) => (y.date + (y.entryTime || "")).localeCompare(x.date + (x.entryTime || "")));
+  const allTrades = app.allTrades.filter((t) => t.account === a.label).sort((x, y) => (y.date + (y.entryTime || "")).localeCompare(x.date + (x.entryTime || "")));
   const cash = cashSummary(app.txns, [a]);
   const rg = accountRings(a, m);
   const ringItems = [];

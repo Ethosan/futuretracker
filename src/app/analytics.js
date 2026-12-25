@@ -44,9 +44,12 @@ export function enrich(trades, accounts, days = [], habits = null) {
   return trades.map((t) => {
     const a = byLabel.get(t.account || "Live") || null;
     const h = habitsOf(t.id, habits);
-    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm", _dayGrade: byDay.get(t.date)?.grade || "", _checkin: byDay.get(t.date)?.followed || "", _mood: byDay.get(t.date)?.mood || "", _habits: h.tags, _habitsPending: h.pending };
+    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm", _dayGrade: byDay.get(t.date)?.grade || "", _checkin: byDay.get(t.date)?.followed || "", _mood: byDay.get(t.date)?.mood || "", _habits: h.tags, _habitsPending: h.pending, _bt: isBacktest(t, a) };
   });
 }
+
+// A trade is a backtest when you marked it as one, or when it sits on a paper or sim account.
+export const isBacktest = (t, a = t._acc) => t.backtest === true || t.backtest === "1" || t.backtest === "TRUE" || a?.firm === "paper";
 
 export function applyFilters(trades, f) {
   const [from, to] = rangeBounds(f.range);

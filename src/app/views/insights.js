@@ -313,7 +313,7 @@ function compare() {
   if (!app.accounts.length) return { html: `<div class="empty"><h3>No accounts yet</h3><p>Add accounts to compare them.</p></div>` };
   if (!ui.compare) ui.compare = app.accounts.filter((a) => ACTIVE.has(a.status)).slice(0, 3).map((a) => a.id);
   const picked = ui.compare.map((id) => app.accounts.find((a) => a.id === id)).filter(Boolean);
-  const m = picked.map((a) => ({ a, m: accountMetrics(a, app.trades, app.txns), s: summarize(app.enriched.filter((t) => t._acc?.id === a.id)) }));
+  const m = picked.map((a) => ({ a, m: accountMetrics(a, app.trades, app.txns), s: summarize(app.allTrades.filter((t) => t._acc?.id === a.id)) }));
   const row = (label, fn) => `<tr><th>${label}</th>${m.map((x) => `<td>${fn(x)}</td>`).join("")}</tr>`;
   const stage = { eval: "Evaluation", funded: "Funded", live: "Live" };
   return {

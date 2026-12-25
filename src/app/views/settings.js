@@ -30,6 +30,7 @@ import { openMarkSheet } from "../sheets/mark.js";
 import { firmKey, firmMark, markTile, logoId, shrinkImage, safeImage, LOGO_TYPES, LOGO_HINT } from "../marks.js";
 import { firmOf } from "../status.js";
 import { lookPicker, setLook, setEffects } from "../looks.js";
+import { backdropPicker, setBackdrop, usePhoto, removePhoto } from "../backdrop.js";
 import { alertConfig, notifyAllowed } from "../alerts.js";
 
 function alertSummary() {
@@ -75,6 +76,7 @@ export function renderSettings(root) {
   root.innerHTML = `
     <div class="topbar"><div><h1>Settings</h1></div></div>
     ${lookPicker()}
+    ${backdropPicker()}
     <div class="group-label">Your data</div>
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
@@ -150,6 +152,17 @@ export function renderSettings(root) {
     </div>
   `;
   root.onchange = async (e) => {
+    if (e.target.matches?.("[data-bg-photo]")) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        await usePhoto(file);
+        toast("Background set");
+      } catch {
+        toast("That photo is too big to keep on this phone. Try a smaller one.", true);
+      }
+      return renderSettings(root);
+    }
     const k = e.target.dataset?.firmLogo;
     if (!k) return;
     try {
@@ -170,6 +183,15 @@ export function renderSettings(root) {
         root.querySelectorAll("[data-pick-look]").forEach((c) => c.setAttribute("aria-pressed", String(c === pick)));
         pick.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
+    }
+    const bg = e.target.closest("[data-pick-bg]");
+    if (bg) {
+      setBackdrop(bg.dataset.pickBg);
+      return root.querySelectorAll("[data-pick-bg]").forEach((c) => c.setAttribute("aria-pressed", String(c === bg)));
+    }
+    if (e.target.closest("[data-bg-remove]")) {
+      removePhoto();
+      return renderSettings(root);
     }
     if (e.target.closest("[data-alerts]")) return openAlertsSheet();
     const fi = e.target.closest("[data-firm-icon]")?.dataset.firmIcon;
