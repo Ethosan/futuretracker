@@ -147,11 +147,27 @@ let tradesMode = pref("tj2_log_view", "days");
 let source = pref("tj2_log_source", "live");
 let calMonth = null;
 let calYear = null;
+// Search, sort and result filter for the trade log; they last until you leave the app.
+const log = { q: "", sort: "date", result: "all" };
+const SORTS = [["date", "Date"], ["pnl", "P&L"], ["r", "R"]];
+const RESULTS = [["all", "All"], ["win", "Wins"], ["loss", "Losses"], ["be", "Even"]];
+const matches = (t, q) => [t.instrument, t.strat, t.notes, t.thesis, t.lesson, t.mistake, t.account, t._acc ? accountName(t._acc) : "", t.session].join(" ").toLowerCase().includes(q);
+function refine(list) {
+  const q = log.q.trim().toLowerCase();
+  let out = q ? list.filter((t) => matches(t, q)) : list;
+  if (log.result === "win") out = out.filter((t) => t.netPnl > 0);
+  else if (log.result === "loss") out = out.filter((t) => t.netPnl < 0);
+  else if (log.result === "be") out = out.filter((t) => t.netPnl === 0);
+  if (log.sort === "pnl") out = [...out].sort((a, b) => b.netPnl - a.netPnl);
+  else if (log.sort === "r") out = [...out].sort((a, b) => (rMultipleOf(b) ?? -1e9) - (rMultipleOf(a) ?? -1e9));
+  return out;
+}
 const sourceList = () => (source === "bt" ? app.backtests : source === "all" ? app.allTrades : app.enriched) || [];
 
 export function renderTrades(root) {
   if (!VIEWS.some((v) => v[0] === tradesMode)) tradesMode = "days";
-  const list = applyFilters(sourceList(), app.filters).sort((a, b) => (b.date + when(b)).localeCompare(a.date + when(a)));
+  const list = refine(applyFilters(sourceList(), app.filters).sort((a, b) => (b.date + when(b)).localeCompare(a.date + when(a))));
+  const listTools = ["list", "days"].includes(tradesMode);
   const untagged = list.filter((t) => !t.strat && !t._bt).length;
   const btCount = app.backtests?.length || 0;
   const sources = `<div class="seg inline src-seg" data-source>${SOURCES.map(([v, l]) => `<button type="button" data-src="${v}" aria-pressed="${source === v}">${l}${v === "bt" && btCount ? ` <span class="faint">${btCount}</span>` : ""}</button>`).join("")}</div>`;
@@ -159,7 +175,10 @@ export function renderTrades(root) {
     <div class="topbar"><div><h1>Trades</h1></div>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
     <nav class="tabs log-tabs" aria-label="Trade log views">${VIEWS.map(([v, l]) => `<button data-m="${v}" aria-pressed="${tradesMode === v}">${l}</button>`).join("")}</nav>
     ${filterBar(sources)}
-    ${list.length && ["list", "days"].includes(tradesMode) ? statStrip(list) : ""}
+    ${source !== "live" ? liveVsBacktest() : ""}
+    ${listTools ? `<div class="log-tools"><label class="log-search">${icon("search")}<input type="search" data-log-q placeholder="Search symbol, setup, notes" value="${esc(log.q)}" aria-label="Search trades"></label>
+      <div class="log-tool-row"><div class="seg inline" data-sort aria-label="Sort">${SORTS.map(([v, l]) => `<button type="button" data-sortby="${v}" aria-pressed="${log.sort === v}">${l}</button>`).join("")}</div><div class="seg inline" data-result aria-label="Result">${RESULTS.map(([v, l]) => `<button type="button" data-res="${v}" aria-pressed="${log.result === v}">${l}</button>`).join("")}</div></div></div>` : ""}
+    ${list.length && listTools ? statStrip(list) : ""}
     <div data-body></div>`;
   const bodyEl = root.querySelector("[data-body]");
   const empty = source === "bt" && !btCount
@@ -173,6 +192,15 @@ export function renderTrades(root) {
   else if (tradesMode === "symbols") bodyEl.innerHTML = symbolRows(list);
   else bodyEl.innerHTML = groupedList(list);
   root.querySelector(".log-tabs [aria-pressed=true]")?.scrollIntoView?.({ inline: "center", block: "nearest" });
+  // Typing filters as you go; the box keeps focus and the caret stays where it was.
+  root.querySelector("[data-log-q]")?.addEventListener("input", (e) => {
+    log.q = e.target.value;
+    const pos = e.target.selectionStart;
+    renderTrades(root);
+    const box = root.querySelector("[data-log-q]");
+    box?.focus();
+    box?.setSelectionRange(pos, pos);
+  });
   root.onchange = (e) => {
     if (e.target.matches("[data-group-copies]")) {
       if (!app.demo) try {
@@ -196,6 +224,10 @@ export function renderTrades(root) {
       return renderTrades(root);
     }
     if (e.target.closest("[data-log-bt]")) return openTradeSheet(null, { backtest: true });
+    const sb = e.target.closest("[data-sortby]")?.dataset.sortby;
+    if (sb) return ((log.sort = sb), renderTrades(root));
+    const res = e.target.closest("[data-res]")?.dataset.res;
+    if (res) return ((log.result = res), renderTrades(root));
     if (e.target.closest("[data-cols]")) return openColumns(() => renderTrades(root));
     const sym = e.target.closest("[data-symbol]")?.dataset.symbol;
     if (sym) {
@@ -404,4 +436,25 @@ function symbolRows(list) {
     const wins = ts.filter((t) => t.netPnl > 0).length;
     return `<button class="item agg-row" data-symbol="${esc(sym)}"><span class="grow"><b>${esc(sym)}</b><span class="meta">${ts.length} trades, ${Math.round((wins / ts.length) * 100)}% won, ${money(net / ts.length, { sign: true })} a trade</span><span class="agg-bar ${cls(net)}" style="--w:${Math.max(4, (Math.abs(net) / max) * 100)}%"></span></span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></button>`;
   }).join("")}</div>`;
+}
+
+// Live against backtest: does the edge you tested hold up with real money? Needs five closed trades of each.
+function liveVsBacktest() {
+  const side = (ts) => {
+    const n = ts.length;
+    const wins = ts.filter((t) => t.netPnl > 0);
+    const losses = ts.filter((t) => t.netPnl < 0);
+    const won = wins.reduce((x, t) => x + t.netPnl, 0);
+    const lost = -losses.reduce((x, t) => x + t.netPnl, 0);
+    return { n, rate: n ? wins.length / n : 0, per: n ? (won - lost) / n : 0, pf: lost ? won / lost : won ? Infinity : 0 };
+  };
+  const L = side(applyFilters(app.enriched, app.filters));
+  const B = side(applyFilters(app.backtests || [], app.filters));
+  const col = (label, x) =>
+    x.n >= 5
+      ? `<div class="lvb-col"><span>${label}</span><b class="num">${Math.round(x.rate * 100)}%</b><span class="meta">won of ${x.n}</span><div class="lvb-bar"><i style="width:${Math.round(x.rate * 100)}%"></i></div><span class="meta num ${cls(x.per)}">${money(x.per, { sign: true })} a trade, profit factor ${x.pf === Infinity ? "∞" : x.pf.toFixed(2)}</span></div>`
+      : `<div class="lvb-col"><span>${label}</span><b class="num faint">—</b><span class="meta">${x.n ? `${5 - x.n} more to compare` : "None yet"}</span></div>`;
+  const gap = L.n >= 5 && B.n >= 5 ? Math.round((L.rate - B.rate) * 100) : null;
+  const say = gap == null ? "Close five or more of each to compare them." : Math.abs(gap) <= 5 ? "Your live trading matches your backtests." : gap < 0 ? `Live wins ${-gap} points less often than your backtests.` : `Live wins ${gap} points more often than your backtests.`;
+  return `<div class="panel lvb"><div class="lvb-head"><b>Live against backtest</b><span class="meta">${esc(say)}</span></div><div class="lvb-cols">${col("Live", L)}${col("Backtest", B)}</div></div>`;
 }
