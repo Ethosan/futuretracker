@@ -35,7 +35,7 @@ function countdown(ms) {
 function clock() {
   const f = futuresStatus();
   const s = nySession();
-  const why = f.state === "closed" ? (/holiday/.test(f.label) ? "Holiday, " : "Weekend, ") : "";
+  const why = f.state === "closed" ? ({ holiday: "Holiday, ", early: "Closed early, " }[f.reason] || "Weekend, ") : s.early ? "Half day, " : "";
   return `<span class="ck-l">${why}NY ${s.open ? "closes" : "opens"} in</span><b class="num">${countdown(s.ms)}</b>`;
 }
 

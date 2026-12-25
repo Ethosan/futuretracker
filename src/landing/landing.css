@@ -6,7 +6,6 @@
   --line: rgba(15, 34, 54, .1); --glass: rgba(255, 255, 255, .72); --glass-hi: rgba(255, 255, 255, .9);
   --edge: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   --r: 24px; --shadow: 0 30px 60px -36px rgba(16, 52, 96, .45), 0 2px 6px -2px rgba(16, 52, 96, .08);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2  0 0 0 0 .25  0 0 0 0 .3  0 0 0 .45 -.18'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)' opacity='.35'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -50,10 +49,21 @@ p { margin: 0; text-wrap: pretty; }
 .nav-links a:hover { background: #fff; color: var(--ink); }
 @media (max-width: 860px) { .nav-links { display: none; } .nav-in > .btn { margin-left: auto; } }
 
-/* Scenes: the Arctic pictures behind sections, with a little grain so they read less flat. */
-.scene { position: relative; isolation: isolate; }
-.scene::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--scene) center / cover no-repeat; }
-.scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
+/* Scenes: the Arctic pictures behind sections. They drift and zoom very slowly, light moves on the water,
+   and the picture eases with the scroll. Rendered in code at 1920 and 3840 pixels wide. */
+.scene { position: relative; isolation: isolate; overflow: hidden; }
+.scene::before { content: ""; position: absolute; inset: -3% 0; z-index: -2; background: var(--scene) center / cover no-repeat; transform-origin: 60% 62%; translate: 0 var(--par, 0px); animation: drift 48s ease-in-out infinite alternate; will-change: transform; }
+.scene::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(28% 7% at 30% 78%, rgba(255, 255, 255, .34), transparent 70%), radial-gradient(22% 5% at 72% 86%, rgba(255, 255, 255, .28), transparent 70%), radial-gradient(34% 6% at 50% 94%, rgba(255, 255, 255, .2), transparent 70%);
+  background-size: 200% 100%; mix-blend-mode: soft-light;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 62%, #000 74%); mask-image: linear-gradient(to bottom, transparent 62%, #000 74%);
+  animation: glint 14s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.09) translate3d(-1.2%, -.6%, 0); } }
+@keyframes glint { from { background-position: 0% 0; opacity: .7; } 50% { opacity: 1; } to { background-position: 100% 0; opacity: .75; } }
+.aurora-sway { position: absolute; inset: -10% -20% 45% -20%; z-index: -1; pointer-events: none; opacity: .75; mix-blend-mode: screen;
+  background: radial-gradient(40% 30% at 30% 55%, rgba(110, 230, 190, .55), transparent 70%), radial-gradient(35% 26% at 62% 45%, rgba(140, 225, 235, .45), transparent 70%), radial-gradient(30% 22% at 85% 60%, rgba(170, 240, 205, .4), transparent 70%);
+  filter: blur(18px); animation: sway 18s ease-in-out infinite alternate; }
+@keyframes sway { 0% { transform: translateX(-4%) skewX(-6deg); opacity: .55; } 50% { opacity: .9; } 100% { transform: translateX(5%) skewX(6deg); opacity: .6; } }
 .scene-soft::before { opacity: .9; }
 
 /* Hero */
@@ -399,8 +409,7 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 
 /* Make it yours */
 .yours { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 28px; max-width: 1040px; margin: 0 auto; align-items: center; }
-.yours-stage { position: relative; min-height: 380px; border-radius: 30px; overflow: hidden; display: grid; place-items: center; padding: 28px; background: var(--yscene, url(/landing/dawn.svg)) center 60% / cover no-repeat; box-shadow: var(--shadow); transition: background-image .4s; }
-.yours-stage::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
+.yours-stage { position: relative; min-height: 380px; border-radius: 30px; overflow: hidden; display: grid; place-items: center; padding: 28px; background: var(--yscene, url(/landing/dawn-1920.webp)) center 60% / cover no-repeat; box-shadow: var(--shadow); transition: background-image .4s; }
 .mini { position: relative; z-index: 1; width: min(340px, 100%); padding: 20px; }
 .mini-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .mini-top b { display: block; font-size: 19px; letter-spacing: -.02em; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -450,3 +459,17 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
   .mini-curve path { stroke-dashoffset: 0; }
   .clock-in { animation: none; }
 }
+
+/* Market hours: coming up */
+.up-head { margin: 26px 0 8px; font: 500 11px "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); }
+.upcoming { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 440px; }
+.upcoming li { display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .6); border: 1px solid var(--line); }
+.upcoming .d { text-align: center; line-height: 1.05; font: 600 18px/1.05 "JetBrains Mono", monospace; color: var(--ink); }
+.upcoming .d small { display: block; font: 500 10px "JetBrains Mono", monospace; letter-spacing: .08em; color: var(--ink3); text-transform: uppercase; }
+.upcoming b { display: block; font-weight: 600; font-size: 15px; }
+.upcoming .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.upcoming .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(15, 34, 54, .06); color: var(--ink2); }
+.upcoming .tag.shut { background: rgba(180, 86, 15, .1); color: var(--warn); }
+.upcoming .tag.short { background: rgba(11, 111, 232, .1); color: var(--blue); }
+.dial-key .s-brk { background: repeating-linear-gradient(90deg, #8a97a8 0 3px, transparent 3px 5px); }
+.dial-hour { margin: 0; font-weight: 600; font-size: 14px; color: var(--ink); text-align: center; }

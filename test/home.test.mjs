@@ -54,3 +54,22 @@ test("money in and out by firm, with pending payouts apart", () => {
   assert.equal(rows.find((r) => r.firm === "Tradeify").net, 800);
   assert.equal(rows.find((r) => r.firm === "Pace Futures").pending, 500);
 });
+
+test("the market clock knows holidays, half days and short futures sessions", async () => {
+  const { futuresStatus, nySession, upcomingClosures, dayPlan } = await import("../src/app/market.js");
+  // Christmas Eve 2026: index futures stop at 1:15 PM New York and reopen Sunday evening.
+  assert.equal(futuresStatus(new Date("2026-12-24T17:00:00Z")).reason, "short");
+  const eve = futuresStatus(new Date("2026-12-24T19:00:00Z"));
+  assert.equal(eve.state, "closed");
+  assert.equal(eve.until.toISOString(), "2026-12-27T23:00:00.000Z");
+  // Martin Luther King Jr. Day 2027: futures halt at 1 PM and reopen at 6 PM for Tuesday.
+  assert.equal(futuresStatus(new Date("2027-01-18T19:00:00Z")).reason, "early");
+  assert.equal(futuresStatus(new Date("2027-01-18T23:30:00Z")).state, "open");
+  // The day after Thanksgiving: stocks close at 1 PM.
+  const half = nySession(new Date("2026-11-27T17:00:00Z"));
+  assert.equal(half.early, true);
+  assert.equal(half.until.toISOString(), "2026-11-27T18:00:00.000Z");
+  assert.deepEqual(upcomingClosures("2026-12-25", 3).map((p) => p.name), ["Christmas", "New Year's Day", "Martin Luther King Jr. Day"]);
+  assert.equal(dayPlan("2027-07-02").stocks, "open"); // July 4, 2027 is a Sunday: no half day on Friday
+  assert.equal(dayPlan("2025-07-03").stocks, "early");
+});
