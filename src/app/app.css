@@ -1183,8 +1183,8 @@ th .acc-firm { font-size: 12px; }
   --blue: #7cb7ff; --button: #7cb7ff; --teal: #4fe3d8; --sky: #7dd3fc; --amber: #fcc94a;
   --grad: linear-gradient(135deg, #5b9cff 0%, #38bdf8 55%, #2dd4bf 100%);
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .al-row input[type="time"], .pin-card, .banner, .pill-line, .smart-line),
-:root[data-bg][data-theme="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .al-row input[type="time"], .pin-card, .banner, .pill-line, .smart-line) {
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .pin-card, .banner, .pill-line, .smart-line),
+:root[data-bg][data-theme="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .pin-card, .banner, .pill-line, .smart-line) {
   background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: var(--text);
   backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -1226,6 +1226,8 @@ th .acc-firm { font-size: 12px; }
 :root[data-bg]:not(#_) .day-head { margin: 14px 0 6px; padding: 6px 12px; border-radius: 12px; background: var(--glass-shine), var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); text-shadow: none; }
 :root[data-bg]:not(#_) .day-head * { text-shadow: none; }
 :root[data-bg]:not(#_) .day-head { color: var(--text); }
+/* The alarm time field on its own: inside the list above, its attribute would raise the whole list's weight and hide chosen states. */
+:root[data-bg][data-bg-tone="dark"]:not(#_) .al-row input[type="time"], :root[data-bg][data-theme="dark"]:not(#_) .al-row input[type="time"] { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: var(--text); }
 /* Third pass: chosen chips must look chosen on smoked glass, so a trade never goes to the wrong account. */
 :root[data-bg][data-bg-tone="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"] {
   background: var(--text); color: #0a1020; border-color: var(--text); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
@@ -1247,4 +1249,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg]:not(#_) .f-seg { background: var(--glass); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-edge); }
 :root[data-bg]:not(#_) .f-top .date { color: var(--text); font-weight: 600; text-shadow: 0 0 12px color-mix(in srgb, var(--bg) 90%, transparent), 0 0 2px color-mix(in srgb, var(--bg) 80%, transparent); }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 6; }
+:root { --release: 7; }
