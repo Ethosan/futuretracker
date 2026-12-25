@@ -99,11 +99,12 @@ export function stateRow(a, m, s = accountState(a, m)) {
 }
 
 // Accounts row: size, number and phase, status line, balance on the right.
-export function folderRow(a, m, s = accountState(a, m)) {
+export function folderRow(a, m, s = accountState(a, m), { button = false, open = false } = {}) {
   const size = a.size ? shortSize(a.size) : shortName(a);
-  return `<a class="f-row" href="#account/${a.id}">${frostRings(a, m, 40)}
+  const tag = button ? `button type="button" class="f-row" data-row="${a.id}" aria-expanded="${open}"` : `a class="f-row" href="#account/${a.id}"`;
+  return `<${tag}>${frostRings(a, m, 40)}
     <span class="f-main"><span class="f-title ellipsis">${esc(size)} <span class="f-tag">${esc([accountTag(a), phaseWord(a)].filter(Boolean).join(", "))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
-    <span class="f-bal num">${balanceText(a, m)}</span></a>`;
+    <span class="f-bal num">${balanceText(a, m)}</span></${button ? "button" : "a"}>`;
 }
 
 // Pinned card: big rings, name, number and balance, status line.

@@ -8,6 +8,7 @@ import { esc, usd, money, cls, icon, niceDate, compact, openSheet } from "../ui.
 import { openTradeSheet } from "../sheets/trade.js";
 import { openFilterSheet } from "../sheets/filters.js";
 import { openQuickTag } from "../sheets/quicktag.js";
+import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
 
 // One row: a date chip and a filter button with a count. Gambles live in the filter sheet.
 export function filterBar(extra = "") {
@@ -97,7 +98,7 @@ export function banners(s) {
   if (app.loadError === "signin") out.push(`<div class="banner warn"><div class="grow">Google sign-in expired. Showing the saved copy.</div><button class="btn small" data-signin>Sign in</button></div>`);
   else if (app.loadError) out.push(`<div class="banner warn">Couldn't load trades: ${esc(app.loadError)}</div>`);
   if (s.meta === "old-script") out.push(`<div class="banner warn"><div class="grow">Update your Apps Script to sync accounts.</div><a class="btn small" href="#settings">How</a></div>`);
-  if (s.meta === "offline" || s.meta === "error") out.push(`<div class="banner"><div class="grow">Offline. Saved here, will sync${s.pending ? ` (${s.pending})` : ""}.</div></div>`);
+  if (s.meta === "offline" || s.meta === "error") out.push(`<div class="sync-line"><span class="grow">Couldn't reach your sheet. Your changes are saved on this phone and will sync when you're back online.</span><button class="btn small" data-retry>Retry</button></div>`);
   return out.join("");
 }
 
@@ -151,8 +152,16 @@ export function renderTrades(root) {
     const day = e.target.closest("[data-day]");
     if (day) {
       const dayTrades = list.filter((t) => t.date === day.dataset.day);
-      if (dayTrades.length) openSheet({ title: niceDate(day.dataset.day), cancelLabel: "Close", body: `<div class="list" style="margin-top:12px">${dayTrades.map(tradeRow).join("")}</div>` });
-      else openTradeSheet(null, { date: day.dataset.day });
+      const iso = day.dataset.day;
+      const n = dayNote(iso);
+      const noteBtn = `<button type="button" class="item day-note-btn" data-open-note><div class="grow"><div class="title">Day note</div><div class="meta">${hasNote(n) ? esc([n.grade && "Grade " + n.grade, n.satOut && "Sat out", (n.review || n.plan || "").split("\n")[0]].filter(Boolean).join(" · ")) : "Add your plan or how it went"}</div></div></button>`;
+      const body = document.createElement("div");
+      body.innerHTML = `<div class="list" style="margin-top:12px">${noteBtn}</div>${dayTrades.length ? `<div class="list" style="margin-top:12px">${dayTrades.map(tradeRow).join("")}</div>` : `<button type="button" class="btn block" style="margin-top:12px" data-log-day>Log a trade this day</button>`}`;
+      const sh = openSheet({ title: niceDate(iso), cancelLabel: "Close", body });
+      body.addEventListener("click", (ev) => {
+        if (ev.target.closest("[data-open-note]")) (sh.close(), setTimeout(() => openDaySheet(iso), 50));
+        if (ev.target.closest("[data-log-day]")) (sh.close(), setTimeout(() => openTradeSheet(null, { date: iso }), 50));
+      });
     }
   };
 }
@@ -189,7 +198,7 @@ function calendar(list) {
       const v = totals.get(iso);
       const a = v != null ? 0.12 + 0.5 * (Math.abs(v) / max) : 0;
       const bg = v == null ? "" : `background:color-mix(in srgb, var(--${v >= 0 ? "pos" : "neg"}) ${Math.round(a * 100)}%, var(--bg2))`;
-      cells.push(`<button class="day ${iso === today ? "today" : ""}" data-day="${iso}" style="${bg}" aria-label="${esc(niceDate(iso))}${v != null ? ", " + usd(v) : ""}"><b>${d.getDate()}</b>${v != null ? `<span class="v">${compact(v)}</span>` : ""}</button>`);
+      cells.push(`<button class="day ${iso === today ? "today" : ""}${hasNote(dayNote(iso)) ? " noted" : ""}" data-day="${iso}" style="${bg}" aria-label="${esc(niceDate(iso))}${v != null ? ", " + usd(v) : ""}"><b>${d.getDate()}</b>${v != null ? `<span class="v">${compact(v)}</span>` : ""}</button>`);
     }
     if (d.getDay() === 0) {
       const from = new Date(d);

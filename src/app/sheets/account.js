@@ -1,7 +1,7 @@
 // Add or edit a prop firm account: firm and plan presets fill the rules, which stay editable.
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { app, saveRecords, removeRecord, saveTrades } from "../store.js";
-import { STATUSES, FUNDED_BY, newAccount, rulesFromPreset, firmById, planById, uid, blankRules, shortSize } from "../model.js";
+import { STATUSES, FUNDED_BY, newAccount, rulesFromPreset, firmById, planById, uid, blankRules, shortSize, templateFrom } from "../model.js";
 import { openSheet, esc, toast, confirmSheet, $ } from "../ui.js";
 import { isoDate } from "../../format.js";
 
@@ -32,16 +32,22 @@ function rulesFields(prefix, r, title) {
   </div>`;
 }
 
+export const savedPlans = () => app.plans || [];
+const planLabel = (t) => [t.planName || "Plan", t.size ? shortSize(t.size) : ""].filter(Boolean).join(" ");
 export function openAccountSheet(existing = null, onSaved) {
   const a = existing ? JSON.parse(JSON.stringify(existing)) : newAccount({ firm: "tradeify", firmName: "Tradeify" });
   const body = document.createElement("form");
   body.noValidate = true;
   const firmOpts = [...FIRM_PRESETS.map((f) => [f.id, f.name]), ["personal", "Personal broker"], ["paper", "Paper / sim"], ["other", "Other firm"]];
   const isPreset = (id) => !!firmById(id);
+  // Plans you entered yourself before, kept as templates, come first.
+  const mine = (firm) => savedPlans().filter((t) => t.firm === firm);
   function planOptions(firm, plan) {
     const f = firmById(firm);
-    if (!f) return `<option value="">Custom</option>`;
-    return `<option value="">Custom</option>` + f.plans.map((p) => `<option value="${p.id}" ${p.id === plan ? "selected" : ""}>${esc(p.name)}${p.type === "instant" ? " (instant)" : ""}</option>`).join("");
+    const saved = mine(firm);
+    const savedOpts = saved.length ? `<optgroup label="Your saved plans">${saved.map((t) => `<option value="saved:${t.id}" ${a.planTemplate === t.id ? "selected" : ""}>${esc(planLabel(t))}</option>`).join("")}</optgroup>` : "";
+    if (!f) return `<option value="" ${a.planTemplate ? "" : "selected"}>Custom</option>` + savedOpts;
+    return `<option value="">Custom</option>` + savedOpts + `<optgroup label="${esc(f.name)}">` + f.plans.map((p) => `<option value="${p.id}" ${p.id === plan && !a.planTemplate ? "selected" : ""}>${esc(p.name)}${p.type === "instant" ? " (instant)" : ""}</option>`).join("") + `</optgroup>`;
   }
   function sizeOptions(firm, plan, size) {
     const p = planById(firm, plan);
@@ -59,12 +65,13 @@ export function openAccountSheet(existing = null, onSaved) {
         .join("")}</select></div>
       ${a.firm === "other" ? `<div class="field"><label for="ac-firmName">Firm name</label><input id="ac-firmName" name="firmName" value="${esc(a.firmName)}"></div>` : ""}
       ${a.firm === "personal" ? "" : `<div class="field"><label for="ac-plan">Plan</label><select id="ac-plan" name="plan">${planOptions(a.firm, a.plan)}</select></div>`}
-      ${!isPreset(a.firm) && a.firm !== "personal" ? `<div class="field"><label for="ac-planName">Plan name</label><input id="ac-planName" name="planName" value="${esc(a.planName)}"></div>` : ""}
+      ${(!isPreset(a.firm) || !a.plan) && a.firm !== "personal" ? `<div class="field"><label for="ac-planName">Plan name</label><input id="ac-planName" name="planName" value="${esc(a.planName)}"></div>` : ""}
       ${a.firm === "personal" ? "" : `<div class="field"><label for="ac-size">Size</label><select id="ac-size" name="size">${sizeOptions(a.firm, a.plan, a.size)}</select></div>`}
       <div class="field"><label for="ac-status">Status</label><select id="ac-status" name="status">${STATUSES.map(
         (s) => `<option value="${s.id}" ${a.status === s.id ? "selected" : ""}>${s.label}</option>`,
       ).join("")}</select></div>
     </div>
+    ${a.planTemplate ? `<p class="plan-note">Filled from your saved plan. Edits here update it for next time.</p>` : !a.plan && a.firm !== "personal" ? `<p class="plan-note">Enter the rules once. They're saved as a plan, so the next account like this fills itself.</p>` : ""}
     <p class="form-note">${isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
     <div class="form-group">
       <div class="field"><label for="ac-label">Account ID</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
@@ -120,6 +127,16 @@ export function openAccountSheet(existing = null, onSaved) {
         a.planName = "";
         if (a.firm === "personal") a.status = "live";
       }
+      if (n === "plan" && e.target.value.startsWith("saved:")) {
+        const t = savedPlans().find((x) => x.id === e.target.value.slice(6));
+        if (t) {
+          Object.assign(a, { plan: "", planTemplate: t.id, planName: t.planName, size: t.size || a.size, rules: JSON.parse(JSON.stringify(t.rules)) });
+          if (!existing && t.price != null) a.cost = t.price;
+        }
+        return render();
+      }
+      if (n === "plan") a.planTemplate = "";
+      if (n === "firm") a.planTemplate = "";
       if (n === "plan") {
         a.plan = e.target.value;
         const p = planById(a.firm, a.plan);
@@ -131,7 +148,7 @@ export function openAccountSheet(existing = null, onSaved) {
         const fresh = rulesFromPreset(a.firm, a.plan, a.size);
         a.rules = fresh;
         if (!existing) a.cost = fresh.price;
-      } else if (n !== "firm") {
+      } else if (n !== "firm" && !(n === "size" && a.planTemplate)) {
         a.rules = { ...a.rules, eval: { ...a.rules.eval, start: a.size }, funded: { ...a.rules.funded, start: a.size } };
       }
       render();
@@ -169,6 +186,12 @@ export function openAccountSheet(existing = null, onSaved) {
       }
       a.checked = true;
       const recs = [a];
+      // A plan you entered by hand is kept, with both stages' rules and payout rules, for the next account like it.
+      const tpl = templateFrom(a);
+      if (tpl) {
+        recs.push(tpl);
+        a.planTemplate = tpl.id;
+      }
       if (!existing && body.elements.addFee?.checked && a.cost)
         recs.push({ id: uid("txn"), kind: "txn", accountId: a.id, date: a.purchasedAt || isoDate(), type: "Evaluation fee", amount: a.cost, pending: false, note: "" });
       if (existing && existing.label !== a.label) a.previousLabels = [...new Set([...(existing.previousLabels || []), existing.label])];

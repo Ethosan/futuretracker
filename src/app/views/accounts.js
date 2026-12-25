@@ -1,20 +1,41 @@
 // Accounts list and the account page.
-import { app, accountById, txnsFor, saveRecords, saveTrades } from "../store.js";
+import { app, accountById, txnsFor, saveRecords, saveTrades, syncStatus } from "../store.js";
 import { accountMetrics, accountName, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, moneyByFirm, ruleWarnings } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue, money, rings, info } from "../ui.js";
-import { tradeRow } from "./journal.js";
+import { tradeRow, banners } from "./journal.js";
+import { openTradeSheet } from "../sheets/trade.js";
 import { accountRings, roomTone, metricsFor, accountState, accountTag, firmOf, phaseWord, folderRow, pinCard } from "./parts.js";
 import { openAccountSheet, openTxnSheet } from "../sheets/account.js";
 import { lineChart } from "./charts.js";
 
-// Built for many accounts: money strip, search, Evaluation or Funded, a few pinned cards, then one folder per firm.
+// Built for many accounts: money strip, a sticky search and filter, a few pinned cards, then one folder per firm.
+// Tapping a row opens it in place with its three numbers and the next thing to do.
 let filter = "all";
 let query = "";
+let openRow = null;
 const closedFolders = new Set();
 const RANK = { care: 0, payout: 1, ok: 2 };
+const FILTERS = ["all", "eval", "funded"];
 const isEval = (a) => ["pending", "eval", "passed"].includes(a.status);
 const isFunded = (a) => ["funded", "live"].includes(a.status);
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// The three lines and the main action for an open row.
+function rowDetail(a, m, s) {
+  const lines = [];
+  if (m.room != null) lines.push(["Drawdown room", `${money(Math.max(0, m.room))} of ${money(m.rules?.dd || 0)}`]);
+  if (m.phase === "funded") {
+    if (m.rules?.minPayout) lines.push(["Payout threshold", `${money(Math.max(0, m.cyclePnl))} of ${money(Number(m.rules.minPayout))}`]);
+    lines.push(["Payout", s.group === "payout" ? "Ready now" : m.minDays && m.winDays != null ? `${m.winDays} of ${m.minDays} days` : "Not ready yet"]);
+  } else if (m.phase === "eval") {
+    if (m.target) lines.push(["Profit target", `${money(Math.max(0, m.pnl))} of ${money(m.target)}`]);
+    lines.push(["Payout", "After you pass"]);
+  } else lines.push(["Today", money(m.todayPnl, { sign: true })]);
+  const main = s.group === "payout" ? `<button type="button" class="btn good" data-payout="${a.id}">Request payout</button>` : `<button type="button" class="btn primary" data-log="${esc(a.label)}">Log a trade</button>`;
+  return `<dl class="rd">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd>`).join("")}</dl>
+    <div class="rd-act">${main}<a class="btn" href="#account/${a.id}">See rules</a></div>`;
+}
 
 export function renderAccounts(root) {
   const active = app.accounts.filter((a) => ACTIVE.has(a.status));
@@ -26,15 +47,18 @@ export function renderAccounts(root) {
     <div class="topbar"><div class="grow"><h1>Accounts</h1><div class="sub">${n.all} active${firms.size ? ` at ${firms.size} ${firms.size === 1 ? "firm" : "firms"}` : ""}</div></div>
       <a class="icon-btn" href="#insights/compare" aria-label="Compare accounts">${icon("compare")}</a>
       <a class="icon-btn solid" href="#accounts/new" aria-label="Add an account">${icon("plus")}</a></div>
+    ${banners(syncStatus())}
     ${cash.in || cash.out ? `<a class="money-strip" href="#insights/money">
       <span><i>Spent</i><b class="num">${money(cash.out)}</b></span>
       <span><i>Paid out</i><b class="num pos">${money(cash.in)}</b></span>
       <span><i>Net</i><b class="num ${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></a>` : ""}
-    <label class="search">${icon("search")}<span class="sr">Search accounts</span><input type="search" data-q placeholder="Firm, size or number" value="${esc(query)}" autocomplete="off"></label>
-    <div class="f-seg" role="group" aria-label="Show">${[["all", "All"], ["eval", "Evaluation"], ["funded", "Funded"]].map(([v, l]) => `<button type="button" data-filter="${v}" aria-pressed="${v === filter}">${l} ${n[v]}</button>`).join("")}</div>
+    <div class="sticky-bar">
+      <label class="search">${icon("search")}<span class="sr">Search accounts</span><input type="search" data-q placeholder="Firm, size or number" value="${esc(query)}" autocomplete="off"></label>
+      <div class="f-seg" role="group" aria-label="Show" style="--n:3;--i:${FILTERS.indexOf(filter)}"><i class="thumb" aria-hidden="true"></i>${[["all", "All"], ["eval", "Evaluation"], ["funded", "Funded"]].map(([v, l]) => `<button type="button" data-filter="${v}" aria-pressed="${v === filter}">${l} ${n[v]}</button>`).join("")}</div>
+    </div>
     <div data-acc-list></div>
-    ${done.length ? `<details class="panel folder closed-folder"><summary><span class="fd-name">Closed <span class="f-tag">${done.length}</span></span>${icon("down", 'class="t-chev"')}</summary>
-      <div class="f-list">${metricsFor(done).map(({ a, m }) => folderRow(a, m, { line: a.breachedAt ? "Breached " + niceDate(a.breachedAt) : a.closedAt ? "Closed " + niceDate(a.closedAt) : STATUS[a.status].label, tone: "" })).join("")}</div></details>` : ""}
+    ${done.length ? `<section class="panel folder closed-folder" data-folder="__done"><button type="button" class="fd-head" data-fold="__done" aria-expanded="false"><span class="fd-name">Closed <span class="f-tag">${done.length}</span></span>${icon("down", 'class="t-chev"')}</button>
+      <div class="collapse"><div class="collapse-in"><div class="f-list">${metricsFor(done).map(({ a, m }) => folderRow(a, m, { line: a.breachedAt ? "Breached " + niceDate(a.breachedAt) : a.closedAt ? "Closed " + niceDate(a.closedAt) : STATUS[a.status].label, tone: "" })).join("")}</div></div></div></section>` : ""}
   `;
   const list = root.querySelector("[data-acc-list]");
   const all = metricsFor(active).map((x) => ({ ...x, s: accountState(x.a, x.m) }));
@@ -59,7 +83,7 @@ export function renderAccounts(root) {
         rows.sort((x, y) => RANK[x.s.group] - RANK[y.s.group] || (y.a.size || 0) - (x.a.size || 0));
         const care = rows.filter((x) => x.s.group === "care").length;
         const pay = rows.filter((x) => x.s.group === "payout").length;
-        const note = care ? `${care} ${care === 1 ? "needs" : "need"} care` : pay ? `${pay} payout ready` : "On track";
+        const note = care ? `${care} at risk` : pay ? `${pay} payout ready` : "On track";
         const tone = care ? "warn" : pay ? "pos" : "";
         const open = q ? true : !closedFolders.has(firm);
         return { firm, rows, note, tone, open, worst: care ? 0 : pay ? 1 : 2 };
@@ -69,18 +93,13 @@ export function renderAccounts(root) {
       ${pinned.length ? `<h2 class="f-h2">Pinned</h2><div class="pin-strip">${pinned.map(({ a, m, s }) => pinCard(a, m, s)).join("")}</div>` : ""}
       ${folders
         .map(
-          (f) => `<details class="panel folder" data-firm="${esc(f.firm)}"${f.open ? " open" : ""}><summary><span class="fd-name">${esc(f.firm)} <span class="f-tag">${f.rows.length}</span></span><span class="fd-note ${f.tone}">${esc(f.note)}${icon("down", 'class="t-chev"')}</span></summary>
-        <div class="f-list">${f.rows.map(({ a, m, s }) => folderRow(a, m, s)).join("")}</div></details>`,
+          (f) => `<section class="panel folder${f.open ? " open" : ""}" data-folder="${esc(f.firm)}"><button type="button" class="fd-head" data-fold="${esc(f.firm)}" aria-expanded="${f.open}"><span class="fd-name">${esc(f.firm)} <span class="f-tag">${f.rows.length}</span></span><span class="fd-note ${f.tone}">${esc(f.note)}${icon("down", 'class="t-chev"')}</span></button>
+        <div class="collapse"><div class="collapse-in"><div class="f-list">${f.rows
+          .map(({ a, m, s }) => `<div class="acc-item${openRow === a.id ? " open" : ""}" data-item="${a.id}">${folderRow(a, m, s, { button: true, open: openRow === a.id })}<div class="collapse"><div class="collapse-in">${rowDetail(a, m, s)}</div></div></div>`)
+          .join("")}</div></div></div></section>`,
         )
         .join("")}
       ${!folders.length ? (q ? `<div class="f-empty">No accounts match. Try a firm name like Lucid, or a size like 50K.</div>` : `<div class="panel empty"><h3>Nothing here</h3><a class="btn primary" href="#accounts/new">Add an account</a></div>`) : ""}`;
-    list.querySelectorAll("details.folder").forEach((d) =>
-      d.addEventListener("toggle", () => {
-        if (query.trim()) return;
-        if (d.open) closedFolders.delete(d.dataset.firm);
-        else closedFolders.add(d.dataset.firm);
-      }),
-    );
   }
   draw();
   root.querySelector("[data-q]").addEventListener("input", (e) => {
@@ -89,10 +108,37 @@ export function renderAccounts(root) {
   });
   root.onclick = (e) => {
     const f = e.target.closest("[data-filter]")?.dataset.filter;
-    if (!f) return;
-    filter = f;
-    root.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === f)));
-    draw();
+    if (f) {
+      filter = f;
+      const seg = e.target.closest(".f-seg");
+      seg.style.setProperty("--i", FILTERS.indexOf(f));
+      seg.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === f)));
+      return draw();
+    }
+    const fold = e.target.closest("[data-fold]");
+    if (fold) {
+      const box = fold.closest("[data-folder]");
+      const open = !box.classList.contains("open");
+      box.classList.toggle("open", open);
+      fold.setAttribute("aria-expanded", String(open));
+      if (!query.trim()) open ? closedFolders.delete(fold.dataset.fold) : closedFolders.add(fold.dataset.fold);
+      return;
+    }
+    const row = e.target.closest("[data-row]");
+    if (row) {
+      const id = row.dataset.row;
+      openRow = openRow === id ? null : id;
+      root.querySelectorAll("[data-item]").forEach((it) => {
+        const on = it.dataset.item === openRow;
+        it.classList.toggle("open", on);
+        it.querySelector("[data-row]")?.setAttribute("aria-expanded", String(on));
+      });
+      return;
+    }
+    const log = e.target.closest("[data-log]")?.dataset.log;
+    if (log != null) return openTradeSheet(null, { account: log });
+    const pay = e.target.closest("[data-payout]")?.dataset.payout;
+    if (pay) return openTxnSheet(accountById(pay), null, "Payout");
   };
 }
 

@@ -94,7 +94,7 @@ function route() {
     else a.removeAttribute("aria-current");
   }
   if (!app.loaded) {
-    view.innerHTML = `<div class="loading">Loading your journal…</div>`;
+    view.innerHTML = `<div class="skeleton" aria-label="Loading your journal"><i class="big"></i><i></i><i></i><i></i></div>`;
     return;
   }
   // A fresh section each time, so a screen's listeners never pile up.
@@ -159,6 +159,7 @@ onChange(() => {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-new-trade]")) openTradeSheet();
+  if (e.target.closest("[data-retry]")) loadAll().then(() => toast("Synced")).catch(() => toast("Still can't reach your sheet", true));
   const tr = e.target.closest("[data-trade]");
   if (tr && !e.target.closest("dialog")) openTradeDetail(tr.dataset.trade);
   else if (tr) {

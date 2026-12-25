@@ -26,11 +26,12 @@ export function rangeBounds(range, today = new Date()) {
 }
 
 // Adds account, firm and phase to each trade so filters and breakdowns can use them.
-export function enrich(trades, accounts) {
+export function enrich(trades, accounts, days = []) {
   const byLabel = new Map(accounts.map((a) => [a.label, a]));
+  const byDay = new Map(days.map((d) => [d.date, d]));
   return trades.map((t) => {
     const a = byLabel.get(t.account || "Live") || null;
-    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm" };
+    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm", _dayGrade: byDay.get(t.date)?.grade || "" };
   });
 }
 
@@ -96,6 +97,7 @@ export const DIMENSIONS = [
   { id: "gamble", label: "Gamble", keys: (t) => [isGamble(t) ? "Gamble" : "Planned"] },
   { id: "adherence", label: "Plan followed", keys: (t) => [{ followed: "Followed plan", broke: "Broke plan" }[adherenceOf(t)] || "Not set"] },
   { id: "grade", label: "Grade", keys: (t) => [t.grade || "Not graded"], sort: "key" },
+  { id: "daygrade", label: "Day grade", keys: (t) => [t._dayGrade ? "Day " + t._dayGrade : "Day not graded"], sort: "key" },
   { id: "copy", label: "Copy trader", keys: (t) => [t.ct || "Own trade"] },
   { id: "hold", label: "Hold time", keys: (t) => {
       const m = minutesBetween(t.entryTime, t.exitTime);

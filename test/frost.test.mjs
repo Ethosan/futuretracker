@@ -27,3 +27,28 @@ test("twins are told apart by the last digits of the account number", () => {
   assert.equal(accountTag({ label: "Prop" }), "");
   assert.equal(firmOf({ firmName: "Lucid Trading" }), "Lucid");
 });
+
+import { templateFrom, matchSavedPlan, blankRules } from "../src/app/model.js";
+import { enrich, DIMENSIONS } from "../src/app/analytics.js";
+
+test("a plan entered by hand is saved whole and fills the next account like it", () => {
+  const rules = { eval: { ...blankRules(50000), target: 3000, dd: 2000, dll: 1000 }, funded: { ...blankRules(50000), dd: 2000, consistency: 40, minPayout: 500, payoutCap: 2000, split: "90/10" } };
+  const a = newAccount({ firm: "other", firmName: "Apex Trader", planName: "Rithmic 50K", size: 50000, cost: 167, rules });
+  const t = templateFrom(a);
+  assert.equal(t.kind, "plan");
+  assert.equal(t.id, "plan_apex-trader_rithmic-50k_50000");
+  assert.equal(t.rules.funded.payoutCap, 2000);
+  assert.equal(t.price, 167);
+  const next = newAccount({ firm: "other", firmName: "Apex Trader", planName: "rithmic 50k", size: 50000 });
+  assert.equal(matchSavedPlan(next, [t])?.id, t.id);
+  assert.equal(matchSavedPlan({ ...next, size: 100000 }, [t]), null);
+  assert.equal(templateFrom(newAccount({ firm: "tradeify", plan: "tradeify-select-40", rules })), null);
+  assert.equal(templateFrom(newAccount({ firm: "other", planName: "Empty" })), null);
+});
+
+test("trades carry the day's grade for insights", () => {
+  const [t] = enrich([{ id: "1", date: "2026-12-24", netPnl: 10 }], [], [{ date: "2026-12-24", grade: "B" }]);
+  assert.equal(t._dayGrade, "B");
+  const dim = DIMENSIONS.find((d) => d.id === "daygrade");
+  assert.deepEqual(dim.keys(t), ["Day B"]);
+});

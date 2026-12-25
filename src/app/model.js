@@ -470,3 +470,23 @@ export function moneyByFirm(accounts, txns) {
   rows.sort((x, y) => y.out + y.in - (x.out + x.in));
   return { rows, total: { ...total, net: total.in - total.out } };
 }
+
+// ---- Saved plans: rules you entered once, reused for the next account of the same plan ----
+const slug = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const hasRules = (r) => r && ["target", "dd", "dll", "consistency", "minDays", "minPayout", "payoutCap", "split"].some((k) => r[k] != null && r[k] !== "");
+
+// A custom plan (not one the app knows) with rules filled in becomes a saved plan, matched by firm, name and size.
+export function templateFrom(a) {
+  if (a.firm === "personal" || a.firm === "paper" || a.plan) return null;
+  if (!hasRules(a.rules?.eval) && !hasRules(a.rules?.funded)) return null;
+  const firm = a.firm === "other" ? slug(a.firmName) || "other" : a.firm;
+  const id = a.planTemplate || `plan_${firm}_${slug(a.planName) || "custom"}_${a.size || 0}`;
+  return { id, kind: "plan", firm: a.firm, firmName: a.firmName, planName: a.planName || "Custom", size: a.size, price: a.cost ?? null, rules: { eval: a.rules.eval, funded: a.rules.funded } };
+}
+
+// The saved plan that matches an account's firm, plan name and size, if there is one.
+export function matchSavedPlan(a, plans = []) {
+  const name = slug(a.planName);
+  return plans.find((t) => t.firm === a.firm && slug(t.planName) === name && Number(t.size) === Number(a.size)) || null;
+}
+

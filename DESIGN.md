@@ -21,3 +21,13 @@ Nothing is wider than the phone: every row can shrink, text wraps or ends in an 
 - Home: greeting and date with a New York clock chip, the P&L for Day, Week or Month over its curve, then accounts sorted into Need care, Payout ready and On track (four rows at most), then Today folded.
 - Accounts: Spent, Paid out and Net; search by firm, size or number; All, Evaluation or Funded; pinned ring cards; one folder per firm, worst news first; closed accounts folded at the end. Pin an account from its page.
 - Twin accounts are told apart by the last four digits of the account number.
+
+### Frost v3 (0.6)
+
+- Motion: buttons and links press to 97%; segmented controls have one sliding thumb; the P&L counts to its new value and the curve draws in when the period changes; drag across the curve to see the running total on any day; the New York countdown ticks every second. Today, firm folders and account rows open and close smoothly. All of it stops under Reduce Motion.
+- Home shows a thin health bar (at risk, payout ready, on track) over the three tiles. "Need care" is now "At risk".
+- Accounts: search and tabs stay pinned at the top while you scroll. Tap a row to open it in place: drawdown room, profit target or payout threshold, payout progress, and Log a trade or Request payout, plus See rules.
+- Edges: 20px from the sides everywhere, clear of the notch; the bar sits 20px in and the page ends above it and the plus button.
+- Loading shows rows the same size as the real ones; when the sheet can't be reached, a line says your changes are kept on this phone, with Retry.
+- Day note: grade the day, mark a day you sat out, and keep a plan and how it went. Open it from Today on Home or from any day in the Trades calendar (days with a note show a dot). Insights can split trades by the day's grade.
+- Saved plans: rules you enter by hand for a plan the app doesn't know are saved with both stages and the payout rules, and fill the next account of that plan, including ones the extension sets up. They're listed in Settings.
