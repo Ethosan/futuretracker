@@ -28,7 +28,7 @@ const when = (t) => t.entryTime || t.exitTime || "";
 export function tradeRow(t) {
   return `<button class="item trade" data-trade="${esc(t.id)}">
     <span class="dir ${t.dir === "Short" ? "short" : t.dir === "Long" ? "long" : ""}" aria-label="${esc(t.dir || "")}">${t.dir === "Short" ? "▼" : t.dir === "Long" ? "▲" : "·"}</span>
-    <span class="grow ellipsis"><b>${esc(t.instrument || "—")}</b>${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""} <span class="faint">${esc(when(t))}</span></span>
+    <span class="grow wraps"><b>${esc(t.instrument || "—")}</b>${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""} <span class="faint">${esc(when(t))}</span></span>
     <span class="num ${cls(t.netPnl)}" style="font-weight:650">${money(t.netPnl, { sign: true })}</span>
   </button>`;
 }
@@ -190,7 +190,7 @@ export function copyRow(g) {
     <span class="ls ${t.dir === "Short" ? "short" : "long"}" aria-hidden="true">${t.dir === "Short" ? "S" : "L"}</span>
     <span class="grow"><b>${esc(t.instrument || "—")} ${esc((t.dir || "").toLowerCase())}</b><span class="cp-sub">${esc(when(t))}, copied to ${g.n} accounts</span></span>
     <span class="cp-money"><b class="num ${cls(g.total)}">${money(g.total, { sign: true })}</b><span class="num">${money(g.each, { sign: true })} each</span></span>
-  </button><div class="collapse"><div class="collapse-in"><div class="cp-list">${g.trades.map((x) => `<button class="item trade" data-trade="${esc(x.id)}"><span class="grow ellipsis">${esc(x._acc ? accountName(x._acc) : x.account || "Live")}</span><span class="num ${cls(x.netPnl)}" style="font-weight:600">${money(x.netPnl, { sign: true })}</span></button>`).join("")}</div></div></div></div>`;
+  </button><div class="collapse"><div class="collapse-in"><div class="cp-list">${g.trades.map((x) => `<button class="item trade" data-trade="${esc(x.id)}"><span class="grow wraps">${esc(x._acc ? accountName(x._acc) : x.account || "Live")}</span><span class="num ${cls(x.netPnl)}" style="font-weight:600">${money(x.netPnl, { sign: true })}</span></button>`).join("")}</div></div></div></div>`;
 }
 export const rowsFor = (list) => (groupingOn() ? groupCopies(list).map((x) => (x.kind === "group" ? copyRow(x) : tradeRow(x.t))) : list.map(tradeRow)).join("");
 

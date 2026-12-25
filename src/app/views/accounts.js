@@ -1,7 +1,7 @@
 // Accounts list and the account page.
 import { app, accountById, txnsFor, saveRecords, saveTrades, syncStatus } from "../store.js";
 import { smartConfig, sizeLimit } from "../smart.js";
-import { accountMetrics, accountName, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, moneyByFirm, ruleWarnings } from "../model.js";
+import { accountMetrics, accountName, nameParts, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, moneyByFirm, ruleWarnings } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue, money, rings, info } from "../ui.js";
 import { tradeRow, banners } from "./journal.js";
@@ -210,7 +210,7 @@ export function renderAccount(root, id) {
 
   root.innerHTML = `
     <a class="back" href="#accounts">${icon("back", 'style="width:18px;height:18px"')} Accounts</a>
-    <div class="topbar acc-top"><button type="button" class="mark-btn" data-mark aria-label="Change icon">${accMark(a, 52)}<span class="mark-edit">${icon("edit")}</span></button><div class="grow"><h1 class="ellipsis">${esc(accountName(a))}</h1><div class="sub"><span class="pill s-${a.status}">${STATUS[a.status].label}</span></div></div>
+    <div class="topbar acc-top"><button type="button" class="mark-btn" data-mark aria-label="Change icon">${accMark(a, 52)}<span class="mark-edit">${icon("edit")}</span></button><div class="grow">${nameParts(a).firm ? `<div class="acc-firm">${esc(nameParts(a).firm)}</div>` : ""}<h1 class="wraps">${esc(nameParts(a).name)}</h1><div class="sub"><span class="pill s-${a.status}">${STATUS[a.status].label}</span></div></div>
       <button class="icon-btn${a.pinned ? " on" : ""}" data-pin aria-pressed="${!!a.pinned}" aria-label="${a.pinned ? "Unpin" : "Pin"}">${icon("pin")}</button>
       <button class="icon-btn" data-edit aria-label="Edit">${icon("edit")}</button></div>
     ${banner}

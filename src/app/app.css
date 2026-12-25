@@ -77,7 +77,8 @@ img, svg, canvas { max-width: 100%; }
 .between { justify-content: space-between; }
 .wrap { flex-wrap: wrap; }
 .grow { flex: 1; }
-.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Names and notes are never cut off with dots: they take a second line. */
+.wraps { overflow-wrap: anywhere; text-wrap: pretty; }
 
 /* Background: a fine grid with soft light that drifts, and follows the pointer on desktop */
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -772,9 +773,10 @@ dialog.sheet { z-index: 40; }
 .f-hero > * { position: relative; }
 .hero-c { position: relative; height: 72px; margin: 12px -20px 0; cursor: ew-resize; touch-action: pan-y; }
 .hero-c svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.hc-line { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.hc-line { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hc-line.draw { animation: ftDraw 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes ftDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Uncovers the line from the left. A dash can't do it: the stretched SVG leaves gaps in the line. */
+@keyframes ftDraw { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
 .hc-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent); box-shadow: 0 2px 8px rgba(11, 111, 232, 0.35); pointer-events: none; }
 .f-hero.flat .hero-c { height: 18px; }
 @media (max-width: 359px) { .hero-v { font-size: 38px; } }
@@ -810,7 +812,7 @@ dialog.sheet { z-index: 40; }
 /* Day note */
 .day-sum { margin: 16px 2px 4px; font-size: 15px; color: var(--text2); }
 .toggle-row { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 10px; padding: 0 4px; font-size: 15px; }
-.toggle-row input { width: 22px; height: 22px; accent-color: var(--accent); }
+.toggle-row input:not(.toggle) { width: 22px; height: 22px; accent-color: var(--accent); }
 .cal .day.noted { position: relative; }
 .cal .day.noted::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
@@ -977,3 +979,29 @@ dialog.sheet { z-index: 40; }
 .mk-design[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 details.mk-own > summary { list-style: none; }
 .firm-chips .chip .mark { margin: -3px 7px -2px -5px; }
+/* Nothing is cut off with dots: text wraps, and a switch gives longer words more room. */
+.topbar h1.wraps { text-wrap: balance; }
+:is(.dash-row .who b, .dash-row .who span, .bk-row .k, .stat .hint, .sheet-head h3) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.seg button { flex: 1 1 auto; overflow: visible; text-overflow: clip; }
+.f-seg button { overflow: visible; text-overflow: clip; }
+.pill-line { height: auto; }
+.acc-firm { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--text2); }
+th .acc-firm { font-size: 12px; }
+.acc-top .sub { margin-top: 6px; }
+.acc-top .acc-firm { margin-bottom: 4px; }
+@media (max-width: 350px) { .main .stat { padding-left: 9px; padding-right: 9px; } .main .stat .value { font-size: 15px; } }
+
+/* Room to breathe: related things sit close, separate things sit well apart. */
+.acc-head { margin-top: 22px; }
+.acc-head .label { margin-bottom: 4px; }
+.size-line { margin-top: 22px; }
+.ring-row { margin-top: 18px; margin-bottom: 22px; }
+.main .panel, .main > section > .chart-card { margin-top: 20px; }
+.pills { margin-top: 16px; }
+.pills > * + * { margin-top: 10px; }
+.group-label { margin-top: 30px; }
+.group-label .info { margin-left: 6px; }
+.f-row { padding-top: 13px; padding-bottom: 13px; }
+.f-row .f-line { margin-top: 3px; }
+.fab[hidden] { display: none; }
+.main .grid.three > .card { margin-top: 0; }

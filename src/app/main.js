@@ -1,6 +1,8 @@
 /* global __APP_VERSION__ */
 // FutureTracker 2: start-up, navigation and the shell around each screen.
 import "./app.css";
+import "./looks.css";
+import { startLooks } from "./looks.js";
 import { app, initApp, isConfigured, loadAll, onChange, makeMeta } from "./store.js";
 import { saveConfig, getStore } from "../state.js";
 import { getToken, tokenExpired } from "../google/auth.js";
@@ -39,14 +41,9 @@ const SIDE = [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]];
 initApp();
 const root = document.getElementById("app");
 
-// Frost is light only, so the app always draws light, whatever an older version saved.
-export function applyTheme() {
-  const dark = false;
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a1020" : "#f2f6fb");
-}
-applyTheme();
-addEventListener("tj2:theme", applyTheme);
+// The old light and dark switch is gone: a look (see looks.js) decides that now.
+document.documentElement.dataset.theme = "light";
+startLooks();
 
 // The soft light in the background follows the pointer on desktop, gently.
 const backdrop = document.createElement("div");
@@ -117,7 +114,7 @@ function route() {
   else if (name === "money") renderMoney(section);
   else renderHome(section);
   const fab = document.querySelector(".fab");
-  if (fab) fab.hidden = false;
+  if (fab) fab.hidden = name === "settings";
   if (!stillRender) reveal(section);
 }
 

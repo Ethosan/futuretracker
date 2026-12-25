@@ -8,7 +8,7 @@ import {
 } from "../analytics.js";
 import { summarize, mistakeCost } from "../../stats.js";
 import { isoDate } from "../../format.js";
-import { accountMetrics, accountName, ACTIVE, INCOME, moneyByFirm } from "../model.js";
+import { accountMetrics, accountName, nameParts, ACTIVE, INCOME, moneyByFirm } from "../model.js";
 import { esc, usd, usd0, cls, pct, niceDate, openSheet, toast, chips, bindChips, chipValues, money, info, icon } from "../ui.js";
 import { filterBar, tradeRow } from "./journal.js";
 import { lineChart, barChart, multiLine, inOutChart, rLine } from "./charts.js";
@@ -320,7 +320,7 @@ function compare() {
     html: `
     <div class="row between" style="margin:6px 2px 10px"><span class="small muted">${picked.length} of ${app.accounts.length} accounts</span><button class="btn small" data-pick-compare>Choose</button></div>
     ${picked.length ? `<div class="card compare-wrap"><table class="compare">
-      <thead><tr><th></th>${m.map((x) => `<th>${esc(accountName(x.a))}</th>`).join("")}</tr></thead>
+      <thead><tr><th></th>${m.map((x) => `<th>${nameParts(x.a).firm ? `<span class="acc-firm">${esc(nameParts(x.a).firm)}</span>` : ""}${esc(nameParts(x.a).name)}</th>`).join("")}</tr></thead>
       <tbody>
         ${row("Stage", (x) => stage[x.m.phase] || "—")}
         ${row("Balance", (x) => usd0(x.m.balance))}
@@ -401,7 +401,7 @@ function moneyTab() {
     <div class="h-head"><h2>History</h2><button class="link" data-add-txn>Add</button></div>
     ${recent.length ? `<div class="list">${recent
       .map(
-        (t) => `<div class="item"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Pending</span>` : ""}</div><div class="meta ellipsis">${niceDate(t.date)} · ${esc(name(t.accountId))}</div></div>
+        (t) => `<div class="item"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Pending</span>` : ""}</div><div class="meta wraps">${niceDate(t.date)} · ${esc(name(t.accountId))}</div></div>
         <div class="end num ${INCOME.has(t.type) ? "pos" : "neg"}" style="font-weight:600">${INCOME.has(t.type) ? "+" : "−"}${fmt(t.amount)}</div></div>`,
       )
       .join("")}</div>${!allTxns && sorted.length > 10 ? `<button class="btn block" style="margin-top:10px" data-all-txns>All ${sorted.length}</button>` : ""}` : `<div class="empty"><p>No fees or payouts yet</p></div>`}`,
