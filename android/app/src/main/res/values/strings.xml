@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Floe</string>
+    <string name="widget_accounts">Accounts</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_payout">Next payout</string>
+    <string name="widget_accounts_desc">Your accounts, the ones near a rule first</string>
+    <string name="widget_today_desc">Today\'s P&amp;L and your daily loss room</string>
+    <string name="widget_payout_desc">Your next payout and how close it is</string>
+</resources>

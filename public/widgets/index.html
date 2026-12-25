@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Floe widgets</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --edge: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  * { box-sizing: border-box; }
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  body { margin: 0; min-height: 100dvh; background: radial-gradient(120% 80% at 70% 0%, #1d4166 0%, #0a1a2c 55%, #050d17 100%); color: #eef5fc;
+    font: 500 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; }
+  header { padding: max(28px, env(safe-area-inset-top)) var(--edge) 8px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; font-weight: 650; }
+  header p { margin: 4px 0 0; color: rgba(225, 238, 250, .66); font-size: 14px; }
+  .track { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .track::-webkit-scrollbar { display: none; }
+  .step { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px var(--edge) 24px; }
+  .step img { display: block; max-width: min(100%, 520px); max-height: 66dvh; height: auto; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .45)); }
+  .step img.phone { border-radius: 28px; max-height: 70dvh; }
+  .step .say { max-width: 440px; text-align: center; }
+  .step b { display: block; font-size: 18px; font-weight: 650; }
+  .step span { color: rgba(225, 238, 250, .72); font-size: 14px; }
+  nav { display: flex; justify-content: center; gap: 8px; padding: 0 0 max(24px, env(safe-area-inset-bottom)); }
+  nav a { width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .3); }
+  nav a:hover, nav a:focus-visible { background: #fff; }
+  @media (prefers-reduced-motion: no-preference) { .track { scroll-behavior: smooth; } }
+</style>
+  <meta name="app-version" content="0.12.0">
+</head>
+<body>
+<header>
+  <h1>Floe widgets</h1>
+  <p>Arctic. Swipe to see each one. The numbers are made up.</p>
+</header>
+<main class="track">
+  <section class="step" id="home">
+    <img class="phone" src="home.webp" width="1080" height="2340" alt="An Android home screen with the three Floe widgets in the Arctic look">
+    <div class="say"><b>On your home screen</b><span>Three widgets, each with its own iceberg scene. Tap one to open Floe.</span></div>
+  </section>
+  <section class="step" id="accounts">
+    <img src="accounts.webp" width="1056" height="516" alt="Accounts widget: Pace 50K at risk, Lucid 100K payout ready, Tradeify 50K 64% to target">
+    <div class="say"><b>Accounts</b><span>The accounts near a rule come first, with the app's rings: room, target, payout.</span></div>
+  </section>
+  <section class="step" id="today">
+    <img src="today.webp" width="510" height="510" alt="Today widget: plus 412 dollars, 9 trades on 3 accounts, 588 dollars of daily loss room left">
+    <div class="say"><b>Today</b><span>Today's P&amp;L, when New York opens in your time, and the daily loss room on your tightest account.</span></div>
+  </section>
+  <section class="step" id="payout">
+    <img src="payout.webp" width="510" height="510" alt="Next payout widget: 1,350 dollars from Lucid 100K, ready now">
+    <div class="say"><b>Next payout</b><span>How much, from which account, and what's next after it.</span></div>
+  </section>
+</main>
+<nav aria-label="Widgets"><a href="#home" aria-label="Home screen"></a><a href="#accounts" aria-label="Accounts"></a><a href="#today" aria-label="Today"></a><a href="#payout" aria-label="Next payout"></a></nav>
+</body>
+</html>
