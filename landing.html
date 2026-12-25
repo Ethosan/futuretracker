@@ -23,12 +23,14 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
+<div class="progress" aria-hidden="true"></div>
 
 <header class="nav" id="top">
+  <div class="clock-strip" aria-label="Market clock"><div class="clock-in" data-clock></div></div>
   <div class="nav-in">
     <a class="brand" href="#top" aria-label="FutureTracker, back to top"><img src="/icon.svg" alt="" width="32" height="32"><span>FutureTracker</span></a>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#tour">Tour</a><a href="#size">Size</a><a href="#habits">Habits</a><a href="#looks">Looks</a><a href="#faq">Questions</a>
+      <a href="#tour">Tour</a><a href="#sim">Try it</a><a href="#clock">Clock</a><a href="#looks">Looks</a><a href="#faq">Questions</a>
     </nav>
     <a class="btn btn-solid btn-sm" href="/">Open the app</a>
   </div>
@@ -41,8 +43,8 @@
     <div class="hero-light" aria-hidden="true"></div>
     <div class="wrap hero-in">
       <div class="hero-copy reveal">
-        <p class="eyebrow">Futures prop firm tracker</p>
-        <h1>Know where every <span class="ink-grad">account</span> stands.</h1>
+        <p class="chip-live" data-status><span class="paren">(</span><i class="pulse"></i><span data-status-text>Futures prop firm tracker</span><span class="paren">)</span></p>
+        <h1><span class="h-a">Every prop account.</span> <span class="h-b">One calm desk.</span></h1>
         <p class="lede">Rules, room left, payouts and every trade for your Tradeify, Pace and Lucid accounts, on one calm screen.</p>
         <div class="cta">
           <a class="btn btn-solid" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
@@ -51,11 +53,10 @@
         <p class="fine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3 3 7-7.5"/></svg>No account to make. Your trades stay in your Google Drive or on this device.</p>
       </div>
       <div class="hero-phone reveal" data-tilt>
-        <figure class="phone"><img src="/landing/shots/accounts-aurora.webp" width="486" height="992" alt="The Accounts screen: money spent and paid out, pinned accounts and Tradeify accounts grouped by firm, worst news first"></figure>
-        <div class="float f1" aria-hidden="true"><i class="dot ok"></i><b>Lucid 50K</b><span>Payout in 2 days</span></div>
-        <div class="float f2" aria-hidden="true"><i class="dot blue"></i><b>Up to 32 MES</b><span>Size limit for today</span></div>
-        <div class="float f3" aria-hidden="true"><i class="dot warn"></i><b>2 at risk</b><span>Near the drawdown floor</span></div>
-      </div>
+        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="486" height="992" alt="The Accounts screen: money spent and paid out, pinned accounts and accounts grouped by firm, worst news first"></figure>
+        <div class="floats" data-floats aria-hidden="true"></div>
+        <div class="pager" role="tablist" aria-label="Screens" data-pager></div>
+      </div></div>
     </div>
     <div class="wrap">
       <dl class="stats reveal">
@@ -151,31 +152,63 @@
     </div>
   </section>
 
-  <!-- Rings -->
-  <section class="wrap sec" id="rings">
+  <!-- Copy-trade simulator -->
+  <section class="wrap sec" id="sim">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Try it</p>
+      <h2>Log one trade. Watch every account move.</h2>
+      <p>Three example accounts. Copy a trade to them and see the room, the target and the payout days change.</p>
+    </header>
+    <div class="sim glass reveal">
+      <div class="sim-ctrl">
+        <fieldset><legend>Contract</legend>
+          <div class="seg" role="radiogroup" aria-label="Contract" data-group="simInst">
+            <button role="radio" aria-checked="true" data-v="MNQ">MNQ</button><button role="radio" aria-checked="false" data-v="MES">MES</button>
+          </div></fieldset>
+        <fieldset><legend>Side</legend>
+          <div class="seg" role="radiogroup" aria-label="Side" data-group="simSide">
+            <button role="radio" aria-checked="true" data-v="long">Long</button><button role="radio" aria-checked="false" data-v="short">Short</button>
+          </div></fieldset>
+        <fieldset><legend>Contracts per account</legend>
+          <div class="stepper"><button type="button" data-step="-1" aria-label="One fewer contract">−</button><b data-out="simQty">2</b><button type="button" data-step="1" aria-label="One more contract">+</button></div></fieldset>
+        <fieldset><legend>How it ended</legend>
+          <div class="seg seg-wrap" role="radiogroup" aria-label="Result in points" data-group="simPts">
+            <button role="radio" aria-checked="false" data-v="-40">−40 pts</button><button role="radio" aria-checked="false" data-v="-15">−15</button><button role="radio" aria-checked="true" data-v="20">+20</button><button role="radio" aria-checked="false" data-v="60">+60</button>
+          </div></fieldset>
+        <div class="sim-go">
+          <button type="button" class="btn btn-solid" data-sim-go>Log trade <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></button>
+          <button type="button" class="btn btn-glass btn-sm" data-sim-reset>Start over</button>
+        </div>
+      </div>
+      <div class="sim-board">
+        <ul class="sim-accts" data-sim-accts></ul>
+        <div class="sim-log">
+          <div class="sim-log-head"><span>Today</span><b data-out="simDay">$0</b></div>
+          <ol data-sim-log><li class="empty">No trades yet. Log one.</li></ol>
+        </div>
+      </div>
+      <div class="toasts" data-toasts aria-live="polite"></div>
+    </div>
+    <p class="sim-foot reveal">Example accounts and simplified rules. In the app each account follows its firm's real drawdown, target and payout rules.</p>
+  </section>
+
+  <!-- Trading clock -->
+  <section class="wrap sec" id="clock">
     <div class="split">
       <header class="sec-head left reveal">
-        <p class="eyebrow">At a glance</p>
-        <h2>Three rings for every account</h2>
-        <p>How far from the floor, how close to the target, how near the next payout. No maths in your head.</p>
-        <div class="seg seg-small" role="radiogroup" aria-label="Example account" data-group="ring">
-          <button role="radio" aria-checked="true" data-v="0">Evaluation</button>
-          <button role="radio" aria-checked="false" data-v="1">Funded</button>
-          <button role="radio" aria-checked="false" data-v="2">At risk</button>
-        </div>
+        <p class="eyebrow">Your clock</p>
+        <h2>Know when the market is open, and when you trade worst</h2>
+        <p>The ring follows your own time zone. Tap an hour to see how you usually do in it.</p>
+        <dl class="clock-facts">
+          <div><dt>Futures</dt><dd data-out="cFut">…</dd></div>
+          <div><dt>New York stocks</dt><dd data-out="cNy">…</dd></div>
+          <div><dt>Your hour</dt><dd data-out="cHour">Tap the ring</dd></div>
+        </dl>
       </header>
-      <div class="ring-card glass reveal">
-        <svg class="rings" viewBox="0 0 220 220" aria-hidden="true">
-          <circle class="rt" cx="110" cy="110" r="92"/><circle class="rr r1" cx="110" cy="110" r="92"/>
-          <circle class="rt" cx="110" cy="110" r="70"/><circle class="rr r2" cx="110" cy="110" r="70"/>
-          <circle class="rt" cx="110" cy="110" r="48"/><circle class="rr r3" cx="110" cy="110" r="48"/>
-        </svg>
-        <ul class="ring-key">
-          <li><i class="k1"></i><span>Drawdown room</span><b data-out="k1"></b></li>
-          <li><i class="k2"></i><span data-out="k2l">Profit target</span><b data-out="k2"></b></li>
-          <li><i class="k3"></i><span>Payout progress</span><b data-out="k3"></b></li>
-        </ul>
-        <p class="ring-line" data-out="rline"></p>
+      <div class="dial-card glass reveal">
+        <svg class="dial" viewBox="0 0 320 320" data-dial role="img" aria-label="A 24-hour ring in your time zone with the Asia, London and New York sessions and the time now"></svg>
+        <ul class="dial-key"><li><i class="s-asia"></i>Asia</li><li><i class="s-ldn"></i>London</li><li><i class="s-ny"></i>New York</li><li><i class="s-bad"></i>Your worst hour</li></ul>
+        <p class="note">Win rates here are an example. In the app they come from your own trades.</p>
       </div>
     </div>
   </section>
@@ -229,6 +262,37 @@
       </header>
       <div class="look-stage reveal" id="lookPanel" role="tabpanel">
         <figure class="phone"><img data-look-img src="/landing/shots/accounts-aurora.webp" width="486" height="992" loading="lazy" alt="The Accounts screen in the Aurora look"></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Make it yours -->
+  <section class="wrap sec" id="yours">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Make it yours</p>
+      <h2>Your name, your view</h2>
+      <p>Pick a backdrop and this page changes with it. The app has the same pictures behind its glass.</p>
+    </header>
+    <div class="yours reveal">
+      <div class="yours-stage" data-yours-stage>
+        <div class="mini glass">
+          <div class="mini-top"><div><b data-out="yGreet">Good evening</b><span data-out="yDate"></span></div><span class="ny-pill" data-out="yNy">NY …</span></div>
+          <p class="mini-label">December</p>
+          <p class="mini-big">+$1,174</p>
+          <svg class="mini-curve" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 58 L30 52 L55 55 L80 40 L105 44 L130 30 L160 34 L190 20 L220 26 L250 12 L300 6"/></svg>
+        </div>
+      </div>
+      <div class="yours-ctrl">
+        <label class="field"><span>What should we call you?</span><input type="text" maxlength="24" autocomplete="given-name" placeholder="Your first name" data-yours-name></label>
+        <p class="field-label">Backdrop</p>
+        <div class="swatches" role="radiogroup" aria-label="Backdrop" data-group="scene">
+          <button role="radio" aria-checked="true" data-v="dawn" style="--sw: url(/landing/dawn.svg)"><span>Dawn</span></button>
+          <button role="radio" aria-checked="false" data-v="noon" style="--sw: url(/landing/noon.svg)"><span>Noon</span></button>
+          <button role="radio" aria-checked="false" data-v="aurora" style="--sw: url(/landing/aurora.svg)"><span>Aurora</span></button>
+          <button role="radio" aria-checked="false" data-v="fjord" style="--sw: url(/landing/fjord.svg)"><span>Fjord</span></button>
+          <button role="radio" aria-checked="false" data-v="bluehour" style="--sw: url(/landing/bluehour.svg)"><span>Blue hour</span></button>
+        </div>
+        <p class="fine">Kept on this device only.</p>
       </div>
     </div>
   </section>

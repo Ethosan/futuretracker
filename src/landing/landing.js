@@ -1,6 +1,8 @@
 // FutureTracker landing page: scroll reveals, the size-today example, the rings, the looks switcher and the footer tape.
 import "./landing.css";
 import { GLYPHS, COLORS, FIRM_DEFAULTS } from "../app/marks.js";
+import { futuresStatus, nySession, span } from "../app/market.js";
+import { initLive } from "./live.js";
 
 document.documentElement.classList.add("js");
 const $ = (s, el = document) => el.querySelector(s);
@@ -132,38 +134,6 @@ const stopIn = $('[data-in="stop"]');
 stopIn?.addEventListener("input", () => { size.stop = +stopIn.value; drawSize(); });
 if (out("n")) drawSize();
 
-// Rings: outer green drawdown room, middle blue profit target (or payout threshold when funded), inner orange payout progress.
-const RINGS = [
-  { room: [2898, 3000], mid: ["Profit target", 1840, 6000], pay: [0, 1], payText: "After you pass", line: "Evaluation: $4,160 left to pass, with plenty of room." },
-  { room: [1631, 2000], mid: ["Payout threshold", 162, 500], pay: [3, 5], payText: "3 of 5 days", line: "Funded: two more winning days and the next payout is ready." },
-  { room: [190, 2000], mid: ["Payout threshold", 0, 250], pay: [0, 5], payText: "0 of 5 days", line: "At risk: $190 above the floor. Size today is cut to fit." },
-];
-const C = (r) => 2 * Math.PI * r;
-function drawRings(i) {
-  const d = RINGS[i];
-  const set = (sel, r, k) => {
-    const el = $(sel);
-    if (!el) return;
-    el.style.strokeDasharray = C(r);
-    el.style.strokeDashoffset = C(r) * (1 - Math.max(.005, Math.min(1, k)));
-  };
-  set(".r1", 92, d.room[0] / d.room[1]);
-  set(".r2", 70, d.mid[1] / d.mid[2]);
-  set(".r3", 48, d.pay[0] / d.pay[1]);
-  out("k1").textContent = `${money(d.room[0])} of ${money(d.room[1])}`;
-  out("k2l").textContent = d.mid[0];
-  out("k2").textContent = `${money(d.mid[1])} of ${money(d.mid[2])}`;
-  out("k3").textContent = d.payText;
-  out("rline").textContent = d.line;
-}
-if ($(".rings")) {
-  // Start empty, fill when the card comes into view.
-  for (const [s, r] of [[".r1", 92], [".r2", 70], [".r3", 48]]) { const el = $(s); el.style.strokeDasharray = C(r); el.style.strokeDashoffset = C(r); }
-  let ring = 0;
-  seg("ring", (v) => { ring = +v; drawRings(ring); });
-  new IntersectionObserver((es, ob) => { if (es.some((e) => e.isIntersecting)) { drawRings(ring); ob.disconnect(); } }, { threshold: .4 }).observe($(".ring-card"));
-}
-
 // Looks: switch the phone between the three looks.
 const LOOKS = [
   { src: "/landing/shots/accounts-aurora.webp", alt: "The Accounts screen in the Aurora look" },
@@ -209,5 +179,6 @@ if (tape) {
   const row = items.map((t) => `<span><i>▲</i>${t}</span>`).join("");
   tape.innerHTML = row + row;
 }
+initLive({ $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span });
 const ver = $("[data-version]");
 if (ver) ver.textContent = `Version ${__APP_VERSION__}`;
