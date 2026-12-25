@@ -1,6 +1,7 @@
 // Insights in tabs: overview, time, setups, behavior, weekly reviews, account comparison and money.
 // Everything follows the global filter bar except Money, which is about cash, not trades.
 import { app, saveRecords } from "../store.js";
+import { tradingToday } from "../market.js";
 import {
   applyFilters, breakdown, DIMENSIONS, kpis, dailySeries, isGamble, heatmap, rSeries, beyond,
   weeks, weekOf, adherenceOf, cashByMonth,
@@ -256,7 +257,7 @@ function weekly(list) {
   if (!list.length) return emptyState();
   const ws = weeks(list);
   const done = new Map(app.reviews.map((r) => [r.week, r]));
-  const thisWeek = weekOf(isoDate());
+  const thisWeek = weekOf(tradingToday());
   const endOf = (w) => {
     const d = new Date(w + "T12:00");
     d.setDate(d.getDate() + 6);

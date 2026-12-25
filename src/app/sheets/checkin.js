@@ -2,7 +2,7 @@
 import { app, saveRecords } from "../store.js";
 import { esc, money, cls, openSheet, toast } from "../ui.js";
 import { isoDate } from "../../format.js";
-import { nyClock, isTradingDay } from "../market.js";
+import { nyClock, isTradingDay, tradingToday } from "../market.js";
 import { dayNote, dayId } from "./day.js";
 
 export const PLAN_ANSWERS = [
@@ -25,7 +25,7 @@ function weekStrip(today) {
   }).join("");
 }
 
-export function openCheckin(date = isoDate()) {
+export function openCheckin(date = tradingToday()) {
   const d = dayNote(date) || { id: dayId(date), kind: "day", date };
   const trades = app.enriched.filter((t) => t.date === date);
   const net = trades.reduce((s, t) => s + (t.netPnl || 0), 0);

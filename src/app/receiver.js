@@ -1,6 +1,7 @@
 // Takes closed trades from the FutureTracker extension while this tab is open, so trades log themselves.
 // Same message protocol as the classic page (extension/bridge.js): a batch, then an ack or a partial ack.
 import { fromTradeSystem } from "../closed-trades.js";
+import { tradingDayOf, isoLocal } from "./market.js";
 import { getStore } from "../state.js";
 import { tradeToRow, outcomeOf } from "../trade.js";
 import { app, accountByLabel, saveRecords, refreshTrades, ensureHeaders } from "./store.js";
@@ -23,6 +24,7 @@ const ready = () => !app.demo && app.loaded && !!getStore();
 
 export function setReceiving(on) {
   receiver.wanted = on;
+  if (app.demo) return;
   if (on) localStorage.removeItem(OFF_KEY);
   else localStorage.setItem(OFF_KEY, "off");
   on ? claim() : stop();
@@ -77,6 +79,10 @@ export function checkExtension() {
 function complete(trade) {
   const t = { ...trade };
   t.session = t.session || guessSession(t.date, t.exitTime);
+  // The extension reads the exit on this device's calendar. Keep the exact moment, then file the trade
+  // under its futures trading day.
+  if (!t.exitAt && t.date && t.exitTime) t.exitAt = isoLocal(new Date(`${t.date}T${t.exitTime.length === 5 ? t.exitTime + ":00" : t.exitTime}`));
+  t.date = tradingDayOf(t.date, t.exitTime);
   t.outcome = t.outcome || outcomeOf(Number(t.netPnl) || 0);
   if (app.settings.defaultLocation && !t.location) t.location = app.settings.defaultLocation;
   t.source = "TradeSystem";
@@ -97,7 +103,8 @@ export async function receive(batch) {
   const fresh = new Map();
   for (const { trade, row } of items) {
     if (accountByLabel(trade.account) || fresh.has(trade.account)) continue;
-    const acc = accountFromLabel(row.name, trade.account, { activatedAt: trade.date, purchasedAt: trade.date });
+    const day = tradingDayOf(trade.date, trade.exitTime);
+    const acc = accountFromLabel(row.name, trade.account, { activatedAt: day, purchasedAt: day });
     if (!acc) continue;
     // A plan you saved by hand before fills the rules the app doesn't know.
     // With "Add new ones by itself" on, it needs no checking either.

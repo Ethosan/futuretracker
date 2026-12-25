@@ -1,5 +1,6 @@
 // Filters and breakdowns for the Insights screen. Pure functions over normalized trades.
 import { summarize } from "../stats.js";
+import { momentIn } from "./market.js";
 import { splitList, isoDate } from "../format.js";
 import { minutesBetween, rMultipleOf } from "../trade.js";
 import { phaseOn, accountName, STATUS } from "./model.js";
@@ -176,7 +177,7 @@ export function whenOf(t, tz = "local") {
   const time = t.entryTime || t.exitTime;
   if (!t.date || !time) return null;
   if (tz === "et") {
-    const at = new Date(t.entryAt || t.exitAt || `${t.date}T${time}`);
+    const at = t.entryAt || t.exitAt ? new Date(t.entryAt || t.exitAt) : momentIn(t.date, time) || new Date(NaN);
     if (isNaN(at)) return null;
     return { day: nyDay.format(at), hour: Number(nyHour.format(at)) };
   }

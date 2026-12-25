@@ -5,6 +5,7 @@ import { metaStore } from "./meta.js";
 import { migrateLegacy } from "./model.js";
 import { enrich } from "./analytics.js";
 import { demoSeed } from "./demo.js";
+import { setDayMode } from "./market.js";
 
 const FILTER_KEY = "tj2_filters";
 const defaultFilters = () => ({ range: "all", accounts: [], firms: [], phases: [], instruments: [], statuses: [], gamble: "include" });
@@ -62,6 +63,7 @@ function readMeta(records) {
   app.plans = records.filter((r) => r.kind === "plan" && !r.deleted);
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
   if (s) app.settings = { ...app.settings, ...s };
+  setDayMode(app.settings.dayMode);
   app.enriched = enrich(app.trades, app.accounts, app.days);
 }
 

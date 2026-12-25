@@ -1,5 +1,6 @@
 // Trades screen, trade rows, the trade view and the one-row filter bar.
 import { app, setFilters } from "../store.js";
+import { tradingToday } from "../market.js";
 import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries, adherenceOf, groupCopies } from "../analytics.js";
 import { accountName } from "../model.js";
 import { isoDate, duration, splitList } from "../../format.js";
@@ -119,7 +120,7 @@ export function renderTrades(root) {
   else bodyEl.innerHTML = list.length ? groupedList(list) : app.enriched.length ? `<div class="f-empty">No trades match these filters</div>` : `<div class="panel empty"><h3>No trades yet</h3><p class="muted">Tap + to log one, or connect the extension in More.</p></div>`;
   root.onchange = (e) => {
     if (e.target.matches("[data-group-copies]")) {
-      try {
+      if (!app.demo) try {
         localStorage.setItem("tj2_group_copies", e.target.checked ? "on" : "off");
       } catch {}
       renderTrades(root);
@@ -214,7 +215,7 @@ function calendar(list) {
   const totals = new Map(dailySeries(list.filter((t) => t.date.startsWith(calMonth))));
   const monthNet = [...totals.values()].reduce((s, v) => s + v, 0);
   const max = Math.max(1, ...[...totals.values()].map(Math.abs));
-  const today = isoDate();
+  const today = tradingToday();
   const cells = ["M", "T", "W", "T", "F", "S", "S", "Wk"].map((d) => `<div class="dow">${d}</div>`);
   const start = new Date(first);
   start.setDate(start.getDate() - offset);

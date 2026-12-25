@@ -1,6 +1,7 @@
 // Accounts, transactions and the prop firm rule engine. Pure functions, no DOM.
 import { FIRM_PRESETS } from "./presets.js";
 import { isoDate } from "../format.js";
+import { tradingToday } from "./market.js";
 
 export const STATUSES = [
   { id: "pending", label: "Not activated", short: "Pending", group: "Evaluations" },
@@ -48,13 +49,15 @@ export function rulesFromPreset(firmId, planId, size) {
   const s = plan?.sizes.find((x) => x.size === Number(size));
   if (!s) return { eval: blankRules(size), funded: blankRules(size) };
   const f = s.funded || {};
+  // Most trailing drawdowns stop at start + $100. Plans whose notes say the evaluation never locks keep trailing.
+  const evalLocks = (s.ddType || "eod") !== "static" && !/^(never locks in eval|no lock in eval)/i.test(String(s.lock || "").trim());
   return {
     eval: {
       start: s.size,
       target: s.target ?? null,
       dd: s.dd ?? null,
       ddType: s.ddType || "eod",
-      lockFloor: s.dd ? s.size + 100 : null,
+      lockFloor: s.dd && evalLocks ? s.size + 100 : null,
       dll: s.dll ?? null,
       consistency: s.consistency ?? null,
       minDays: s.minDays ?? null,
@@ -65,13 +68,14 @@ export function rulesFromPreset(firmId, planId, size) {
       target: null,
       dd: f.dd ?? s.dd ?? null,
       ddType: f.ddType || s.ddType || "eod",
-      lockFloor: (f.dd ?? s.dd) ? s.size + 100 : null,
+      lockFloor: (f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null,
       dll: f.dll ?? null,
       consistency: f.consistency ?? null,
       minDays: f.payoutMinDays ?? null,
       winningDayMin: f.winningDayMin ?? null,
       minPayout: f.minPayout ?? null,
       payoutCap: f.payoutCap ?? null,
+      payoutPct: payoutPctFrom(f.rules),
       maxPayouts: f.maxPayouts ?? null,
       lifetimeCap: f.lifetimeCap ?? null,
       split: f.split || "",
@@ -82,6 +86,37 @@ export function rulesFromPreset(firmId, planId, size) {
     activationFee: s.activationFee ?? null,
     planType: plan.type,
   };
+}
+
+// "up to 50% of total profit" in a plan's payout notes: the share of profit you can take out per payout.
+export function payoutPctFrom(text) {
+  const m = /up to (\d{1,3})\s?% of (?:total |your )?(?:net )?profit/i.exec(String(text || ""));
+  const n = m ? Number(m[1]) : null;
+  return n && n > 0 && n <= 100 ? n : null;
+}
+
+// Your side of the profit split, like 0.9 for "90/10". A blank split counts as all of it.
+export const splitShare = (split) => {
+  const n = parseFloat(String(split || "").split("/")[0]);
+  return n > 0 && n <= 100 ? n / 100 : 1;
+};
+
+// What a payout comes to from profit since the last one: what you can request (gross, after the
+// firm's percent and cap) and what reaches you after the split.
+export function payoutFigures(r = {}, cyclePnl = 0) {
+  const pct = Number(r.payoutPct) > 0 ? Number(r.payoutPct) / 100 : 1;
+  let gross = Math.max(0, cyclePnl) * pct;
+  if (Number(r.payoutCap) > 0) gross = Math.min(gross, Number(r.payoutCap));
+  return { gross: Math.round(gross), net: Math.round(gross * splitShare(r.split)), pct };
+}
+
+// Whether a funded account meets its plan's payout rules. Plans that set neither minimum days nor a
+// minimum payout aren't judged, since there's nothing to measure against.
+export function payoutEligible(r = {}, cyclePnl, winDays) {
+  if (!(cyclePnl > 0) || (!r.minDays && !r.minPayout)) return false;
+  if (r.minDays && !(winDays >= Number(r.minDays))) return false;
+  if (r.minPayout && payoutFigures(r, cyclePnl).gross < Number(r.minPayout)) return false;
+  return true;
 }
 
 export function blankRules(size) {
@@ -142,8 +177,17 @@ export function currentPhase(a) {
   return "eval";
 }
 
-export const rulesFor = (a, phase = currentPhase(a)) =>
-  (phase === "eval" ? a.rules?.eval : a.rules?.funded) || blankRules(a.size);
+export function rulesFor(a, phase = currentPhase(a)) {
+  const r = (phase === "eval" ? a.rules?.eval : a.rules?.funded) || blankRules(a.size);
+  if (!a.plan || !a.firm) return r;
+  // Accounts set up before 0.7.2 copied two things wrong from the plan library. Repair the copy as it's read,
+  // only where it still holds the old default, so rules you typed yourself are left alone.
+  const fresh = rulesFromPreset(a.firm, a.plan, a.size);
+  const out = { ...r };
+  if (phase === "eval" && r.lockFloor != null && Number(r.lockFloor) === Number(r.start) + 100 && fresh.eval.lockFloor == null && r.dd == fresh.eval.dd) out.lockFloor = null;
+  if (phase !== "eval" && out.payoutPct === undefined) out.payoutPct = fresh.funded.payoutPct;
+  return out;
+}
 
 // The day the current phase started; trades and payouts before it do not count toward its rules.
 export function phaseStart(a) {
@@ -156,7 +200,7 @@ export function phaseStart(a) {
 export const tradesForAccount = (a, trades) => trades.filter((t) => t.account && t.account === a.label);
 
 // Balance, drawdown floor, daily loss room, target progress and payout readiness, from closed trades.
-export function accountMetrics(a, allTrades, txns = [], today = isoDate()) {
+export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) {
   const phase = currentPhase(a);
   const r = rulesFor(a, phase);
   const start = Number(r.start) || Number(a.size) || 0;
@@ -254,9 +298,9 @@ export function accountMetrics(a, allTrades, txns = [], today = isoDate()) {
     m.hints.push({ kind: "breach", text: "Balance is at or below the drawdown floor." });
   if (a.status === "eval" && m.target && m.pnl >= m.target && (!m.minDays || m.tradingDays >= m.minDays) && m.consistencyOk)
     m.hints.push({ kind: "passed", text: "Profit target reached with the minimum days." });
-  if (a.status === "funded" && r.minDays && winDays != null && winDays >= r.minDays && (!r.minPayout || cyclePnl * 0.5 >= r.minPayout))
+  if (a.status === "funded" && payoutEligible(r, cyclePnl, winDays))
     m.hints.push({ kind: "payout", text: "Looks eligible for a payout request." });
-  if (a.status === "eval" && m.dllRoom != null && m.dllRoom <= m.dll * 0.25)
+  if (ACTIVE.has(a.status) && m.dllRoom != null && m.dllRoom <= m.dll * 0.25)
     m.hints.push({ kind: "dll", text: "Close to today's daily loss limit." });
   return m;
 }
@@ -401,7 +445,9 @@ export function parseAccountLabel(text) {
 export function accountFromLabel(text, label, extra = {}) {
   const p = parseAccountLabel(text);
   if (!p?.recognised) return null;
-  const size = p.size || 50000;
+  // An unknown size stays unknown (0) rather than a guessed 50K, unless the plan only comes in one size.
+  const sizes = p.planId ? planById(p.firm, p.planId)?.sizes || [] : [];
+  const size = p.size || (sizes.length === 1 ? sizes[0].size : 0);
   const preset = p.planId ? rulesFromPreset(p.firm, p.planId, size) : null;
   return newAccount({
     label,

@@ -86,7 +86,7 @@ test("payout estimates use the split and cap, and count trading days", () => {
   const a = newAccount({ status: "funded", size: 50000 });
   const rules = { split: "90/10", payoutCap: 1500, minPayout: 250 };
   const ready = payoutPlan(a, { phase: "funded", rules, cyclePnl: 2000, hints: [{ kind: "payout" }], trades: 5 }, "2026-12-22");
-  assert.deepEqual([ready.ready, ready.amount, ready.when], [true, 1500, "Ready now"]);
+  assert.deepEqual([ready.ready, ready.amount, ready.when], [true, 1350, "Ready now"]); // capped at $1,500 requested, 90% of that reaches you
   const later = payoutPlan(a, { phase: "funded", rules, cyclePnl: 600, minDays: 5, winDays: 3, hints: [], trades: 5 }, "2026-12-23");
   assert.equal(later.date, "2026-12-28"); // Thu 24, skip Fri 25 holiday and the weekend: 2 more winning days lands on Mon 28
   assert.equal(later.amount, 540);

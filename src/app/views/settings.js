@@ -37,13 +37,6 @@ function receiverText() {
 }
 let watching = false;
 
-function theme() {
-  try {
-    return localStorage.getItem("tj2_theme") || "light";
-  } catch {
-    return "light";
-  }
-}
 
 const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
@@ -69,6 +62,10 @@ export function renderSettings(root) {
       <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
+
+    <div class="group-label">Trading day</div>
+    <div class="f-seg" role="group" aria-label="Trading day" style="--n:2;--i:${app.settings.dayMode === "device" ? 1 : 0}"><i class="thumb" aria-hidden="true"></i>${[["session", "Futures session"], ["device", "Phone's calendar"]].map(([v, l]) => `<button type="button" data-daymode="${v}" aria-pressed="${(app.settings.dayMode === "device" ? "device" : "session") === v}">${l}</button>`).join("")}</div>
+    <p class="caption">${app.settings.dayMode === "device" ? "A trade counts on the date this phone shows when it closes." : "A trading day runs 6 PM to 5 PM New York time, like your firms count it. So a trade in the early hours in Asia counts toward the New York day it belongs to."}</p>
 
     <div class="group-label">Alerts</div>
     <div class="list"><button class="item" data-alerts><div class="grow"><div class="title">Rule alerts</div><div class="meta">${esc(alertSummary())}</div></div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button></div>
@@ -133,14 +130,11 @@ export function renderSettings(root) {
       if (await install()) toast("Added to your home screen");
       return renderSettings(root);
     }
-    const th = e.target.closest('[data-seg="theme"] button')?.dataset.v;
-    if (th) {
-      try {
-        localStorage.setItem("tj2_theme", th);
-      } catch {}
-      dispatchEvent(new Event("tj2:theme"));
-      renderSettings(root);
-      return;
+    const dm = e.target.closest("[data-daymode]")?.dataset.daymode;
+    if (dm) {
+      await saveRecords({ ...app.settings, dayMode: dm });
+      toast(dm === "device" ? "Days follow this phone's calendar" : "Days follow the futures session");
+      return renderSettings(root);
     }
     if (e.target.closest("[data-sync]")) {
       await loadAll();

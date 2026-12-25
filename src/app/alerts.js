@@ -1,6 +1,7 @@
 // Rule alerts: your phone tells you before a rule is broken. Thresholds live in Settings and sync with your journal.
 // There's no push server, so alerts come from the app itself: while it's open, or when it wakes with new trades.
 import { app } from "./store.js";
+import { tradingToday } from "./market.js";
 import { ACTIVE, accountMetrics } from "./model.js";
 import { isoDate } from "../format.js";
 import { ALERT_DEFAULTS, alertsFor, inQuietHours } from "./alert-rules.js";
@@ -27,7 +28,7 @@ const FIRED = "tj2_alerts_fired";
 export function checkAlerts() {
   if (app.demo || !app.loaded || !notifyAllowed()) return;
   const cfg = alertConfig();
-  const today = isoDate();
+  const today = tradingToday();
   let fired = {};
   try {
     fired = JSON.parse(localStorage.getItem(FIRED) || "{}");

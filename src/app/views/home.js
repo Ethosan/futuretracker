@@ -6,7 +6,7 @@ import { ACTIVE } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, money, cls, icon, niceDate, toast } from "../ui.js";
 import { banners, rowsFor } from "./journal.js";
-import { futuresStatus, nySession } from "../market.js";
+import { futuresStatus, nySession, tradingToday } from "../market.js";
 import { metricsFor, accountState, stateRow } from "./parts.js";
 import { installMode, install, installHidden, hideInstall, onInstallChange } from "../install.js";
 import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
@@ -68,7 +68,7 @@ let group = null;
 let todayOpen = false;
 
 export function renderHome(root) {
-  const today = isoDate();
+  const today = tradingToday();
   const all = app.enriched;
   const monthStart = today.slice(0, 8) + "01";
   const weekStart = (() => {
