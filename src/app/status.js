@@ -58,6 +58,7 @@ export function payoutPlan(a, m, today = isoDate()) {
     return Math.round(x);
   };
   if (m.phase === "eval") {
+    if (m.hints?.some((h) => h.kind === "passed") || a.status === "passed") return { ready: false, date: null, amount: null, when: "Passed. Payouts start once it's funded" };
     const left = m.target ? Math.max(0, m.target - m.pnl) : null;
     return { ready: false, date: null, amount: null, when: left ? `After you pass, ${money(left)} to go` : "After you pass" };
   }
@@ -66,10 +67,10 @@ export function payoutPlan(a, m, today = isoDate()) {
   if (m.minDays && m.winDays != null && m.winDays < m.minDays) {
     const n = m.minDays - m.winDays;
     const date = addTradingDays(plusDays(today, 1), n - 1);
-    return { ready: false, date, amount: cut(Math.max(m.cyclePnl, Number(r.minPayout) || 0)), when: `${niceDate(date, { weekday: "short", day: "numeric", month: "short" })}, after ${n} more winning ${n === 1 ? "day" : "days"}` };
+    return { ready: false, date, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: `${niceDate(date, { weekday: "short", day: "numeric", month: "short" })}, after ${n} more winning ${n === 1 ? "day" : "days"}` };
   }
-  if (r.minPayout && m.cyclePnl < Number(r.minPayout)) return { ready: false, date: null, amount: cut(Number(r.minPayout)), when: `${money(Number(r.minPayout) - m.cyclePnl)} more profit to go` };
-  return { ready: false, date: null, amount: cut(m.cyclePnl), when: "Check your firm's payout rules" };
+  if (r.minPayout && m.cyclePnl < Number(r.minPayout)) return { ready: false, date: null, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: `${money(Number(r.minPayout) - m.cyclePnl)} more profit to go` };
+  return { ready: false, date: null, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: m.cyclePnl > 0 ? "Check your firm's payout rules" : "No profit since the last payout yet" };
 }
 
 

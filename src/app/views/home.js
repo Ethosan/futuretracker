@@ -35,13 +35,17 @@ function clock() {
   return `<span class="ck-l">${why}NY ${s.open ? "closes" : "opens"} in</span><b class="num">${countdown(s.ms)}</b>`;
 }
 
+// Long totals step down a size so the hero number stays on one line.
+const fit = (el) => (el.dataset.len = el.textContent.length >= 11 ? "l" : el.textContent.length >= 9 ? "m" : "");
+
 // Counts a number from its old value to the new one.
 function countTo(el, from, to, fmt) {
-  if (still() || from === to) return (el.textContent = fmt(to));
+  if (still() || from === to) return (el.textContent = fmt(to)), fit(el);
   const t0 = performance.now();
   const step = (now) => {
     const k = Math.min(1, (now - t0) / 550);
     el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+    fit(el);
     if (k < 1 && el.isConnected) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -98,7 +102,7 @@ export function renderHome(root) {
     const list = p === "day" ? todays : p === "week" ? week : all.filter((t) => t.date >= monthStart);
     const n = list.length;
     const wins = list.filter((t) => (t.netPnl || 0) > 0).length;
-    const sub = n ? `${n} ${n === 1 ? "trade" : "trades"}, ${Math.round((wins / n) * 100)}% won` : "No trades yet";
+    const sub = n ? `${n} ${n === 1 ? "trade" : "trades"}, ${Math.round((wins / n) * 100)}% won` : { day: "No trades today", week: "No trades this week", month: "No trades this month" }[p];
     let labels = [], pts = [];
     if (p === "day") {
       let eq = 0;
@@ -156,7 +160,7 @@ export function renderHome(root) {
         : `<section class="panel empty"><h3>No accounts yet</h3><a class="btn primary" href="#accounts/new">Add an account</a></section>`
     }
     <section class="panel today${todayOpen ? " open" : ""}" data-today-panel>
-      <button type="button" class="t-head" data-today aria-expanded="${todayOpen}"><span class="h2">Today</span><span class="t-sum">${todays.length ? `${todays.length} ${todays.length === 1 ? "trade" : "trades"} <b class="num ${cls(sum(todays))}">${money(sum(todays), { sign: true })}</b>` : "No trades"}${icon("down", 'class="t-chev"')}</span></button>
+      <button type="button" class="t-head" data-today aria-expanded="${todayOpen}"><span class="h2">Today</span><span class="t-sum">${todays.length ? `${todays.length} ${todays.length === 1 ? "trade" : "trades"} <b class="num ${cls(sum(todays))}">${money(sum(todays), { sign: true })}</b>` : "No trades today"}${icon("down", 'class="t-chev"')}</span></button>
       <div class="collapse"><div class="collapse-in">
         <button type="button" class="f-row day-row" data-daynote>${icon("edit", 'class="dn-ic"')}<span class="f-main"><span class="f-title">Day note</span><span class="f-line">${esc(noteLine)}</span></span>${icon("chev", 'class="f-chev"')}</button>
         ${todays.length ? `<div class="list flat">${rowsFor([...todays].reverse())}</div>` : ""}
@@ -194,6 +198,7 @@ export function renderHome(root) {
   const scrub = root.querySelector("[data-scrub]");
   const vEl = root.querySelector("[data-hero-v]");
   const sEl = root.querySelector("[data-hero-s]");
+  fit(vEl);
   const at = (e) => {
     if (!shown.xy) return;
     const r = scrub.getBoundingClientRect();
@@ -201,6 +206,7 @@ export function renderHome(root) {
     const v = shown.pts[i];
     vEl.textContent = money(v, { sign: true });
     vEl.className = `hero-v num ${cls(v)}`;
+    fit(vEl);
     const lab = shown.labels[i];
     sEl.textContent = period === "day" ? (lab ? `Running total at ${lab}` : "Start of the day") : `Running total on ${niceDate(lab, { day: "numeric", month: "short" })}`;
     const [x, y] = shown.xy[i];
@@ -213,6 +219,7 @@ export function renderHome(root) {
     dot.hidden = true;
     vEl.textContent = money(shown.total, { sign: true });
     vEl.className = `hero-v num ${cls(shown.total)}`;
+    fit(vEl);
     sEl.textContent = shown.sub;
   };
   scrub.addEventListener("pointerdown", (e) => (scrub.setPointerCapture?.(e.pointerId), at(e)));

@@ -216,7 +216,8 @@ export function accountMetrics(a, allTrades, txns = [], today = isoDate()) {
   const consistency = pnl > 0 && bestDay ? (bestDay / pnl) * 100 : null;
   const sinceLastPayout = dayList.filter(([d]) => !lastPayout || d > lastPayout);
   const cyclePnl = sinceLastPayout.reduce((s, [, p]) => s + p, 0);
-  const winDays = r.winningDayMin ? sinceLastPayout.filter(([, p]) => p >= r.winningDayMin).length : null;
+  // A winning day is one at or above the firm's minimum, or any green day when the plan sets none.
+  const winDays = r.winningDayMin ? sinceLastPayout.filter(([, p]) => p >= r.winningDayMin).length : sinceLastPayout.filter(([, p]) => p > 0).length;
 
   const m = {
     phase,

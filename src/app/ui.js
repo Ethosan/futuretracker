@@ -11,7 +11,9 @@ export function usd(v, { sign = true, cents = true } = {}) {
     minimumFractionDigits: cents ? 2 : 0,
     maximumFractionDigits: cents ? 2 : 0,
   });
-  return (n < 0 ? "−" : sign && n > 0 ? "+" : "") + "$" + s;
+  // Anything that rounds to $0 shows as $0, never −$0 or +$0.
+  const r = cents ? Math.round(n * 100) : Math.round(n);
+  return (r < 0 ? "−" : sign && r > 0 ? "+" : "") + "$" + s;
 }
 export const usd0 = (v, sign = false) => usd(v, { sign, cents: false });
 export const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
@@ -171,8 +173,10 @@ export const segValue = (root, name) => $(`[data-seg="${name}"] button[aria-pres
 export function money(v, { sign = false } = {}) {
   const n = Number(v) || 0;
   const a = Math.abs(n);
-  const s = a >= 10000 ? (a / 1000).toFixed(a >= 100000 ? 0 : 1).replace(/\.0$/, "") + "k" : Math.round(a).toLocaleString("en-US");
-  return (n < 0 ? "−" : sign && n > 0 ? "+" : "") + "$" + s;
+  // Whole dollars; a million and up reads as $1.14M so it never runs off the screen.
+  const s = a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : Math.round(a).toLocaleString("en-US");
+  const r = Math.round(n);
+  return (r < 0 ? "−" : sign && r > 0 ? "+" : "") + "$" + s;
 }
 
 // Concentric progress rings, like Activity rings. Each ring: { v: 0 to 1 or null, tone }.
