@@ -39,6 +39,7 @@ export const COLUMNS = [
   "exitAt",
   "adherence",
   "grade",
+  "backtest",
 ];
 
 // Dollars per one point move, per contract. Micros first, then the full-size contracts.

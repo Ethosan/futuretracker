@@ -39,8 +39,14 @@ export function openAccountSheet(existing = null, onSaved) {
   const a = existing ? JSON.parse(JSON.stringify(existing)) : newAccount({ firm: "tradeify", firmName: "Tradeify" });
   const body = document.createElement("form");
   body.noValidate = true;
-  const firmOpts = [...FIRM_PRESETS.map((f) => [f.id, f.name]), ["personal", "Personal broker"], ["paper", "Paper / sim"], ["other", "Other firm"]];
+  const firmOpts = [...FIRM_PRESETS.map((f) => [f.id, f.name]), ["personal", "Personal broker"], ["paper", "Backtest or sim"], ["other", "Other firm"]];
   const isPreset = (id) => !!firmById(id);
+  // Under each firm: how much is filled in for you, so it reads like a catalogue, not a list of names.
+  const firmSub = (id) => {
+    const f = firmById(id);
+    if (f) return `${f.plans.length} ${f.plans.length === 1 ? "plan" : "plans"}, rules filled in`;
+    return { personal: "Your own money", paper: "Practice, kept apart from live", other: "Type the rules once" }[id] || "";
+  };
   // Plans you entered yourself before, kept as templates, come first.
   const mine = (firm) => savedPlans().filter((t) => t.firm === firm);
   function planOptions(firm, plan) {
@@ -92,7 +98,7 @@ export function openAccountSheet(existing = null, onSaved) {
   function render() {
     body.innerHTML = `
     <div class="group-label" style="margin-top:16px">Firm</div>
-    <div class="chips wrap firm-chips">${firmOpts.map(([v, l]) => `<button type="button" class="chip" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${markTile(firmMark(v === "other" ? "n-other" : v, app.logos), 20)}${esc(l.replace(" broker", "").replace("Paper / sim", "Paper"))}</button>`).join("")}</div>
+    <div class="firm-grid">${firmOpts.map(([v, l]) => `<button type="button" class="firm-tile" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${markTile(firmMark(v === "other" ? "n-other" : v, app.logos), 40)}<b>${esc(l.replace(" broker", "").replace("Paper / sim", "Backtest or sim"))}</b><span>${esc(firmSub(v))}</span></button>`).join("")}</div>
     ${picker()}
     ${a.firm === "personal" ? "" : `<div class="group-label">Rules <span class="faint">Tap any rule to change it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>`}
     <div class="form-group" style="margin-top:16px">
