@@ -27,12 +27,24 @@ export function rangeBounds(range, today = new Date()) {
 }
 
 // Adds account, firm and phase to each trade so filters and breakdowns can use them.
-export function enrich(trades, accounts, days = []) {
+// habits: { spotted: Map(id → tags), decisions: Map(id → { tag: "yes" | "no" }), review: bool, on: bool }.
+// A spotted tag counts once you approve it, or straight away when reviewing is off. One you dismiss never counts.
+export function habitsOf(id, habits) {
+  if (!habits?.on) return { tags: [], pending: [] };
+  const spotted = habits.spotted?.get(id) || [];
+  const d = habits.decisions?.get(id) || {};
+  const tags = spotted.filter((k) => d[k] === "yes" || (!habits.review && d[k] !== "no"));
+  const pending = habits.review ? spotted.filter((k) => !d[k]) : [];
+  return { tags, pending };
+}
+
+export function enrich(trades, accounts, days = [], habits = null) {
   const byLabel = new Map(accounts.map((a) => [a.label, a]));
   const byDay = new Map(days.map((d) => [d.date, d]));
   return trades.map((t) => {
     const a = byLabel.get(t.account || "Live") || null;
-    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm", _dayGrade: byDay.get(t.date)?.grade || "", _checkin: byDay.get(t.date)?.followed || "", _mood: byDay.get(t.date)?.mood || "" };
+    const h = habitsOf(t.id, habits);
+    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm", _dayGrade: byDay.get(t.date)?.grade || "", _checkin: byDay.get(t.date)?.followed || "", _mood: byDay.get(t.date)?.mood || "", _habits: h.tags, _habitsPending: h.pending };
   });
 }
 
@@ -100,6 +112,7 @@ export const DIMENSIONS = [
   { id: "grade", label: "Grade", keys: (t) => [t.grade || "Not graded"], sort: "key" },
   { id: "checkin", label: "Check-in: followed plan", keys: (t) => [{ yes: "Yes", partly: "Partly", no: "No" }[t._checkin] || "No check-in"] },
   { id: "mood", label: "Check-in: mood", keys: (t) => [t._mood || "No check-in"] },
+  { id: "habit", label: "Habits the app spotted", keys: (t) => (t._habits?.length ? t._habits : ["None spotted"]) },
   { id: "daygrade", label: "Day grade", keys: (t) => [t._dayGrade ? "Day " + t._dayGrade : "Day not graded"], sort: "key" },
   { id: "copy", label: "Copy trader", keys: (t) => [t.ct || "Own trade"] },
   { id: "hold", label: "Hold time", keys: (t) => {

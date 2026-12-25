@@ -11,6 +11,9 @@ import { metricsFor, accountState, stateRow } from "./parts.js";
 import { installMode, install, installHidden, hideInstall, onInstallChange } from "../install.js";
 import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
 import { openCheckin } from "../sheets/checkin.js";
+import { openHabitReview, pendingHabits } from "../sheets/habits.js";
+import { openRecap, recapFor, recapSeen } from "../sheets/recap.js";
+import { smartConfig, worstHours, hourRange } from "../smart.js";
 
 const sum = (list) => list.reduce((s, t) => s + (t.netPnl || 0), 0);
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -71,10 +74,11 @@ export function renderHome(root) {
   const today = tradingToday();
   const all = app.enriched;
   const monthStart = today.slice(0, 8) + "01";
+  // The trading week starts on Monday of the trading day, not this phone's calendar day.
   const weekStart = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    return isoDate(d);
+    const d = new Date(today + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
   })();
   const byTime = (x, y) => (x.date + (x.entryTime || x.exitTime || "")).localeCompare(y.date + (y.entryTime || y.exitTime || ""));
   const todays = all.filter((t) => t.date === today).sort(byTime);
@@ -87,12 +91,15 @@ export function renderHome(root) {
   const chores = [];
   const toCheck = app.accounts.filter((a) => a.autoCreated && !a.checked && ACTIVE.has(a.status));
   if (toCheck.length) chores.push({ text: toCheck.length === 1 ? "1 new account to check" : `${toCheck.length} new accounts to check`, href: `#account/${toCheck[0].id}` });
+  const smart = smartConfig(app.settings);
+  const toReview = smart.habits && smart.reviewHabits ? pendingHabits().length : 0;
+  if (toReview) chores.unshift({ text: toReview === 1 ? "1 habit tag to review" : `${toReview} habit tags to review`, action: "habits" });
   const untagged = week.filter((t) => !t.strat).length;
   if (untagged) chores.push({ text: `${untagged} to tag`, href: "#insights/setups" });
   const lastWeek = (() => {
-    const d = new Date(weekStart + "T12:00");
-    d.setDate(d.getDate() - 7);
-    return isoDate(d);
+    const d = new Date(weekStart + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 7);
+    return d.toISOString().slice(0, 10);
   })();
   if (all.some((t) => t.date >= lastWeek && t.date < weekStart) && !app.reviews.some((r) => r.week === lastWeek && r.reviewed)) chores.push({ text: "Review last week", href: "#insights/weekly" });
 
@@ -130,6 +137,20 @@ export function renderHome(root) {
   const total = metrics.length || 1;
   const note = dayNote(today);
   const noteLine = hasNote(note) ? [note.grade && `Grade ${note.grade}`, note.satOut && "Sat out", (note.review || note.plan || "").split("\n")[0]].filter(Boolean).join(" · ") : "Plan the session or note how it went";
+  // At most one piece of help at a time, the most urgent first: a warning while you trade in an hour you
+  // usually lose in, then last week's recap early in the week.
+  const smartLine = (() => {
+    if (smart.hours && futuresStatus().state === "open") {
+      const bad = worstHours(all).get(new Date().getHours());
+      if (bad) return { tone: "warn", text: `You've lost ${bad.lost} of your last ${bad.n} trades ${hourRange(bad.hour)}`, action: "" };
+    }
+    const dow = new Date(today + "T12:00:00Z").getUTCDay();
+    if (smart.recap && (dow === 1 || dow === 2) && !recapSeen(weekStart)) {
+      const r = recapFor(weekStart);
+      if (r) return { tone: "blue", text: `Last week ${money(r.net, { sign: true })}. See the recap`, action: "recap" };
+    }
+    return null;
+  })();
   const cur = periodData(period);
   const r0 = rowsHtml();
   const mode = installHidden() ? null : installMode();
@@ -148,7 +169,8 @@ export function renderHome(root) {
         <path data-area fill="url(#ftArea)"/><path data-line class="hc-line" fill="none" pathLength="1" vector-effect="non-scaling-stroke"/></svg><i class="hc-dot" data-dot hidden></i></div>
     </div>
     <div class="f-seg" role="group" aria-label="Period" style="--n:3;--i:${PERIODS.indexOf(period)}"><i class="thumb" aria-hidden="true"></i>${PERIODS.map((p) => `<button type="button" data-period="${p}" aria-pressed="${p === period}">${{ day: "Day", week: "Week", month: "Month" }[p]}</button>`).join("")}</div>
-    ${chores.length ? `<div class="pills">${chores.slice(0, 2).map((p) => `<a class="pill-line blue" href="${p.href}"><i></i><span class="ellipsis">${esc(p.text)}</span></a>`).join("")}</div>` : ""}
+    ${smartLine ? `<button type="button" class="smart-line ${smartLine.tone}" ${smartLine.action ? `data-smart="${smartLine.action}"` : "disabled"}><i></i><span>${esc(smartLine.text)}</span>${smartLine.action ? icon("chev", 'class="f-chev"') : ""}</button>` : ""}
+    ${chores.length ? `<div class="pills">${chores.slice(0, 2).map((p) => (p.action ? `<button type="button" class="pill-line blue" data-smart="${p.action}"><i></i><span class="ellipsis">${esc(p.text)}</span></button>` : `<a class="pill-line blue" href="${p.href}"><i></i><span class="ellipsis">${esc(p.text)}</span></a>`)).join("")}</div>` : ""}
     ${
       metrics.length
         ? `<section class="panel">
@@ -273,6 +295,9 @@ export function renderHome(root) {
       e.target.closest("[data-today]").setAttribute("aria-expanded", String(todayOpen));
       return;
     }
+    const sm = e.target.closest("[data-smart]")?.dataset.smart;
+    if (sm === "habits") return openHabitReview();
+    if (sm === "recap") return openRecap(weekStart, () => renderHome(root));
     if (e.target.closest("[data-daynote]")) return openDaySheet(today);
     if (e.target.closest("[data-checkin]")) return openCheckin(today);
     if (e.target.closest("[data-install]")) {

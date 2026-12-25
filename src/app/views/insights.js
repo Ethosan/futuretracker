@@ -242,6 +242,7 @@ function behavior(list) {
     ${pair(fol, brk, "Followed", "Broke it")}
 
     ${g.length ? `<div class="h-head"><h2>Gambles</h2></div>${pair(ng, g, "Planned", "Gambles")}` : ""}
+    ${list.some((t) => t._habits?.length) ? `<div class="h-head"><h2>Habits the app spotted</h2></div>${pair(list.filter((t) => !t._habits?.length), list.filter((t) => t._habits?.length), "Clean trades", "With a habit")}${bars(breakdown(list, "habit").filter((r) => r.key !== "None spotted"))}` : ""}
     <div class="h-head"><h2>Mistakes</h2></div>
     ${mc.slipped.n ? pair2(mc) : ""}
     ${bars(breakdown(list, "mistake"))}

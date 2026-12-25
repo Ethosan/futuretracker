@@ -1,5 +1,6 @@
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
 import { app, saveRecords, removeRecord, syncStatus, loadAll } from "../store.js";
+import { smartConfig } from "../smart.js";
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { tradesToCsv } from "../../csv.js";
 import { tradeToRow } from "../../trade.js";
@@ -41,6 +42,7 @@ let watching = false;
 const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
 export function renderSettings(root) {
+  const smart = smartConfig(app.settings);
   if (!watching) {
     watching = true;
     onReceiver(() => {
@@ -66,6 +68,17 @@ export function renderSettings(root) {
     <div class="group-label">Trading day</div>
     <div class="f-seg" role="group" aria-label="Trading day" style="--n:2;--i:${app.settings.dayMode === "device" ? 1 : 0}"><i class="thumb" aria-hidden="true"></i>${[["session", "Futures session"], ["device", "Phone's calendar"]].map(([v, l]) => `<button type="button" data-daymode="${v}" aria-pressed="${(app.settings.dayMode === "device" ? "device" : "session") === v}">${l}</button>`).join("")}</div>
     <p class="caption">${app.settings.dayMode === "device" ? "A trade counts on the date this phone shows when it closes." : "A trading day runs 6 PM to 5 PM New York time, like your firms count it. So a trade in the early hours in Asia counts toward the New York day it belongs to."}</p>
+
+    <div class="group-label">Smart help</div>
+    <div class="list">${[
+      ["size", "Size limit for today", "Contracts one full stop can take on each account"],
+      ["habits", "Habit tags", "Spots revenge trades and overtrading"],
+      ...(smart.habits ? [["reviewHabits", "Review tags first", smart.reviewHabits ? "You approve each tag" : "Tags go on by themselves"]] : []),
+      ["hours", "Worst-hours warning", "A note on Home while you trade in an hour you usually lose in"],
+      ["recap", "Monday recap", "Last week in a few lines, early in the week"],
+    ]
+      .map(([k, t, d]) => `<div class="item"><div class="grow"><div class="title">${t}</div><div class="meta">${d}</div></div><input type="checkbox" class="toggle" data-smart-set="${k}" aria-label="${t}" ${smart[k] ? "checked" : ""}></div>`)
+      .join("")}</div>
 
     <div class="group-label">Alerts</div>
     <div class="list"><button class="item" data-alerts><div class="grow"><div class="title">Rule alerts</div><div class="meta">${esc(alertSummary())}</div></div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button></div>
@@ -161,6 +174,11 @@ export function renderSettings(root) {
     const v = e.target.loc.value.trim();
     if (v && !locs.includes(v)) await saveRecords({ ...app.settings, locations: [...locs, v] });
   };
+  for (const el of root.querySelectorAll("[data-smart-set]"))
+    el.onchange = async () => {
+      await saveRecords([{ ...app.settings, smart: { ...smartConfig(app.settings), [el.dataset.smartSet]: el.checked } }]);
+      renderSettings(root);
+    };
   const rx = $("[data-receive]", root);
   if (rx)
     rx.onchange = () => {

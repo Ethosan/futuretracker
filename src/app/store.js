@@ -6,6 +6,7 @@ import { migrateLegacy, backdateAutoAccounts } from "./model.js";
 import { enrich } from "./analytics.js";
 import { demoSeed } from "./demo.js";
 import { setDayMode } from "./market.js";
+import { smartConfig, spotHabits } from "./smart.js";
 
 const FILTER_KEY = "tj2_filters";
 const defaultFilters = () => ({ range: "all", accounts: [], firms: [], phases: [], instruments: [], statuses: [], gamble: "include" });
@@ -61,10 +62,35 @@ function readMeta(records) {
   app.reviews = records.filter((r) => r.kind === "review" && !r.deleted);
   app.days = records.filter((r) => r.kind === "day" && !r.deleted);
   app.plans = records.filter((r) => r.kind === "plan" && !r.deleted);
+  app.habitRecs = records.filter((r) => r.kind === "habit" && !r.deleted);
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
   if (s) app.settings = { ...app.settings, ...s };
   setDayMode(app.settings.dayMode);
-  app.enriched = enrich(app.trades, app.accounts, app.days);
+  app.enriched = enrich(app.trades, app.accounts, app.days, habitState());
+}
+
+// Habit tags the app spots, with your approvals. Worked out again whenever trades or approvals change.
+let spottedFor = null;
+let spotted = new Map();
+export function habitState() {
+  const cfg = smartConfig(app.settings);
+  if (spottedFor !== app.trades) {
+    spottedFor = app.trades;
+    spotted = spotHabits(app.trades);
+  }
+  return { on: cfg.habits, review: cfg.reviewHabits, spotted, decisions: new Map((app.habitRecs || []).map((r) => [r.tradeId, r.tags || {}])) };
+}
+
+// Approve or dismiss spotted tags. decisions: [{ tradeId, tag, ok }].
+export async function decideHabits(decisions) {
+  const byTrade = new Map();
+  const have = new Map((app.habitRecs || []).map((r) => [r.tradeId, r]));
+  for (const { tradeId, tag, ok } of decisions) {
+    const rec = byTrade.get(tradeId) || { ...(have.get(tradeId) || { id: "habit_" + tradeId, kind: "habit", tradeId, tags: {} }) };
+    rec.tags = { ...rec.tags, [tag]: ok ? "yes" : "no" };
+    byTrade.set(tradeId, rec);
+  }
+  if (byTrade.size) await saveRecords([...byTrade.values()]);
 }
 
 export async function loadAll() {
@@ -163,7 +189,7 @@ export async function refreshTrades() {
   } catch (e) {
     app.loadError = e.name === "NeedsSignIn" ? "signin" : e.message;
   }
-  app.enriched = enrich(app.trades, app.accounts, app.days);
+  app.enriched = enrich(app.trades, app.accounts, app.days, habitState());
   await autoMigrate(app.meta.everything());
   emit();
 }

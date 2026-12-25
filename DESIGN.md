@@ -39,3 +39,14 @@ Nothing is wider than the phone: every row can shrink, text wraps or ends in an 
 - Rule alerts (More > Alerts): near the daily loss limit, low drawdown room, consistency before a payout, payout ready and evaluation passed, each with a switch and a threshold, plus quiet hours that never hide a broken rule. A lock-screen preview follows your settings. Alerts come from the app itself (no push server), once a day per account and rule.
 - After-close check-in: after New York's 4 PM close on a day you traded, a short sheet asks whether you followed your plan (required), how it felt and one thing to remember, then shows your streak and the week. Also from Home's Today. Insights can split trades by it.
 - Add account: firm chips, plan cards (the library plus "Saved by you"), a rules summary you can tap to edit, where the rules came from, and switches to save the plan and to set up new accounts on it by themselves when the extension brings them in.
+
+## 0.8 Smart help
+
+Four things that work themselves out, each with its own switch under Settings > Smart help:
+
+- **Size limit for today**: on each account's row and page, the contracts one full stop can take without passing the daily loss limit or the drawdown floor, capped by the firm's contract limit. Risk per contract comes from logged stops, else usual losses.
+- **Habit tags**: Revenge (back in within 15 minutes of a loss, same size or more) and Overtrading (past twice your usual day). Spotted tags wait in a review sheet (one row per trade idea, copies together) with Approve all, unless "Review tags first" is off. Dismissed tags never count. Approved tags show in Insights > Behaviour.
+- **Worst-hours warning**: one line on Home while futures are open and you're in an hour where you've won 35% or less of your last trades (8 or more).
+- **Monday recap**: one line on Home on Monday and Tuesday, opening a short sheet; put away once opened.
+
+Home shows at most one smart line, and the review prompt sits with the other small jobs as a pill.
