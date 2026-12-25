@@ -5,8 +5,8 @@ The mark is an iceberg with an equity curve climbing its peak: the profit you se
 | What | Where |
 |---|---|
 | Mark | `public/icon.svg` (source and favicon), its PNGs in `public/`, and `extension/icon*.png` |
-| Second version | `public/icon-glass.svg`, the darker blue one |
-| Colours | Sky `#eef6ff` to `#bfdcfb`, sea `#2f8ff5` to `#0a4fb5`, line and buttons `#0b6fe8` |
+| Form | One solid shape: the same outline and shaded faces run from the peak through the waterline to the keel, lit from the left. The equity curve is the ridge of the ice and ends at the peak |
+| Colours | Sky `#1b66d6` to `#5aa9ff`, sea `#0f4fb8` to `#04173f`, white line. Buttons in the app are `#0b6fe8` |
 | Name | Floe, never in capitals |
 
 [DESIGN.html](DESIGN.html) and `tokens.json` describe the older classic layout at `/classic.html` (charcoal and lime), from before the name and icon changed.
