@@ -54,3 +54,14 @@ self.addEventListener("fetch", e => {
     }))
   );
 });
+
+// Tapping a rule alert opens the app (or brings it to the front) on Home.
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+      const open = list.find(c => new URL(c.url).pathname === "/");
+      return open ? open.focus() : self.clients.openWindow("/#today");
+    })
+  );
+});

@@ -1,7 +1,7 @@
 // Add or edit a prop firm account: firm and plan presets fill the rules, which stay editable.
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { app, saveRecords, removeRecord, saveTrades } from "../store.js";
-import { STATUSES, FUNDED_BY, newAccount, rulesFromPreset, firmById, planById, uid, blankRules, shortSize } from "../model.js";
+import { STATUSES, FUNDED_BY, newAccount, rulesFromPreset, firmById, planById, uid, blankRules, shortSize, templateFrom } from "../model.js";
 import { openSheet, esc, toast, confirmSheet, $ } from "../ui.js";
 import { isoDate } from "../../format.js";
 
@@ -32,16 +32,22 @@ function rulesFields(prefix, r, title) {
   </div>`;
 }
 
+export const savedPlans = () => app.plans || [];
+const planLabel = (t) => [t.planName || "Plan", t.size ? shortSize(t.size) : ""].filter(Boolean).join(" ");
 export function openAccountSheet(existing = null, onSaved) {
   const a = existing ? JSON.parse(JSON.stringify(existing)) : newAccount({ firm: "tradeify", firmName: "Tradeify" });
   const body = document.createElement("form");
   body.noValidate = true;
   const firmOpts = [...FIRM_PRESETS.map((f) => [f.id, f.name]), ["personal", "Personal broker"], ["paper", "Paper / sim"], ["other", "Other firm"]];
   const isPreset = (id) => !!firmById(id);
+  // Plans you entered yourself before, kept as templates, come first.
+  const mine = (firm) => savedPlans().filter((t) => t.firm === firm);
   function planOptions(firm, plan) {
     const f = firmById(firm);
-    if (!f) return `<option value="">Custom</option>`;
-    return `<option value="">Custom</option>` + f.plans.map((p) => `<option value="${p.id}" ${p.id === plan ? "selected" : ""}>${esc(p.name)}${p.type === "instant" ? " (instant)" : ""}</option>`).join("");
+    const saved = mine(firm);
+    const savedOpts = saved.length ? `<optgroup label="Your saved plans">${saved.map((t) => `<option value="saved:${t.id}" ${a.planTemplate === t.id ? "selected" : ""}>${esc(planLabel(t))}</option>`).join("")}</optgroup>` : "";
+    if (!f) return `<option value="" ${a.planTemplate ? "" : "selected"}>Custom</option>` + savedOpts;
+    return `<option value="">Custom</option>` + savedOpts + `<optgroup label="${esc(f.name)}">` + f.plans.map((p) => `<option value="${p.id}" ${p.id === plan && !a.planTemplate ? "selected" : ""}>${esc(p.name)}${p.type === "instant" ? " (instant)" : ""}</option>`).join("") + `</optgroup>`;
   }
   function sizeOptions(firm, plan, size) {
     const p = planById(firm, plan);
@@ -51,15 +57,50 @@ export function openAccountSheet(existing = null, onSaved) {
   }
   const date = (k, label) =>
     `<div class="field"><label for="ac-${k}">${label}</label><input id="ac-${k}" name="${k}" type="date" value="${esc(a[k] || "")}"></div>`;
+  const money0 = (v) => (v == null || v === "" ? "None" : "$" + Number(v).toLocaleString("en-US"));
+  function summary() {
+    const e = a.rules?.eval || {}, f = a.rules?.funded || {};
+    const dd = { eod: "end of day", intraday: "intraday", static: "static" };
+    const rows = [
+      ["Size", a.size ? shortSize(a.size) : "—", "ac-size"],
+      ["Profit target", money0(e.target), "eval-target"],
+      ["Drawdown", e.dd ? `${money0(e.dd)}, ${dd[e.ddType] || "trailing"}` : "None", "eval-dd"],
+      ["Daily loss", money0(e.dll), "eval-dll"],
+      ["Consistency", e.consistency ? e.consistency + "%" : "None", "eval-consistency"],
+      ["Min days", e.minDays ?? "None", "eval-minDays"],
+      ["Funded drawdown", f.dd ? `${money0(f.dd)}, ${dd[f.ddType] || "trailing"}` : "None", "funded-dd"],
+      ["Funded consistency", f.consistency ? f.consistency + "%" : "None", "funded-consistency"],
+      ["Payout cap", money0(f.payoutCap), "funded-payoutCap"],
+      ["Split", f.split || "None", "funded-split"],
+    ];
+    return `<div class="rules-sum">${rows.map(([k, v, id]) => `<button type="button" class="rs" data-jump="${id}"><span>${esc(k)}</span><b class="num">${esc(String(v))}</b></button>`).join("")}</div>`;
+  }
+  const source = () =>
+    a.planTemplate ? "From the plan you saved last time." : a.plan ? "From the plan library. Check them against your firm's dashboard once." : "Type the rules once and they're saved as your plan.";
+  function picker() {
+    if (a.firm === "personal") return "";
+    const f = firmById(a.firm);
+    const saved = mine(a.firm);
+    const cards = [
+      ...saved.map((t) => ({ v: "saved:" + t.id, l: planLabel(t), sub: "Saved by you", on: a.planTemplate === t.id })),
+      ...(f ? f.plans.map((p) => ({ v: p.id, l: p.name, sub: p.type === "instant" ? "Instant funding" : `${p.sizes.length} sizes`, on: a.plan === p.id && !a.planTemplate })) : []),
+      { v: "", l: "Custom", sub: "Type the rules yourself", on: !a.plan && !a.planTemplate },
+    ];
+    return `<div class="group-label">Plan</div><div class="plan-cards">${cards.map((c) => `<button type="button" class="plan-card" data-plan-pick="${esc(c.v)}" aria-pressed="${c.on}"><b>${esc(c.l)}</b><span class="${c.sub === "Saved by you" ? "saved" : ""}">${esc(c.sub)}</span></button>`).join("")}</div>`;
+  }
   function render() {
     body.innerHTML = `
+    <div class="group-label" style="margin-top:16px">Firm</div>
+    <div class="chips wrap firm-chips">${firmOpts.map(([v, l]) => `<button type="button" class="chip" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${esc(l.replace(" broker", "").replace("Paper / sim", "Paper"))}</button>`).join("")}</div>
+    ${picker()}
+    ${a.firm === "personal" ? "" : `<div class="group-label">Rules <span class="faint">Tap any rule to change it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>`}
     <div class="form-group" style="margin-top:16px">
-      <div class="field"><label for="ac-firm">Firm</label><select id="ac-firm" name="firm">${firmOpts
+      <div class="field" hidden><label for="ac-firm">Firm</label><select id="ac-firm" name="firm">${firmOpts
         .map(([v, l]) => `<option value="${v}" ${a.firm === v ? "selected" : ""}>${esc(l)}</option>`)
         .join("")}</select></div>
       ${a.firm === "other" ? `<div class="field"><label for="ac-firmName">Firm name</label><input id="ac-firmName" name="firmName" value="${esc(a.firmName)}"></div>` : ""}
-      ${a.firm === "personal" ? "" : `<div class="field"><label for="ac-plan">Plan</label><select id="ac-plan" name="plan">${planOptions(a.firm, a.plan)}</select></div>`}
-      ${!isPreset(a.firm) && a.firm !== "personal" ? `<div class="field"><label for="ac-planName">Plan name</label><input id="ac-planName" name="planName" value="${esc(a.planName)}"></div>` : ""}
+      ${a.firm === "personal" ? "" : `<div class="field" hidden><label for="ac-plan">Plan</label><select id="ac-plan" name="plan">${planOptions(a.firm, a.plan)}</select></div>`}
+      ${(!isPreset(a.firm) || !a.plan) && a.firm !== "personal" ? `<div class="field"><label for="ac-planName">Plan name</label><input id="ac-planName" name="planName" value="${esc(a.planName)}"></div>` : ""}
       ${a.firm === "personal" ? "" : `<div class="field"><label for="ac-size">Size</label><select id="ac-size" name="size">${sizeOptions(a.firm, a.plan, a.size)}</select></div>`}
       <div class="field"><label for="ac-status">Status</label><select id="ac-status" name="status">${STATUSES.map(
         (s) => `<option value="${s.id}" ${a.status === s.id ? "selected" : ""}>${s.label}</option>`,
@@ -67,7 +108,7 @@ export function openAccountSheet(existing = null, onSaved) {
     </div>
     <p class="form-note">${isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
     <div class="form-group">
-      <div class="field"><label for="ac-label">Account ID</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
+      <div class="field"><label for="ac-label">Account number</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
       <div class="field"><label for="ac-nick">Nickname</label><input id="ac-nick" name="nickname" placeholder="Optional" value="${esc(a.nickname)}"></div>
       <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate, TradeSystem" value="${esc(a.platform)}"></div>
     </div>
@@ -85,8 +126,11 @@ export function openAccountSheet(existing = null, onSaved) {
       ${date("closedAt", "Closed")}
     </div>
     ${existing ? "" : `<div class="form-group"><div class="field"><label for="ac-addfee">Log the fee</label><span class="small muted grow">Adds the price as an expense</span><input id="ac-addfee" name="addFee" type="checkbox" class="toggle" checked></div></div>`}
-    ${a.firm === "personal" ? "" : rulesFields("eval", a.rules?.eval, "Evaluation rules")}
-    ${a.firm === "personal" ? "" : rulesFields("funded", a.rules?.funded, "Funded rules")}
+    ${a.firm === "personal" || a.firm === "paper" ? "" : `<div class="form-group">
+      <div class="field"><label for="ac-savePlan">Save as my plan</label><span class="small muted grow">Next time, pick it and every rule is already filled in</span><input id="ac-savePlan" name="savePlan" type="checkbox" class="toggle" ${a.planTemplate || !a.plan ? "checked" : ""}></div>
+      <div class="field"><label for="ac-autoAdd">Add new ones by itself</label><span class="small muted grow">When the extension brings in an account on this plan, it's set up with these rules</span><input id="ac-autoAdd" name="autoAdd" type="checkbox" class="toggle" ${(savedPlans().find((t) => t.id === a.planTemplate)?.autoAdd ?? true) ? "checked" : ""}></div>
+    </div>`}
+    ${a.firm === "personal" ? "" : `<details class="fold all-rules" data-allrules><summary><span>All rules</span></summary>${rulesFields("eval", a.rules?.eval, "Evaluation")}${rulesFields("funded", a.rules?.funded, "Funded")}</details>`}
     <div class="form-group"><div class="field stack"><label for="ac-notes">Notes</label><textarea id="ac-notes" name="notes" rows="3">${esc(a.notes || "")}</textarea></div></div>
     ${existing ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete account</button><p class="form-note">Deleting an account keeps its trades. They show under their Account ID.</p>` : ""}
   `;
@@ -109,6 +153,11 @@ export function openAccountSheet(existing = null, onSaved) {
   render();
   body.addEventListener("change", (e) => {
     const n = e.target.name;
+    if (n && n.includes(".")) {
+      readForm();
+      const sum = body.querySelector(".rules-sum");
+      if (sum) sum.outerHTML = summary();
+    }
     if (n === "firm" || n === "plan" || n === "size") {
       readForm();
       if (n === "firm") {
@@ -120,6 +169,16 @@ export function openAccountSheet(existing = null, onSaved) {
         a.planName = "";
         if (a.firm === "personal") a.status = "live";
       }
+      if (n === "plan" && e.target.value.startsWith("saved:")) {
+        const t = savedPlans().find((x) => x.id === e.target.value.slice(6));
+        if (t) {
+          Object.assign(a, { plan: "", planTemplate: t.id, planName: t.planName, size: t.size || a.size, rules: JSON.parse(JSON.stringify(t.rules)) });
+          if (!existing && t.price != null) a.cost = t.price;
+        }
+        return render();
+      }
+      if (n === "plan") a.planTemplate = "";
+      if (n === "firm") a.planTemplate = "";
       if (n === "plan") {
         a.plan = e.target.value;
         const p = planById(a.firm, a.plan);
@@ -131,7 +190,7 @@ export function openAccountSheet(existing = null, onSaved) {
         const fresh = rulesFromPreset(a.firm, a.plan, a.size);
         a.rules = fresh;
         if (!existing) a.cost = fresh.price;
-      } else if (n !== "firm") {
+      } else if (n !== "firm" && !(n === "size" && a.planTemplate)) {
         a.rules = { ...a.rules, eval: { ...a.rules.eval, start: a.size }, funded: { ...a.rules.funded, start: a.size } };
       }
       render();
@@ -143,7 +202,27 @@ export function openAccountSheet(existing = null, onSaved) {
       if (k && body.elements[k] && !body.elements[k].value) body.elements[k].value = today;
     }
   });
+  const pick = (name, value) => {
+    const sel = body.elements[name];
+    if (!sel) return;
+    if (![...sel.options].some((o) => o.value === value)) sel.add(new Option(value, value));
+    sel.value = value;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  };
   body.addEventListener("click", async (e) => {
+    const fp = e.target.closest("[data-firm-pick]")?.dataset.firmPick;
+    if (fp != null) return pick("firm", fp);
+    const pp = e.target.closest("[data-plan-pick]");
+    if (pp) return pick("plan", pp.dataset.planPick);
+    const j = e.target.closest("[data-jump]")?.dataset.jump;
+    if (j) {
+      const d = body.querySelector("[data-allrules]");
+      if (d && j !== "ac-size") d.open = true;
+      const el = body.querySelector("#" + j);
+      el?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      setTimeout(() => el?.focus(), 200);
+      return;
+    }
     if (e.target.closest("[data-delete]")) {
       if (await confirmSheet("Delete this account?", "Its trades stay in your journal. Its fees and payouts are deleted.")) {
         for (const t of app.txns.filter((x) => x.accountId === a.id)) await removeRecord(t);
@@ -169,6 +248,13 @@ export function openAccountSheet(existing = null, onSaved) {
       }
       a.checked = true;
       const recs = [a];
+      // A plan you entered by hand is kept, with both stages' rules and payout rules, for the next account like it.
+      const tpl = body.elements.savePlan?.checked ? templateFrom(a, { force: true }) : null;
+      if (tpl) tpl.autoAdd = !!body.elements.autoAdd?.checked;
+      if (tpl) {
+        recs.push(tpl);
+        a.planTemplate = tpl.id;
+      }
       if (!existing && body.elements.addFee?.checked && a.cost)
         recs.push({ id: uid("txn"), kind: "txn", accountId: a.id, date: a.purchasedAt || isoDate(), type: "Evaluation fee", amount: a.cost, pending: false, note: "" });
       if (existing && existing.label !== a.label) a.previousLabels = [...new Set([...(existing.previousLabels || []), existing.label])];

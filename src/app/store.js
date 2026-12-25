@@ -16,6 +16,8 @@ export const app = {
   accounts: [],
   txns: [],
   reviews: [],
+  days: [],
+  plans: [],
   settings: { id: "settings", kind: "settings", locations: ["Home", "Camp", "Out"], defaultLocation: "" },
   filters: defaultFilters(),
   meta: null,
@@ -56,17 +58,21 @@ function readMeta(records) {
   app.accounts = records.filter((r) => r.kind === "account" && !r.deleted);
   app.txns = records.filter((r) => r.kind === "txn" && !r.deleted);
   app.reviews = records.filter((r) => r.kind === "review" && !r.deleted);
+  app.days = records.filter((r) => r.kind === "day" && !r.deleted);
+  app.plans = records.filter((r) => r.kind === "plan" && !r.deleted);
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
   if (s) app.settings = { ...app.settings, ...s };
-  app.enriched = enrich(app.trades, app.accounts);
+  app.enriched = enrich(app.trades, app.accounts, app.days);
 }
 
 export async function loadAll() {
   if (!app.meta) makeMeta();
   if (app.demo && !app.seeded) {
     app.seeded = true;
-    const seeded = demoSeed(await getStore().loadTrades());
-    for (const t of seeded.trades) await getStore().update(tradeToRow(t));
+    const before = await getStore().loadTrades();
+    const have = new Set(before.map((t) => t.id));
+    const seeded = demoSeed(before);
+    for (const t of seeded.trades) await (have.has(t.id) ? getStore().update(tradeToRow(t)) : getStore().append(tradeToRow(t)));
     await app.meta.put(seeded.records);
   }
   app.loadError = "";
@@ -154,7 +160,7 @@ export async function refreshTrades() {
   } catch (e) {
     app.loadError = e.name === "NeedsSignIn" ? "signin" : e.message;
   }
-  app.enriched = enrich(app.trades, app.accounts);
+  app.enriched = enrich(app.trades, app.accounts, app.days);
   await autoMigrate(app.meta.everything());
   emit();
 }

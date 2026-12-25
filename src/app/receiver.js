@@ -4,7 +4,7 @@ import { fromTradeSystem } from "../closed-trades.js";
 import { getStore } from "../state.js";
 import { tradeToRow, outcomeOf } from "../trade.js";
 import { app, accountByLabel, saveRecords, refreshTrades, ensureHeaders } from "./store.js";
-import { accountFromLabel } from "./model.js";
+import { accountFromLabel, matchSavedPlan } from "./model.js";
 import { guessSession } from "./sheets/trade.js";
 
 const OFF_KEY = "tj2_receive";
@@ -98,7 +98,12 @@ export async function receive(batch) {
   for (const { trade, row } of items) {
     if (accountByLabel(trade.account) || fresh.has(trade.account)) continue;
     const acc = accountFromLabel(row.name, trade.account, { activatedAt: trade.date, purchasedAt: trade.date });
-    if (acc) fresh.set(trade.account, acc);
+    if (!acc) continue;
+    // A plan you saved by hand before fills the rules the app doesn't know.
+    // With "Add new ones by itself" on, it needs no checking either.
+    const saved = matchSavedPlan(acc, app.plans);
+    if (saved) Object.assign(acc, { rules: JSON.parse(JSON.stringify(saved.rules)), planTemplate: saved.id, cost: saved.price ?? acc.cost, checked: saved.autoAdd !== false });
+    fresh.set(trade.account, acc);
   }
   if (fresh.size) await saveRecords([...fresh.values()]);
   let count = 0;

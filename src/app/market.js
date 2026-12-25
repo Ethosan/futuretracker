@@ -74,3 +74,17 @@ export function span(ms) {
   if (m >= 60) return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
   return `${m}m`;
 }
+
+// A day the New York market trades (weekdays, not exchange holidays).
+export function isTradingDay(day) {
+  const dow = new Date(day + "T12:00:00Z").getUTCDay();
+  return dow > 0 && dow < 6 && !NYSE_CLOSED.has(day);
+}
+
+// The trading day that is n trading days after a day (n = 0 is the next one on or after it).
+export function addTradingDays(day, n) {
+  let d = day;
+  while (!isTradingDay(d)) d = addDays(d, 1);
+  for (let i = 0; i < n; i++) do d = addDays(d, 1); while (!isTradingDay(d));
+  return d;
+}

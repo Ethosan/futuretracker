@@ -1,5 +1,5 @@
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
-import { app, saveRecords, syncStatus, loadAll } from "../store.js";
+import { app, saveRecords, removeRecord, syncStatus, loadAll } from "../store.js";
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { tradesToCsv } from "../../csv.js";
 import { tradeToRow } from "../../trade.js";
@@ -9,6 +9,14 @@ import { esc, toast, icon, confirmSheet, seg, $ } from "../ui.js";
 import scriptSource from "../../apps-script.gs?raw";
 import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
 import { installMode, install, isInstalled } from "../install.js";
+import { openAlertsSheet } from "../sheets/alerts.js";
+import { alertConfig, notifyAllowed } from "../alerts.js";
+
+function alertSummary() {
+  const c = alertConfig();
+  const n = ["dll", "room", "consistency", "payout", "passed"].filter((k) => c[k].on).length;
+  return `${n} of 5 on${notifyAllowed() ? "" : ", notifications off"}`;
+}
 
 function installRow() {
   if (isInstalled()) return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow title">On your home screen</div></div></div>`;
@@ -62,8 +70,8 @@ export function renderSettings(root) {
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
 
-    <div class="group-label">Appearance</div>
-    <div class="card" style="padding:10px">${seg("theme", [{ v: "light", l: "Light" }, { v: "device", l: "Match device" }, { v: "dark", l: "Dark" }], theme())}</div>
+    <div class="group-label">Alerts</div>
+    <div class="list"><button class="item" data-alerts><div class="grow"><div class="title">Rule alerts</div><div class="meta">${esc(alertSummary())}</div></div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button></div>
 
     <div class="group-label">Places you trade from</div>
     <div class="list">${locs
@@ -92,6 +100,11 @@ export function renderSettings(root) {
 
     ${s.mode === "sheet" ? `<div class="group-label">Apps Script</div><div class="card"><p class="small" style="margin-top:0">To sync accounts and payouts through your Apps Script, open your sheet, go to Extensions, Apps Script, replace the code with this version, then deploy a new version.</p><button class="btn small" data-copy-script>Copy script</button></div>` : ""}
 
+    ${app.plans.length ? `<details class="fold"><summary><span>Your saved plans</span><span class="num">${app.plans.length}</span></summary>
+    <div class="list">${app.plans
+      .map((t) => `<div class="item"><div class="grow"><div class="title">${esc([t.firmName, t.planName, t.size ? Math.round(t.size / 1000) + "K" : ""].filter(Boolean).join(" "))}</div><div class="meta">${esc([t.rules?.eval?.target && "Target $" + t.rules.eval.target, t.rules?.eval?.dd && "Drawdown $" + t.rules.eval.dd, t.rules?.funded?.payoutCap && "Payout cap $" + t.rules.funded.payoutCap].filter(Boolean).join(" · ") || "Rules saved")}</div></div><button class="link neg" data-del-plan="${esc(t.id)}">Delete</button></div>`)
+      .join("")}</div></details>` : ""}
+
     <details class="fold"><summary><span>Firm rules</span><span class="num">${esc(PRESETS_CHECKED)}</span></summary>
     <div class="list">${FIRM_PRESETS.map(
       (f) => `<details class="item" style="display:block"><summary class="row between" style="cursor:pointer;list-style:none"><span class="title">${esc(f.name)}</span><span class="meta">${f.plans.length} plans</span></summary>
@@ -106,6 +119,16 @@ export function renderSettings(root) {
     </div>
   `;
   root.onclick = async (e) => {
+    if (e.target.closest("[data-alerts]")) return openAlertsSheet();
+    const dp = e.target.closest("[data-del-plan]")?.dataset.delPlan;
+    if (dp) {
+      const t = app.plans.find((x) => x.id === dp);
+      if (t && (await confirmSheet("Delete this saved plan?", "Accounts that used it keep their rules."))) {
+        await removeRecord(t);
+        toast("Saved plan deleted");
+      }
+      return;
+    }
     if (e.target.closest("[data-install]")) {
       if (await install()) toast("Added to your home screen");
       return renderSettings(root);

@@ -11,11 +11,14 @@ import { renderHome } from "./views/home.js";
 import { renderAccounts, renderAccount } from "./views/accounts.js";
 import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
+import { renderMoney } from "./views/money.js";
 import { openTradeSheet } from "./sheets/trade.js";
 import { openAccountSheet } from "./sheets/account.js";
 import { openFilterSheet } from "./sheets/filters.js";
 import { setFilters } from "./store.js";
 import { startReceiver } from "./receiver.js";
+import { maybeCheckin } from "./sheets/checkin.js";
+import { checkAlerts } from "./alerts.js";
 
 // Links from the extension and old bookmarks still open the classic view, which handles them.
 const params = new URLSearchParams(location.search);
@@ -29,22 +32,18 @@ const TABS = [
   { id: "accounts", label: "Accounts", icon: "accounts" },
   { id: "today", label: "Home", icon: "home" },
   { id: "insights", label: "Insights", icon: "insights" },
-  { id: "settings", label: "Settings", icon: "settings" },
+  { id: "settings", label: "More", icon: "more", side: "Settings", sideIcon: "settings" },
 ];
 const SIDE = [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]];
 
 initApp();
 const root = document.getElementById("app");
 
-// Light by default. Dark only when chosen in Settings, or "Match device" with a dark device.
+// Frost is light only, so the app always draws light, whatever an older version saved.
 export function applyTheme() {
-  let pick = "light";
-  try {
-    pick = localStorage.getItem("tj2_theme") || "light";
-  } catch {}
-  const dark = pick === "dark" || (pick === "device" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = false;
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a1020" : "#f3f4f8");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a1020" : "#f2f6fb");
 }
 applyTheme();
 addEventListener("tj2:theme", applyTheme);
@@ -52,7 +51,7 @@ addEventListener("tj2:theme", applyTheme);
 // The soft light in the background follows the pointer on desktop, gently.
 const backdrop = document.createElement("div");
 backdrop.className = "backdrop";
-backdrop.innerHTML = '<i class="b1"></i><i class="b2"></i><i class="b3"></i><span class="glow"></span>';
+backdrop.innerHTML = '<i class="light"></i>';
 document.body.prepend(backdrop);
 let glowFrame = 0;
 addEventListener(
@@ -73,7 +72,7 @@ function shell() {
     <div class="shell">
       <nav class="sidebar" aria-label="Main">
         <div class="brand"><img src="icon-192.png" alt=""> FutureTracker</div>
-        ${SIDE.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}${t.label}</a>`).join("")}
+        ${SIDE.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.sideIcon || t.icon)}${t.side || t.label}</a>`).join("")}
         <div class="spacer"></div>
         <button class="btn primary block" data-new-trade>${icon("plus", 'style="width:18px;height:18px"')} Log trade</button>
         ${app.demo ? `<a class="btn block" style="margin-top:8px" href="/">Leave demo</a>` : ""}
@@ -92,13 +91,13 @@ function route() {
   if (name === "home") name = "today";
   const view = document.getElementById("view");
   if (!view) return;
-  const tab = name === "account" ? "accounts" : name;
+  const tab = name === "account" || name === "money" ? "accounts" : name;
   for (const a of document.querySelectorAll("[data-tab]")) {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   if (!app.loaded) {
-    view.innerHTML = `<div class="loading">Loading your journal…</div>`;
+    view.innerHTML = `<div class="skeleton" aria-label="Loading your journal"><i class="big"></i><i></i><i></i><i></i></div>`;
     return;
   }
   // A fresh section each time, so a screen's listeners never pile up.
@@ -115,6 +114,7 @@ function route() {
   } else if (name === "account") renderAccount(section, arg);
   else if (name === "insights") renderInsights(section, arg);
   else if (name === "settings") renderSettings(section);
+  else if (name === "money") renderMoney(section);
   else renderHome(section);
   const fab = document.querySelector(".fab");
   if (fab) fab.hidden = false;
@@ -163,6 +163,13 @@ onChange(() => {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-new-trade]")) openTradeSheet();
+  const ct = e.target.closest("[data-copy-toggle]");
+  if (ct) {
+    const box = ct.closest(".copy-item");
+    box.classList.toggle("open");
+    ct.setAttribute("aria-expanded", String(box.classList.contains("open")));
+  }
+  if (e.target.closest("[data-retry]")) loadAll().then(() => toast("Synced")).catch(() => toast("Still can't reach your sheet", true));
   const tr = e.target.closest("[data-trade]");
   if (tr && !e.target.closest("dialog")) openTradeDetail(tr.dataset.trade);
   else if (tr) {
@@ -252,6 +259,10 @@ async function start() {
     route();
   }
   startReceiver({ toast });
+  // After New York's close, a short check-in on the day (once a day, only if you traded).
+  if (!app.demo && /^#?(today|home)?$/.test(location.hash)) setTimeout(() => !document.querySelector("dialog[open]") && maybeCheckin(), 900);
+  checkAlerts();
+  onChange(checkAlerts);
 }
 
 if (isConfigured()) start();

@@ -26,11 +26,12 @@ export function rangeBounds(range, today = new Date()) {
 }
 
 // Adds account, firm and phase to each trade so filters and breakdowns can use them.
-export function enrich(trades, accounts) {
+export function enrich(trades, accounts, days = []) {
   const byLabel = new Map(accounts.map((a) => [a.label, a]));
+  const byDay = new Map(days.map((d) => [d.date, d]));
   return trades.map((t) => {
     const a = byLabel.get(t.account || "Live") || null;
-    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm" };
+    return { ...t, _acc: a, _phase: a ? phaseOn(a, t.date) : "none", _firm: a?.firmName || a?.firm || "No firm", _dayGrade: byDay.get(t.date)?.grade || "", _checkin: byDay.get(t.date)?.followed || "", _mood: byDay.get(t.date)?.mood || "" };
   });
 }
 
@@ -96,6 +97,9 @@ export const DIMENSIONS = [
   { id: "gamble", label: "Gamble", keys: (t) => [isGamble(t) ? "Gamble" : "Planned"] },
   { id: "adherence", label: "Plan followed", keys: (t) => [{ followed: "Followed plan", broke: "Broke plan" }[adherenceOf(t)] || "Not set"] },
   { id: "grade", label: "Grade", keys: (t) => [t.grade || "Not graded"], sort: "key" },
+  { id: "checkin", label: "Check-in: followed plan", keys: (t) => [{ yes: "Yes", partly: "Partly", no: "No" }[t._checkin] || "No check-in"] },
+  { id: "mood", label: "Check-in: mood", keys: (t) => [t._mood || "No check-in"] },
+  { id: "daygrade", label: "Day grade", keys: (t) => [t._dayGrade ? "Day " + t._dayGrade : "Day not graded"], sort: "key" },
   { id: "copy", label: "Copy trader", keys: (t) => [t.ct || "Own trade"] },
   { id: "hold", label: "Hold time", keys: (t) => {
       const m = minutesBetween(t.entryTime, t.exitTime);
@@ -303,4 +307,31 @@ export function cashByMonth(txns, incomeSet, today = new Date()) {
     else r.spend += Number(t.amount) || 0;
   }
   return out;
+}
+
+// Copied trades: the same instrument and side, entered in the same minute on two or more accounts, read as one trade.
+const entryKey = (t) => (t.entryAt ? String(t.entryAt).slice(0, 16) : `${t.date}T${(t.entryTime || "").slice(0, 5)}`);
+export function groupCopies(trades) {
+  const buckets = new Map();
+  const out = [];
+  for (const t of trades) {
+    if (!t.entryTime && !t.entryAt) {
+      out.push({ kind: "single", t });
+      continue;
+    }
+    const k = [t.date, t.instrument, t.dir, entryKey(t)].join("|");
+    if (!buckets.has(k)) {
+      const g = { kind: "group", key: k, trades: [] };
+      buckets.set(k, g);
+      out.push(g);
+    }
+    buckets.get(k).trades.push(t);
+  }
+  return out.map((x) => {
+    if (x.kind !== "group") return x;
+    const accounts = new Set(x.trades.map((t) => t.account || "Live"));
+    if (x.trades.length < 2 || accounts.size < 2) return x.trades.length === 1 ? { kind: "single", t: x.trades[0] } : x.trades.map((t) => ({ kind: "single", t }));
+    const total = x.trades.reduce((s, t) => s + (t.netPnl || 0), 0);
+    return { ...x, first: x.trades[0], n: x.trades.length, total, each: total / x.trades.length };
+  }).flat();
 }

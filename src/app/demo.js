@@ -4,33 +4,57 @@ import { newAccount, rulesFromPreset, uid } from "./model.js";
 export function demoSeed(trades) {
   let seed = 7;
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const labels = ["TFY-SEL-50K-01", "PACE-STD-50K-02", "LUCID-FLEX-25K-01"];
+  // Enough accounts to show how the app reads with many: three firms, evaluations and funded, a few twins.
+  const spec = [
+    ["TFY-SEL-50K-01", "tradeify", "Tradeify", "tradeify-select-40", "Select", 50000, "funded", 174, { pinned: true }],
+    ["TFY-SEL-50K-04", "tradeify", "Tradeify", "tradeify-select-40", "Select", 50000, "funded", 174],
+    ["TFY-SEL-100K-05", "tradeify", "Tradeify", "tradeify-select-40", "Select", 100000, "eval", 249],
+    ["PACE-STD-50K-02", "pace", "Pace Futures", "pace-standard", "Standard", 50000, "eval", 145, { pinned: true }],
+    ["PACE-STD-100K-06", "pace", "Pace Futures", "pace-standard", "Standard", 100000, "eval", 215],
+    ["LUCID-FLEX-50K-07", "lucid", "Lucid Trading", "lucid-flex", "LucidFlex", 50000, "funded", 130, { pinned: true }],
+    ["LUCID-FLEX-25K-01", "lucid", "Lucid Trading", "lucid-flex", "LucidFlex", 25000, "breached", 98],
+  ];
+  const traded = spec.map((x) => x[0]);
   const locs = ["Home", "Home", "Home", "Camp", "Cafe"];
   const out = trades.map((t) => {
     const c = { ...t };
-    if (c.account === "Prop") c.account = labels[Math.floor(rand() * 3)];
+    if (c.account === "Prop") c.account = traded[Math.floor(rand() * traded.length)];
     c.location = locs[Math.floor(rand() * locs.length)];
     c.gamble = rand() < 0.08 ? "1" : "";
     return c;
   });
+  // A few trades copied to two more accounts, the way a trade copier does it.
+  const copyTo = ["TFY-SEL-50K-04", "LUCID-FLEX-50K-07"];
+  const copied = out.filter((t) => t.account === "TFY-SEL-50K-01" && t.entryTime).slice(-6);
+  for (const t of copied) for (const label of copyTo) out.push({ ...t, id: t.id + "-" + label.slice(-2), account: label, netPnl: Math.round((t.netPnl || 0) * (0.9 + rand() * 0.2) * 100) / 100 });
   const dates = (label) => out.filter((t) => t.account === label).map((t) => t.date).sort();
   const first = (l) => dates(l)[0] || "2026-05-01";
-  const mk = (label, firm, firmName, plan, planName, size, status, extra) =>
-    newAccount({ label, firm, firmName, plan, planName, size, status, rules: rulesFromPreset(firm, plan, size), purchasedAt: first(label), activatedAt: first(label), ...extra });
-  const tfy = mk("TFY-SEL-50K-01", "tradeify", "Tradeify", "tradeify-select-40", "Select", 50000, "funded", { cost: 174, fundedAt: first("TFY-SEL-50K-01"), passedAt: first("TFY-SEL-50K-01") });
-  const pace = mk("PACE-STD-50K-02", "pace", "Pace Futures", "pace-standard", "Standard", 50000, "eval", { cost: 145 });
-  const lucid = mk("LUCID-FLEX-25K-01", "lucid", "Lucid Trading", "lucid-flex", "LucidFlex", 25000, "breached", { cost: 98, breachedAt: dates("LUCID-FLEX-25K-01").at(-1) || "" });
-  const pending = newAccount({ label: "TFY-GG-25K-03", firm: "tradeify", firmName: "Tradeify", plan: "tradeify-growth-gauntlet", planName: "Growth Gauntlet", size: 25000, status: "pending", cost: 62, rules: rulesFromPreset("tradeify", "tradeify-growth-gauntlet", 25000), purchasedAt: "2026-10-28" });
+  const accounts = spec.map(([label, firm, firmName, plan, planName, size, status, cost, extra = {}]) =>
+    newAccount({
+      label, firm, firmName, plan, planName, size, status, cost,
+      rules: rulesFromPreset(firm, plan, size),
+      purchasedAt: first(label),
+      activatedAt: first(label),
+      ...(status === "funded" ? { passedAt: first(label), fundedAt: first(label) } : {}),
+      ...(status === "breached" ? { breachedAt: dates(label).at(-1) || "" } : {}),
+      ...extra,
+    }),
+  );
+  const [tfy, tfy2] = accounts;
+  // Fresh evaluations with no trades yet.
+  const fresh = [
+    ["TFY-GG-25K-03", "tradeify", "Tradeify", "tradeify-growth-gauntlet", "Growth Gauntlet", 25000, "pending", 62],
+    ["LUCID-FLEX-50K-08", "lucid", "Lucid Trading", "lucid-flex", "LucidFlex", 50000, "eval", 130],
+    ["PACE-STD-25K-09", "pace", "Pace Futures", "pace-standard", "Standard", 25000, "eval", 99],
+  ].map(([label, firm, firmName, plan, planName, size, status, cost]) => newAccount({ label, firm, firmName, plan, planName, size, status, cost, rules: rulesFromPreset(firm, plan, size), purchasedAt: "2026-12-01", activatedAt: status === "eval" ? "2026-12-02" : "" }));
   const live = newAccount({ label: "Live", firm: "personal", firmName: "Personal", nickname: "Personal live", size: 0, status: "live", purchasedAt: "2026-01-01" });
-  const accounts = [tfy, pace, lucid, pending, live];
+  accounts.push(...fresh, live);
   const txn = (a, type, amount, date, extra = {}) => ({ id: uid("txn"), kind: "txn", accountId: a.id, type, amount, date, note: "", pending: false, ...extra });
   const txns = [
-    txn(tfy, "Evaluation fee", 174, tfy.purchasedAt),
-    txn(pace, "Evaluation fee", 145, pace.purchasedAt),
-    txn(lucid, "Evaluation fee", 98, lucid.purchasedAt),
-    txn(pending, "Evaluation fee", 62, pending.purchasedAt),
+    ...accounts.filter((a) => a.cost).map((a) => txn(a, "Evaluation fee", a.cost, a.purchasedAt)),
     txn(tfy, "Payout", 1100, "2026-08-14"),
     txn(tfy, "Payout", 900, "2026-09-22"),
+    txn(tfy2, "Payout", 650, "2026-11-18"),
     txn(tfy, "Payout", 750, "2026-10-20", { pending: true }),
   ];
   const settings = { id: "settings", kind: "settings", locations: ["Home", "Camp", "Cafe"], defaultLocation: "Home", migratedAt: "demo" };

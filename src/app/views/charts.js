@@ -41,8 +41,11 @@ export function lineChart(canvas, labels, values, floor = null, { r = false, bar
       options.plugins.tooltip = { enabled: false };
       options.events = [];
       options.layout = { padding: { top: 6, bottom: 0 } };
-      datasets[0].backgroundColor = color + "1f";
-      datasets[0].borderWidth = 2.5;
+      // Frost: the hero curve is always the accent blue; the number above it carries the colour.
+      const blue = css("--accent") || color;
+      datasets[0].borderColor = blue;
+      datasets[0].backgroundColor = blue + "22";
+      datasets[0].borderWidth = 2;
       datasets[0].tension = 0.35;
     }
     c = new Chart(canvas, { type: "line", data: { labels, datasets }, options });
