@@ -65,10 +65,10 @@ export default defineConfig({
   plugins: [serviceWorker(), ocrFiles(), {
     name: "journal-extension",
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "futuretracker-extension.zip", source: extensionArchive() });
+      this.emitFile({ type: "asset", fileName: "floe-extension.zip", source: extensionArchive() });
     },
     configureServer(server) {
-      server.middlewares.use("/futuretracker-extension.zip", (_req, res) => {
+      server.middlewares.use("/floe-extension.zip", (_req, res) => {
         res.setHeader("Content-Type", "application/zip");
         res.end(extensionArchive());
       });

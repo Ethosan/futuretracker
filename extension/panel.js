@@ -15,7 +15,7 @@
   article{width:min(282px,96vw);max-height:90vh;overflow:auto;background:#111315;color:#f8f8f5;border:1px solid #42464b;border-radius:10px;padding:16px;font:13px/1.4 system-ui;box-shadow:0 12px 48px #16103f33;color-scheme:dark}
   header,section,footer{display:flex;gap:8px;align-items:center}
   header{touch-action:none;cursor:move;font-weight:700;letter-spacing:-.4px;font-size:15px}
-  header span{color:#c8f56a}
+  header span{color:#7cc0ff}
   button,input,select{font:600 13px system-ui;border:1px solid #494c4f;background:#1c1f22;color:#f8f8f5;border-radius:5px;padding:8px;width:100%}
   button{cursor:pointer;transition:background .15s}
   button:hover{filter:brightness(.94)}
@@ -30,13 +30,13 @@
   footer{margin:14px 0 6px;color:#c3c6cc;font-size:12px}
   b{margin-left:auto;color:#f6f7f4}
   aside{background:#313338;height:6px;border-radius:8px;overflow:hidden}
-  #send{margin-top:15px;background:#c8f56a;border:none;color:#101309;padding:11px}
+  #send{margin-top:15px;background:#0b6fe8;border:none;color:#fff;padding:11px}
   figure{position:relative;margin:12px 0 0}
   figure button{position:absolute;top:6px;right:6px}
   img{width:100%;display:block;max-height:120px;object-fit:contain;background:#292b2e;border-radius:8px}
   </style>
-  <article aria-label="FutureTracker journal">
-  <header><span>⠿</span> FutureTracker <button id="close" aria-label="Close panel">×</button></header>
+  <article aria-label="Floe journal">
+  <header><span>⠿</span> Floe <button id="close" aria-label="Close panel">×</button></header>
   <section><button id="Long">Long</button><button id="Short">Short</button></section>
   <section><label>Instrument<select id="instrument"><option>MNQ</option><option>MES</option><option>MGC</option><option>M2K</option><option>MYM</option><option>MCL</option><option>NQ</option><option>ES</option><option>GC</option><option>RTY</option><option>YM</option><option>CL</option><option>SI</option><option>XAUUSD</option></select></label><label>Qty<input type="number" id="contracts" min="1" required value="1"></label></section>
   <section><label>Entry<input id="entry" type="number" min="0.01" step=".005"></label><label>Exit<input id="exit" type="number" min="0.01" step=".005"></label></section>

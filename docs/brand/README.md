@@ -1,14 +1,15 @@
-# Trade Journal brand guide
+# Floe brand guide
 
-The look Trade Journal already has, read from the live app at v0.1.1 (charcoal · warm off-white · one lime · Syne and DM Mono). Full guide: [DESIGN.html](DESIGN.html). Open it from a checkout: it loads the repo's own icons by relative path.
+The mark is an iceberg with an equity curve climbing its peak: the profit you see on top, the drawdown, rules and habits underneath.
 
 | What | Where |
 |---|---|
-| Mark | `public/icon.svg` (source and favicon) and its PNGs in `public/` |
-| Colours | `tokens.json` here, read from `src/style.css` (dark only) |
-| Type | Syne (titles and numbers) and DM Mono (everything else), from Google Fonts |
+| Mark | `public/icon.svg` (source and favicon), its PNGs in `public/`, and `extension/icon*.png` |
+| Second version | `public/icon-glass.svg`, the darker blue one |
+| Colours | Sky `#eef6ff` to `#bfdcfb`, sea `#2f8ff5` to `#0a4fb5`, line and buttons `#0b6fe8` |
+| Name | Floe, never in capitals |
 
-Nothing in this folder is new artwork: every colour, font and file it names is already in the app.
+[DESIGN.html](DESIGN.html) and `tokens.json` describe the older classic layout at `/classic.html` (charcoal and lime), from before the name and icon changed.
 
 ## Repo avatar and social preview
 

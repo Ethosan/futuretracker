@@ -62,7 +62,7 @@
     status = account()
       ? "Selected " + account() + ". Start watching."
       : "Choose one unmasked account label.";
-    alert("FutureTracker · " + status);
+    alert("Floe · " + status);
   }
 
   function read() {

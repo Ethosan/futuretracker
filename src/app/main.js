@@ -1,5 +1,5 @@
 /* global __APP_VERSION__ */
-// FutureTracker 2: start-up, navigation and the shell around each screen.
+// Floe: start-up, navigation and the shell around each screen.
 import "./app.css";
 import "./looks.css";
 import { startLooks } from "./looks.js";
@@ -70,7 +70,7 @@ function shell() {
   root.innerHTML = `
     <div class="shell">
       <nav class="sidebar" aria-label="Main">
-        <div class="brand"><img src="icon-192.png" alt=""> FutureTracker</div>
+        <div class="brand"><img src="icon-192.png" alt=""> Floe</div>
         ${SIDE.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.sideIcon || t.icon)}${t.side || t.label}</a>`).join("")}
         <div class="spacer"></div>
         <button class="btn primary block" data-new-trade>${icon("plus", 'style="width:18px;height:18px"')} Log trade</button>
@@ -215,7 +215,7 @@ addEventListener("keydown", (e) => {
 function onboarding() {
   root.innerHTML = `<div class="onboard main">
     <img src="icon-192.png" alt="">
-    <h1>FutureTracker</h1>
+    <h1>Floe</h1>
     <p class="muted">Where should your journal live?</p>
     <div class="list">
       <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Phone + computer</div></div>${icon("chev", 'class="chev"')}</button>
