@@ -151,3 +151,148 @@ html[data-look="editorial"] { background: #f5f3ee; }
 @media (min-width: 900px) { .look-strip { margin: 0; padding: 4px 4px 16px; } .look-card { flex: 1 1 0; } }
 @media (prefers-reduced-motion: reduce) { :root[data-look] .f-seg .thumb { transition: none; } }
 @media (prefers-reduced-transparency: reduce) { [data-look="glass"] { --panel: #f8fbfe; } [data-look="midnight"] { --panel: #161d26; } }
+
+/* =====================================================================
+   Three new directions. Each one changes how the screen is built, not only its colours,
+   so the app stops reading as a stack of white rounded cards.
+   ===================================================================== */
+
+/* Swatches in Settings */
+.lk-ticker { background: linear-gradient(#fff 0 62%, #eef1f5 62% 66%, #fff 66%); }
+.lk-ticker b { color: #0a7d4f; font-weight: 600; } .lk-ticker path { stroke: #1458d4; }
+.lk-aurora { background: radial-gradient(70px 60px at 92% 8%, #8ec5ff, #0000 70%), radial-gradient(80px 70px at 0 100%, #9be7c8, #0000 72%), radial-gradient(60px 50px at 100% 90%, #ffc9a8, #0000 70%), radial-gradient(circle, rgba(20, 30, 50, .14) 1px, #0000 1.4px) 0 0 / 9px 9px, #f3f5f9; }
+.lk-aurora b { color: #0b6b4a; font-size: 24px; } .lk-aurora path { stroke: #0b6fe8; stroke-width: 2.25; }
+.lk-desk { background: linear-gradient(rgba(16, 24, 36, .06) 1px, #0000 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgba(16, 24, 36, .06) 1px, #0000 1px) 0 0 / 12px 12px, #f2f4f6; box-shadow: inset 0 0 0 1px rgba(16, 24, 36, .2); }
+.lk-desk b { font: 500 19px/1 "JetBrains Mono", ui-monospace, monospace; color: #0a7d4f; letter-spacing: -.02em; } .lk-desk path { stroke: #e8590c; stroke-width: 1.5; }
+
+/* ---------------------------------------------------------------------
+   Ticker: built like a trading app. Sections run edge to edge in white bands
+   with grey gaps between them (the band reaches the side, the content never does),
+   numbers sit on the right like prices, and the bar is docked to the bottom.
+   --------------------------------------------------------------------- */
+:root[data-look="ticker"] { --bg: #eef1f5; --panel: #ffffff; --panel-solid: #ffffff; --panel-2: #f5f7fa; --well: #f3f5f8; --text: #0e1726; --text2: #4a5567; --text3: #556173; --line: rgba(14, 23, 38, .09); --fill: rgba(14, 23, 38, .05); --fill2: rgba(14, 23, 38, .1); --accent: #1458d4; --blue: #1458d4; --link: #1458d4; --button: #1458d4; --accent-bg: rgba(20, 88, 212, .08); --pos: #0a7d4f; --neg: #c0392b; --warn: #a14a0c; --radius: 0px; --radius-sm: 10px; --grad: #1458d4; --shadow: none; --ring-target: #1458d4; --ring-room: #0a7d4f; --ring-payout: #d9822b; }
+html[data-look="ticker"], [data-look="ticker"] .backdrop { background: #eef1f5; }
+[data-look="ticker"] .main > section > :is(.panel, .f-hero, .money-strip, .folder, .card, .list:not(.flat)) { margin-left: calc(var(--edge) * -1); margin-right: calc(var(--edge) * -1); border: 0; border-radius: 0; box-shadow: none; background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-look="ticker"] .main > section > :is(.panel, .f-hero, .money-strip, .card) { padding-left: var(--edge); padding-right: var(--edge); }
+[data-look="ticker"] .main > section > :is(.folder, .panel.today) { padding-left: 0; padding-right: 0; }
+[data-look="ticker"] :is(.folder > summary, .t-head, .folder > .f-list, .panel.today .collapse-in) { padding-left: var(--edge); padding-right: var(--edge); }
+[data-look="ticker"] .main > section > .list:not(.flat) > .item { padding-left: var(--edge); padding-right: var(--edge); }
+[data-look="ticker"] .main > section > :is(.panel, .f-hero, .money-strip, .folder, .card, .list:not(.flat)) { margin-top: 8px; }
+[data-look="ticker"] :is(.pin-card, .banner, .pill-line, .smart-line, .ny-chip) { background: #fff; border: 1px solid var(--line); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-look="ticker"] .ny-chip { border-radius: 10px; }
+[data-look="ticker"] .pill-line, [data-look="ticker"] .smart-line { border-radius: 10px; }
+[data-look="ticker"] .hero-glow, [data-look="ticker"] .backdrop .light { display: none; }
+/* Home: the month like a price, with the switch as plain tabs under it. */
+[data-look="ticker"] .f-top { padding-top: 6px; }
+[data-look="ticker"] .hello { font-size: 22px; }
+[data-look="ticker"] .f-hero { padding-top: 18px; }
+[data-look="ticker"] .hero-l { font-size: 14px; font-weight: 500; }
+[data-look="ticker"] .hero-v { font-size: 40px; font-weight: 600; letter-spacing: -.03em; }
+[data-look="ticker"] .hero-c { margin-left: calc(var(--edge) * -1); margin-right: calc(var(--edge) * -1); }
+[data-look="ticker"] .f-seg { background: #fff; border-radius: 0; margin: 0 calc(var(--edge) * -1); padding: 0 var(--edge); border-top: 1px solid var(--line); gap: 0; }
+[data-look="ticker"] .f-seg button { height: 46px; border-radius: 0; font-weight: 600; color: var(--text2); }
+[data-look="ticker"] .f-seg .thumb { top: auto; bottom: 0; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: none; left: var(--edge); width: calc((100% - 2 * var(--edge)) / var(--n)); transform: translateX(calc(var(--i) * 100%)); }
+[data-look="ticker"] .f-seg button[aria-pressed="true"] { color: var(--text); }
+/* Status counts become a quote strip: three columns split by hairlines, no boxes. */
+[data-look="ticker"] .tiles { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 4px 0 6px; }
+[data-look="ticker"] .tile { border: 0; border-radius: 0; background: none; padding: 10px 12px; min-height: 0; border-left: 1px solid var(--line); }
+[data-look="ticker"] .tile:first-child { border-left: 0; padding-left: 0; }
+[data-look="ticker"] .tile[aria-pressed="true"] { background: none; box-shadow: inset 0 -2px 0 var(--accent); }
+[data-look="ticker"] .tile b { font-size: 22px; }
+[data-look="ticker"] .lvl { display: none !important; }
+[data-look="ticker"] .room { font-size: 17px; font-weight: 600; }
+[data-look="ticker"] .f-row { min-height: 66px; }
+[data-look="ticker"] .p-head h2, [data-look="ticker"] .h2 { font-size: 19px; }
+[data-look="ticker"] :is(.seg, .chip, .chip-btn, .chip-select, .search, .btn:not(.primary)) { border-radius: 10px; }
+[data-look="ticker"] .tabs button { border-radius: 10px; }
+/* Bar docked to the bottom, flat, with labels well clear of the sides. */
+[data-look="ticker"] .tabbar { left: 0; right: 0; bottom: 0; height: calc(60px + env(safe-area-inset-bottom)); padding: 4px var(--edge) env(safe-area-inset-bottom); border-radius: 0; border: 0; border-top: 1px solid var(--line); background: rgba(255, 255, 255, .97); box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+[data-look="ticker"] .tab { height: 52px; }
+[data-look="ticker"] .tab.home, [data-look="ticker"] .tab.home[aria-current="page"] { width: auto; height: 52px; border-radius: 0; border: 0; background: none; box-shadow: none; color: var(--text2); }
+[data-look="ticker"] .tab.home[aria-current="page"] { color: var(--link); }
+[data-look="ticker"] .tab.home span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+[data-look="ticker"] .fab { bottom: calc(60px + env(safe-area-inset-bottom) + 16px); border-radius: 16px; background: var(--accent); color: #fff; border: 0; box-shadow: 0 10px 22px -10px rgba(20, 88, 212, .7); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-look="ticker"] .main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+[data-look="ticker"] .sticky-bar { background: rgba(238, 241, 245, .96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------------------------------------------------------------------
+   Aurora: glass over light. A fine dot grid with soft sky, mint and peach light
+   in the corners; the month total floats on it with no card, and the panels are
+   clear glass with a bright rim where the light catches the edge.
+   --------------------------------------------------------------------- */
+:root[data-look="aurora"] { --bg: #f3f5f9; --panel: rgba(255, 255, 255, .5); --panel-solid: #fbfcfe; --well: rgba(255, 255, 255, .6); --text: #0d1b2e; --text2: #3e4c60; --text3: #4f5d71; --line: rgba(13, 27, 46, .09); --accent: #0b6fe8; --blue: #0b6fe8; --link: #0a63d1; --button: #0b6fe8; --pos: #0b6b4a; --neg: #b3361f; --warn: #9a4410; --radius: 26px; --grad: linear-gradient(135deg, #2b8cff, #0a5fd0); --ring-target: #0b6fe8; --ring-room: #12a376; --ring-payout: #ec7a2e; }
+html[data-look="aurora"] { background: #eef2f7; }
+[data-look="aurora"] body { background: none; }
+[data-look="aurora"] .backdrop { background: radial-gradient(54vmax 40vmax at 104% -4%, #8ec5ffcc, #0000 68%), radial-gradient(48vmax 42vmax at -10% 70%, #9be7c8b3, #0000 70%), radial-gradient(40vmax 34vmax at 110% 78%, #ffc9a8a6, #0000 70%), radial-gradient(circle, rgba(20, 30, 50, .1) 1px, #0000 1.5px) 0 0 / 18px 18px, linear-gradient(#f5f7fb, #edf1f7); }
+[data-look="aurora"][data-fx="on"] .backdrop { animation: auroraDrift 24s ease-in-out infinite alternate; background-size: 120% 120%, 120% 120%, 120% 120%, 18px 18px, auto; }
+@keyframes auroraDrift { to { background-position: -6% 4%, 6% -5%, -4% -6%, 0 0, 0 0; } }
+[data-look="aurora"] :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .smart-line, .ny-chip, .sidebar, .folder) { position: relative; background: linear-gradient(160deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .38)); border: 1px solid rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255, 255, 255, .35), 0 24px 48px -32px rgba(16, 52, 96, .5); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+/* The rim: brighter along the top-left edge, fading round the corner. */
+[data-look="aurora"] :is(.panel, .card, .money-strip, .folder)::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(135deg, #fff, rgba(255, 255, 255, .2) 35%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .55)); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+[data-look="aurora"] .f-hero { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 26px 0 0; overflow: visible; }
+[data-look="aurora"] .hero-glow { display: none; }
+[data-look="aurora"] .hero-l { font-size: 15px; font-weight: 500; color: var(--text2); }
+[data-look="aurora"] .hero-v { font-size: clamp(44px, 15vw, 64px); font-weight: 600; letter-spacing: -.045em; line-height: 1.02; }
+[data-look="aurora"] .hero-v.pos { background: linear-gradient(180deg, #0f8a5f, #0b5f42); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-look="aurora"] .hero-c { margin: 14px 0 0; height: 84px; }
+[data-look="aurora"] .hc-line { stroke-width: 2.4; filter: drop-shadow(0 6px 8px rgba(11, 111, 232, .28)); }
+[data-look="aurora"] .f-seg { background: rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .75); box-shadow: inset 0 1px 0 #fff; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+[data-look="aurora"] .f-seg .thumb { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .78)); box-shadow: inset 0 0 0 1px #fff, 0 6px 14px -8px rgba(16, 52, 96, .5); }
+[data-look="aurora"] .tile { background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .8); }
+[data-look="aurora"] .tile[aria-pressed="true"] { background: #fff; border-color: #fff; box-shadow: 0 8px 18px -12px rgba(16, 52, 96, .5); }
+[data-look="aurora"] .tile b { font-size: 26px; }
+[data-look="aurora"] .lvl { width: 4px; background: rgba(13, 27, 46, .08); }
+[data-look="aurora"] .lvl i { background: linear-gradient(#5fb2ff, #0b6fe8); }
+[data-look="aurora"] .lvl.low i { background: linear-gradient(#ffb27a, #d9822b); }
+[data-look="aurora"] .tabbar { background: rgba(255, 255, 255, .58); border: 1px solid rgba(255, 255, 255, .8); box-shadow: inset 0 1px 0 #fff, 0 18px 40px -18px rgba(16, 52, 96, .5); -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%); }
+[data-look="aurora"] .tab.home[aria-current="page"] { background: var(--grad); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .7), 0 10px 22px -8px rgba(11, 111, 232, .6); }
+[data-look="aurora"] .fab { background: rgba(255, 255, 255, .62); border: 1px solid rgba(255, 255, 255, .85); box-shadow: inset 0 1px 0 #fff, 0 14px 28px -12px rgba(16, 52, 96, .5); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+[data-look="aurora"] .sticky-bar { background: rgba(240, 244, 249, .62); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+
+/* ---------------------------------------------------------------------
+   Desk: a precise instrument. Fine grid paper, white plates with thin graphite
+   outlines and small corners, figures set in a monospaced face so columns line up,
+   orange kept for risk, and the bar works like a set of switches.
+   --------------------------------------------------------------------- */
+:root[data-look="desk"] { --bg: #f2f4f6; --panel: #ffffff; --panel-solid: #ffffff; --panel-2: #f6f7f9; --well: #ffffff; --text: #10161f; --text2: #48505c; --text3: #59616d; --line: rgba(16, 22, 31, .12); --fill: rgba(16, 22, 31, .05); --fill2: rgba(16, 22, 31, .1); --accent: #10161f; --blue: #1458d4; --link: #1458d4; --button: #10161f; --accent-bg: rgba(16, 22, 31, .06); --pos: #0a7a4c; --neg: #c0391f; --warn: #b4470a; --radius: 10px; --radius-sm: 8px; --grad: #10161f; --shadow: none; --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; --ring-target: #10161f; --ring-room: #0a7a4c; --ring-payout: #e8590c; }
+html[data-look="desk"] { background: #f2f4f6; }
+[data-look="desk"] .backdrop { background: linear-gradient(rgba(16, 24, 36, .045) 1px, #0000 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(16, 24, 36, .045) 1px, #0000 1px) 0 0 / 24px 24px, #f2f4f6; }
+[data-look="desk"] .backdrop .light, [data-look="desk"] .hero-glow { display: none; }
+[data-look="desk"] :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .smart-line, .ny-chip, .sidebar, .folder, .f-hero) { background: #fff; border: 1px solid rgba(16, 22, 31, .16); border-radius: 10px; box-shadow: 0 1px 0 rgba(16, 22, 31, .06); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-look="desk"] :is(.num, .hero-v, .tile b, .room, .money-strip b, .ah-v, .f-bal, .t-sum b, .ny-chip b, td.num, .stat .value) { font-family: var(--mono); font-weight: 500; letter-spacing: -.03em; }
+[data-look="desk"] .hero-v { font-size: 38px; }
+[data-look="desk"] .f-hero { padding-top: 16px; }
+[data-look="desk"] .hero-l { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+[data-look="desk"] .hero-l::after { content: ""; flex: 1; border-top: 1px dashed rgba(16, 22, 31, .2); }
+[data-look="desk"] .hero-c { border-top: 1px solid var(--line); background: linear-gradient(90deg, rgba(16, 22, 31, .05) 1px, #0000 1px) 0 0 / 25% 100%; }
+[data-look="desk"] .hc-line { stroke: #10161f; stroke-width: 1.6; }
+[data-look="desk"] #ftArea stop { stop-color: #10161f; }
+[data-look="desk"] .p-head h2, [data-look="desk"] .h2, [data-look="desk"] .f-h2 { font-size: 15px; font-weight: 600; }
+[data-look="desk"] :is(.f-seg, .seg) { background: #fff; border: 1px solid rgba(16, 22, 31, .16); border-radius: 10px; padding: 3px; }
+[data-look="desk"] .f-seg .thumb { border-radius: 7px; background: #10161f; box-shadow: none; }
+[data-look="desk"] .f-seg button { border-radius: 7px; height: 38px; }
+[data-look="desk"] .f-seg button[aria-pressed="true"] { color: #fff; }
+[data-look="desk"] .seg button[aria-pressed="true"] { background: #10161f; color: #fff; box-shadow: none; border-radius: 7px; }
+[data-look="desk"] .tile { border-radius: 8px; border: 1px solid rgba(16, 22, 31, .14); background: #fff; }
+[data-look="desk"] .tile[aria-pressed="true"] { border-color: #10161f; box-shadow: inset 0 0 0 1px #10161f; background: #fff; }
+[data-look="desk"] .tile.t-care b { color: var(--warn); }
+[data-look="desk"] .tile b { font-size: 24px; }
+/* Room left as a gauge: a thicker bar with quarter marks. */
+[data-look="desk"] .lvl { width: 6px; height: 38px; border-radius: 2px; background: repeating-linear-gradient(0deg, rgba(16, 22, 31, .1) 0 8.5px, #fff 8.5px 9.5px); box-shadow: inset 0 0 0 1px rgba(16, 22, 31, .14); }
+[data-look="desk"] .lvl i { border-radius: 1px; background: #10161f; }
+[data-look="desk"] .lvl.low i { background: #e8590c; }
+[data-look="desk"] :is(.btn, .chip, .chip-btn, .chip-select, .search, .icon-btn, .tabs button, .see-more) { border-radius: 8px; }
+[data-look="desk"] .btn.primary, [data-look="desk"] .icon-btn.solid { background: #10161f; box-shadow: none; }
+[data-look="desk"] .chip[aria-pressed="true"]:not(.big), [data-look="desk"] .tabs button[aria-pressed="true"] { background: #10161f; color: #fff; }
+[data-look="desk"] .toggle:checked { background: #10161f; }
+[data-look="desk"] .tabbar { border-radius: 14px; background: #fff; border: 1px solid rgba(16, 22, 31, .18); box-shadow: 0 10px 24px -16px rgba(16, 22, 31, .45); padding: 6px 8px; }
+[data-look="desk"] .tab { border-radius: 9px; }
+[data-look="desk"] .tab[aria-current="page"] { background: #10161f; color: #fff; }
+[data-look="desk"] .tab.home, [data-look="desk"] .tab.home[aria-current="page"] { width: auto; height: 52px; border-radius: 9px; border: 0; box-shadow: none; }
+[data-look="desk"] .tab.home { background: none; color: var(--text2); }
+[data-look="desk"] .tab.home[aria-current="page"] { background: #10161f; color: #fff; }
+[data-look="desk"] .tab.home span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+[data-look="desk"] .fab { border-radius: 14px; background: #e8590c; color: #fff; border: 0; box-shadow: 0 10px 20px -10px rgba(232, 89, 12, .7); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-look="desk"] .sticky-bar { background: rgba(242, 244, 246, .96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-motion: reduce) { [data-look="aurora"] .backdrop { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { [data-look="aurora"] { --panel: #fbfcfe; } [data-look="aurora"] :is(.card, .list, .panel, .money-strip, .pin-card, .tabbar, .folder) { background: #fbfcfe; -webkit-backdrop-filter: none; backdrop-filter: none; } }

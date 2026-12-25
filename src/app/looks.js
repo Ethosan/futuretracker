@@ -3,6 +3,9 @@
 // Editorial prints its numbers. Kept per device, so a phone and a computer can differ.
 export const LOOKS = [
   { id: "frost", name: "Original", bar: "#f2f6fb" },
+  { id: "ticker", name: "Ticker", bar: "#ffffff" },
+  { id: "aurora", name: "Aurora", bar: "#eef3f8" },
+  { id: "desk", name: "Desk", bar: "#f1f3f5" },
   { id: "glass", name: "Glass", bar: "#e9f1f9" },
   { id: "titanium", name: "Titanium", bar: "#dfe1e4" },
   { id: "midnight", name: "Midnight", bar: "#0a0d12" },
@@ -12,6 +15,9 @@ const KEY = "ft.look", FX = "ft.effects";
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window: the look lasts until reload */ } };
 export const lookOf = (id) => LOOKS.find((l) => l.id === id) || LOOKS[0];
+// A link can open in a look, e.g. ?look=aurora, so a preview can be shared. It is saved like a pick in Settings.
+const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("look");
+if (asked && LOOKS.some((l) => l.id === asked)) write(KEY, asked);
 let current = lookOf(read(KEY)).id;
 let effects = read(FX) !== "off";
 export const getLook = () => current;

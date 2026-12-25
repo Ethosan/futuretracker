@@ -23,7 +23,7 @@ const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).m
 const contrast = (a, b) => ((x, y) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05))(lum(a), lum(b));
 
 test("text and profit colours stay readable on each look's solid panel", () => {
-  for (const id of ["titanium", "midnight", "editorial"]) {
+  for (const id of ["ticker", "aurora", "desk", "titanium", "midnight", "editorial"]) {
     const block = css.split(`:root[data-look="${id}"] {`)[1].split("}")[0];
     const get = (k) => block.match(new RegExp(`--${k}: (#[0-9a-f]{6})`))?.[1];
     for (const k of ["text", "text2", "text3", "pos", "neg", "warn"]) if (get(k)) assert.ok(contrast(get(k), get("panel-solid")) >= 4.5, `${id} ${k}`);
