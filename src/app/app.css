@@ -947,7 +947,11 @@ dialog.sheet { z-index: 40; }
 
 /* ---- Marks: firm and account icons ---- */
 .mark { --ms: 24px; flex: none; display: inline-grid; place-items: center; width: var(--ms); height: var(--ms); border-radius: calc(var(--ms) * 0.3); background: linear-gradient(160deg, color-mix(in srgb, var(--mk) 78%, #fff), var(--mk) 62%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 1px 2px rgba(15, 34, 54, 0.14), 0 3px 8px color-mix(in srgb, var(--mk) 22%, transparent); vertical-align: middle; overflow: hidden; }
+.mark { color: #fff; }
 .mark svg { width: 62%; height: 62%; }
+.mark.dark { color: color-mix(in srgb, var(--mk) 70%, #fff); background: linear-gradient(160deg, #26303f, #0f1520 70%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(15, 34, 54, 0.2), 0 3px 8px rgba(15, 21, 32, 0.25); }
+.mark.soft { color: var(--mk); background: linear-gradient(160deg, color-mix(in srgb, var(--mk) 10%, #fff), color-mix(in srgb, var(--mk) 20%, #fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mk) 22%, transparent); }
+.mark.line { color: var(--mk); background: #fff; box-shadow: inset 0 0 0 1.5px var(--mk), 0 1px 2px rgba(15, 34, 54, 0.1); }
 .mark.img { background: #fff; box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(15, 34, 54, 0.1); }
 .mark.img img { width: 100%; height: 100%; object-fit: contain; padding: 8%; }
 .f-title .mark { margin: -2px 8px 0 0; }
@@ -968,4 +972,8 @@ dialog.sheet { z-index: 40; }
 .mk-glyph[aria-pressed="true"] { border-color: var(--text); background: var(--fill); }
 .mk-upload { cursor: pointer; }
 .mk-reset { display: block; margin: 14px auto 0; }
+.mk-designs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 2px; }
+.mk-design { height: 74px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel-solid); display: grid; place-items: center; }
+.mk-design[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+details.mk-own > summary { list-style: none; }
 .firm-chips .chip .mark { margin: -3px 7px -2px -5px; }

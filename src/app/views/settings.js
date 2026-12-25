@@ -1,3 +1,13 @@
+// One row per firm you have accounts with: tap to pick its icon design.
+function firmIcons() {
+  const firms = new Map();
+  for (const a of app.accounts) if (!firms.has(firmKey(a))) firms.set(firmKey(a), a);
+  if (!firms.size) return "";
+  return `<div class="group-label">Firm icons</div><div class="list">${[...firms]
+    .map(([k, a]) => `<button class="item" data-firm-icon="${esc(k)}">${markTile(firmMark(k, app.logos), 30)}<div class="grow title" style="margin-left:12px">${esc(firmOf(a))}</div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button>`)
+    .join("")}</div>`;
+}
+
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
 import { app, saveRecords, removeRecord, syncStatus, loadAll } from "../store.js";
 import { smartConfig } from "../smart.js";
@@ -11,6 +21,9 @@ import scriptSource from "../../apps-script.gs?raw";
 import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
 import { installMode, install, isInstalled } from "../install.js";
 import { openAlertsSheet } from "../sheets/alerts.js";
+import { openMarkSheet } from "../sheets/mark.js";
+import { firmKey, firmMark, markTile } from "../marks.js";
+import { firmOf } from "../status.js";
 import { alertConfig, notifyAllowed } from "../alerts.js";
 
 function alertSummary() {
@@ -83,6 +96,8 @@ export function renderSettings(root) {
     <div class="group-label">Alerts</div>
     <div class="list"><button class="item" data-alerts><div class="grow"><div class="title">Rule alerts</div><div class="meta">${esc(alertSummary())}</div></div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button></div>
 
+    ${firmIcons()}
+
     <div class="group-label">Places you trade from</div>
     <div class="list">${locs
       .map((l) => `<div class="item"><div class="grow">${esc(l)}${app.settings.defaultLocation === l ? ` <span class="pill">Default</span>` : ""}</div>
@@ -130,6 +145,11 @@ export function renderSettings(root) {
   `;
   root.onclick = async (e) => {
     if (e.target.closest("[data-alerts]")) return openAlertsSheet();
+    const fi = e.target.closest("[data-firm-icon]")?.dataset.firmIcon;
+    if (fi) {
+      const a = app.accounts.find((x) => firmKey(x) === fi);
+      return a && openMarkSheet(a, { scope: "firm" });
+    }
     const dp = e.target.closest("[data-del-plan]")?.dataset.delPlan;
     if (dp) {
       const t = app.plans.find((x) => x.id === dp);

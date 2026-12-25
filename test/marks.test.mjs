@@ -52,3 +52,19 @@ test("unknown icon or colour names fall back to the firm's", () => {
   assert.equal(m.glyph, "bolt");
   assert.equal(m.color, "green");
 });
+
+test("each firm offers six ready-made designs, all valid", async () => {
+  const { firmDesigns, STYLES } = await import("../src/app/marks.js");
+  for (const k of ["tradeify", "pace", "lucid", "personal", "paper", "n-apex"]) {
+    const ds = firmDesigns(k);
+    assert.equal(ds.length, 6, k);
+    for (const d of ds) {
+      assert.ok(GLYPHS[d.glyph] && COLORS[d.color] && STYLES.includes(d.style), k + JSON.stringify(d));
+    }
+    assert.equal(new Set(ds.map((d) => JSON.stringify(d))).size, 6, k);
+  }
+  const m = markFor(tfy, [{ id: logoId("firm", "tradeify"), glyph: "bolt", color: "green", style: "dark" }]);
+  assert.equal(m.style, "dark");
+  assert.match(markTile(m), /class="mark dark"/);
+  assert.equal(markFor(tfy, [{ id: logoId("firm", "tradeify"), style: "weird" }]).style, "solid");
+});

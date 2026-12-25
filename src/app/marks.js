@@ -46,6 +46,19 @@ export const FIRM_DEFAULTS = {
   paper: { glyph: "flask", color: "slate" },
 };
 
+// Ways to draw a tile: solid colour, dark with a coloured icon, soft tint, or a white tile with a coloured outline.
+export const STYLES = ["solid", "dark", "soft", "line"];
+
+// Ready-made designs per firm, to pick with one tap. [icon, colour, style]
+const D = (list) => list.map(([glyph, color, style]) => ({ glyph, color, style }));
+export const FIRM_DESIGNS = {
+  tradeify: D([["bolt", "green", "solid"], ["bolt", "green", "dark"], ["bolt", "green", "soft"], ["chart", "green", "dark"], ["rocket", "green", "solid"], ["bolt", "ink", "line"]]),
+  pace: D([["gauge", "blue", "solid"], ["gauge", "blue", "dark"], ["gauge", "sky", "soft"], ["wave", "blue", "solid"], ["rocket", "coral", "dark"], ["gauge", "ink", "line"]]),
+  lucid: D([["diamond", "teal", "solid"], ["diamond", "teal", "dark"], ["diamond", "teal", "soft"], ["star", "teal", "solid"], ["leaf", "teal", "dark"], ["diamond", "ink", "line"]]),
+  personal: D([["wallet", "slate", "solid"], ["wallet", "ink", "dark"], ["coin", "amber", "solid"], ["chart", "blue", "soft"], ["shield", "slate", "line"], ["crown", "amber", "dark"]]),
+  paper: D([["flask", "slate", "solid"], ["flask", "sky", "soft"], ["target", "coral", "solid"], ["chart", "ink", "dark"], ["leaf", "green", "soft"], ["flask", "ink", "line"]]),
+};
+
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 // One key per firm, so every account of a firm shares its look. Preset firms by id, others by name.
@@ -62,6 +75,12 @@ export function firmDefault(key) {
   return { glyph: "firm", color: names[hash(key) % names.length] };
 }
 
+export function firmDesigns(key) {
+  if (FIRM_DESIGNS[key]) return FIRM_DESIGNS[key];
+  const { color } = firmDefault(key);
+  return D([["firm", color, "solid"], ["firm", color, "dark"], ["firm", color, "soft"], ["star", color, "solid"], ["target", color, "dark"], ["shield", color, "line"]]);
+}
+
 export const logoId = (scope, key) => `logo_${scope}_${key}`;
 
 // logos: the "logo" records ({ id, kind:"logo", scope:"firm"|"acc", key, image?, glyph?, color? }).
@@ -73,9 +92,10 @@ export function markFor(a, logos = []) {
   const base = firmDefault(fk);
   const pick = (k) => own?.[k] || a?.mark?.[k] || firm?.[k] || base[k];
   return {
-    image: safeImage(own?.image) || (own?.glyph || a?.mark?.glyph || a?.mark?.color ? "" : safeImage(firm?.image)),
+    image: safeImage(own?.image) || (own?.glyph || own?.color || own?.style || a?.mark?.glyph || a?.mark?.color ? "" : safeImage(firm?.image)),
     glyph: GLYPHS[pick("glyph")] ? pick("glyph") : base.glyph,
     color: COLORS[pick("color")] ? pick("color") : base.color,
+    style: STYLES.includes(pick("style")) ? pick("style") : "solid",
     custom: !!(own || a?.mark),
     firmKey: fk,
   };
@@ -84,7 +104,7 @@ export function markFor(a, logos = []) {
 export function firmMark(key, logos = []) {
   const r = logos.find((x) => x.id === logoId("firm", key));
   const base = firmDefault(key);
-  return { image: safeImage(r?.image), glyph: GLYPHS[r?.glyph] ? r.glyph : base.glyph, color: COLORS[r?.color] ? r.color : base.color, firmKey: key };
+  return { image: safeImage(r?.image), glyph: GLYPHS[r?.glyph] ? r.glyph : base.glyph, color: COLORS[r?.color] ? r.color : base.color, style: STYLES.includes(r?.style) ? r.style : "solid", firmKey: key };
 }
 
 // The tile. size in px; label for screen readers when the mark stands alone.
@@ -92,7 +112,8 @@ export function markTile(m, size = 28, label = "") {
   const aria = label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
   const style = `--mk:${COLORS[m.color] || COLORS.slate};--ms:${size}px`;
   if (m.image) return `<span class="mark img" style="${style}" ${aria}><img src="${esc(m.image)}" alt="" draggable="false"></span>`;
-  return `<span class="mark" style="${style}" ${aria}><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[m.glyph] || GLYPHS.firm}</svg></span>`;
+  const look = STYLES.includes(m.style) && m.style !== "solid" ? " " + m.style : "";
+  return `<span class="mark${look}" style="${style}" ${aria}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[m.glyph] || GLYPHS.firm}</svg></span>`;
 }
 
 // Shrinks a picture to a square tile on the device (contain, centred), small enough to sync in one sheet cell.
