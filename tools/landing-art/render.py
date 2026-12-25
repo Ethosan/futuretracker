@@ -1,4 +1,4 @@
-# Renders realistic Arctic backdrops for the FutureTracker landing page with numpy.
+# Renders realistic Arctic backdrops for the Floe landing page with numpy.
 # Everything is procedural: fractal noise for terrain, clouds and waves, simple lighting,
 # atmospheric haze and mirrored water. Usage: render.py OUTDIR WIDTH [scene ...]
 import sys, os, math, time
