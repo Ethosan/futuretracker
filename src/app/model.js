@@ -158,6 +158,12 @@ export function newAccount(fields = {}) {
 export const accountName = (a) =>
   a.nickname || [a.firmName, a.size ? shortSize(a.size) : "", a.planName].filter(Boolean).join(" ") || a.label || "Account";
 
+// The same name in two parts, so a title can show the firm on its own line above the account.
+export const nameParts = (a) => {
+  const name = a.nickname || [a.size ? shortSize(a.size) : "", a.planName].filter(Boolean).join(" ");
+  return name && a.firmName ? { firm: a.firmName, name } : { firm: "", name: accountName(a) };
+};
+
 export const shortSize = (n) => (n >= 1000 ? Math.round(n / 1000) + "K" : String(n));
 
 // Which phase an account was in on a given day, from its own dates.

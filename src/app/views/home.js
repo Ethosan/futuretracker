@@ -13,6 +13,7 @@ import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
 import { openCheckin } from "../sheets/checkin.js";
 import { openHabitReview, pendingHabits } from "../sheets/habits.js";
 import { openRecap, recapFor, recapSeen } from "../sheets/recap.js";
+import { frostCard, printNumber } from "../looks.js";
 import { smartConfig, worstHours, hourRange } from "../smart.js";
 
 const sum = (list) => list.reduce((s, t) => s + (t.netPnl || 0), 0);
@@ -44,6 +45,9 @@ const fit = (el) => (el.dataset.len = el.textContent.length >= 11 ? "l" : el.tex
 // Counts a number from its old value to the new one.
 function countTo(el, from, to, fmt) {
   if (still() || from === to) return (el.textContent = fmt(to)), fit(el);
+  el.textContent = fmt(to);
+  fit(el);
+  if (printNumber(el, fmt(to))) return;
   const t0 = performance.now();
   const step = (now) => {
     const k = Math.min(1, (now - t0) / 550);
@@ -166,11 +170,11 @@ export function renderHome(root) {
       <div class="hero-s" data-hero-s>${esc(cur.sub)}</div>
       <div class="hero-c" data-scrub><svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="ftArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e8bff" stop-opacity=".22"/><stop offset="1" stop-color="#1e8bff" stop-opacity="0"/></linearGradient></defs>
-        <path data-area fill="url(#ftArea)"/><path data-line class="hc-line" fill="none" pathLength="1" vector-effect="non-scaling-stroke"/></svg><i class="hc-dot" data-dot hidden></i></div>
+        <path data-area fill="url(#ftArea)"/><path data-line class="hc-line" fill="none" vector-effect="non-scaling-stroke"/></svg><i class="hc-dot" data-dot hidden></i></div>
     </div>
     <div class="f-seg" role="group" aria-label="Period" style="--n:3;--i:${PERIODS.indexOf(period)}"><i class="thumb" aria-hidden="true"></i>${PERIODS.map((p) => `<button type="button" data-period="${p}" aria-pressed="${p === period}">${{ day: "Day", week: "Week", month: "Month" }[p]}</button>`).join("")}</div>
     ${smartLine ? `<button type="button" class="smart-line ${smartLine.tone}" ${smartLine.action ? `data-smart="${smartLine.action}"` : "disabled"}><i></i><span>${esc(smartLine.text)}</span>${smartLine.action ? icon("chev", 'class="f-chev"') : ""}</button>` : ""}
-    ${chores.length ? `<div class="pills">${chores.slice(0, 2).map((p) => (p.action ? `<button type="button" class="pill-line blue" data-smart="${p.action}"><i></i><span class="ellipsis">${esc(p.text)}</span></button>` : `<a class="pill-line blue" href="${p.href}"><i></i><span class="ellipsis">${esc(p.text)}</span></a>`)).join("")}</div>` : ""}
+    ${chores.length ? `<div class="pills">${chores.slice(0, 2).map((p) => (p.action ? `<button type="button" class="pill-line blue" data-smart="${p.action}"><i></i><span class="wraps">${esc(p.text)}</span></button>` : `<a class="pill-line blue" href="${p.href}"><i></i><span class="wraps">${esc(p.text)}</span></a>`)).join("")}</div>` : ""}
     ${
       metrics.length
         ? `<section class="panel">
@@ -215,12 +219,14 @@ export function renderHome(root) {
     shown = { ...d, xy: p.xy };
   }
   drawCurve(cur, !root.classList.contains("still"));
+  frostCard(hero);
 
   // Scrub along the curve: the big number shows the running total at that point.
   const scrub = root.querySelector("[data-scrub]");
   const vEl = root.querySelector("[data-hero-v]");
   const sEl = root.querySelector("[data-hero-s]");
   fit(vEl);
+  if (!root.classList.contains("still")) printNumber(vEl, vEl.textContent);
   const at = (e) => {
     if (!shown.xy) return;
     const r = scrub.getBoundingClientRect();

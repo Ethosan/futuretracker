@@ -54,7 +54,7 @@ export function renderMoney(root) {
       <section class="panel" style="margin-top:12px"><div class="f-list">${
         rows.length
           ? rows
-              .map(({ a, p }) => `<div class="f-row"><span class="f-main"><span class="f-title ellipsis">${name(a)}</span><span class="f-line ${p.ready ? "pos" : ""}">${esc(p.when)}</span></span>
+              .map(({ a, p }) => `<div class="f-row"><span class="f-main"><span class="f-title wraps">${name(a)}</span><span class="f-line ${p.ready ? "pos" : ""}">${esc(p.when)}</span></span>
             <span class="pay-end">${p.amount != null ? `<b class="num">${money(p.amount)}</b>` : ""}${p.ready ? `<button type="button" class="btn good small" data-request="${a.id}">Request</button>` : ""}</span></div>`)
               .join("")
           : `<div class="f-empty">${pickDay ? "No payouts expected that day" : "No funded accounts yet"}</div>`
@@ -66,7 +66,7 @@ export function renderMoney(root) {
           ? costs
               .map(({ a, c }) => {
                 const back = c.spent ? c.received / c.spent : c.received ? Infinity : 0;
-                return `<a class="f-row cost-row" href="#account/${a.id}"><span class="f-main"><span class="f-title ellipsis">${name(a)}</span><span class="f-line">Cost ${money(c.spent)}, paid you ${money(c.received)}</span>
+                return `<a class="f-row cost-row" href="#account/${a.id}"><span class="f-main"><span class="f-title wraps">${name(a)}</span><span class="f-line">Cost ${money(c.spent)}, paid you ${money(c.received)}</span>
                 <span class="cost-bar"><i class="${back >= 1 ? "ok" : "short"}" style="width:${Math.min(100, back * 100).toFixed(0)}%"></i></span></span>
                 <span class="cost-end"><b class="num ${cls(c.net)}">${money(c.net, { sign: true })}</b><span class="${back >= 1 ? "pos" : "muted"}">${back >= 1 ? (back === Infinity ? "Paid you" : `Returned ${back.toFixed(1)}x`) : "Not paid back yet"}</span></span></a>`;
               })
