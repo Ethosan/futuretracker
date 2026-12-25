@@ -1,0 +1,157 @@
+// Account and firm marks: a small rounded tile that tells firms and accounts apart at a glance.
+// Order: the account's own logo, the account's own icon and colour, the firm's logo, the firm's icon and colour, the built-in default.
+// Logos are pictures you add yourself, shrunk on the device and kept as "logo" records next to accounts, so they sync and never load from the web.
+import { esc } from "./ui.js";
+
+// Icons drawn on a 24 grid with a 2px stroke, white on the tile.
+export const GLYPHS = {
+  bolt: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/>',
+  gauge: '<path d="M4.5 17a8 8 0 1 1 15 0"/><path d="M12 13.5l4-4.5"/><circle cx="12" cy="14" r="1.3"/>',
+  diamond: '<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>',
+  flame: '<path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.4 2.4-5.3 3.6-8.2.4 2 1.4 3.2 2.6 3.7C11.4 7 12.6 4.4 15 3c-.3 3 1.2 4.8 2.4 6.6.9 1.3 1.1 2.7 1.1 4.1 0 4.2-2.6 7.3-6.5 7.3z"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  rocket: '<path d="M14.5 4.5c2.6-1 4.6-1 5-.6.4.4.4 2.4-.6 5L13 15.5l-4.5-4.5z"/><path d="M8.5 11 5 11.5 3.5 14l4 1M13 15.5 12.5 19l2.5 1.5 1-4"/><path d="M8 16c-1.6.4-2.6 1.6-3 4 2.4-.4 3.6-1.4 4-3"/>',
+  mountain: '<path d="M2.5 19.5 9 8l3.5 6 2-3 7 8.5z"/><path d="M7.4 11 9 12.5 10.6 11"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
+  shield: '<path d="M12 3 19.5 6v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+  crown: '<path d="M3.5 8 8 12l4-7 4 7 4.5-4-1.8 10.5H5.3z"/><path d="M5.5 21h13"/>',
+  wave: '<path d="M2.5 9c2.4 0 2.4-2.5 4.8-2.5S9.7 9 12 9s2.4-2.5 4.8-2.5S19.2 9 21.5 9M2.5 15c2.4 0 2.4-2.5 4.8-2.5S9.7 15 12 15s2.4-2.5 4.8-2.5 2.4 2.5 4.7 2.5"/>',
+  chart: '<path d="M3.5 17.5 9 12l3.5 3.5 8-8"/><path d="M15 7.5h5.5V13"/>',
+  leaf: '<path d="M5 19c0-8 5-13.5 15-14-.5 10-6 15-14 15"/><path d="M5 19 13 11"/>',
+  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2 0 2.8 5.8 1.5 5.8 4.4 0 1.2-1.2 2-2.9 2-1.3 0-2.5-.6-3-1.6M12 6v1.8M12 16.2V18"/>',
+  wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16.5" height="11.5" rx="2.5"/><path d="M16.5 13.8h.01"/>',
+  flask: '<path d="M9.5 3.5h5M10.5 3.5V9l-5.2 8.6A2 2 0 0 0 7 20.5h10a2 2 0 0 0 1.7-2.9L13.5 9V3.5"/><path d="M7.6 14.5h8.8"/>',
+  firm: '<path d="M3.5 20.5h17M5 20.5V9.5L12 4l7 5.5v11"/><path d="M9 20.5v-6h6v6M9 11h.01M15 11h.01"/>',
+};
+
+// Colours that sit well on the Frost glass, all with white icons on top. No purple.
+export const COLORS = {
+  green: "#13a85b",
+  blue: "#2563eb",
+  sky: "#0284c7",
+  teal: "#0e9f9a",
+  amber: "#d98a06",
+  coral: "#e4603b",
+  rose: "#e11d48",
+  slate: "#475569",
+  ink: "#111827",
+};
+
+// Built-in looks for the firms in the plan library. These are our own icons, not the firms' logos.
+export const FIRM_DEFAULTS = {
+  tradeify: { glyph: "bolt", color: "green" },
+  pace: { glyph: "gauge", color: "blue" },
+  lucid: { glyph: "diamond", color: "teal" },
+  personal: { glyph: "wallet", color: "slate" },
+  paper: { glyph: "flask", color: "slate" },
+};
+
+// Ways to draw a tile: solid colour, dark with a coloured icon, soft tint, or a white tile with a coloured outline.
+export const STYLES = ["solid", "dark", "soft", "line"];
+
+// Ready-made designs per firm, to pick with one tap. [icon, colour, style]
+const D = (list) => list.map(([glyph, color, style]) => ({ glyph, color, style }));
+export const FIRM_DESIGNS = {
+  tradeify: D([["bolt", "green", "solid"], ["bolt", "green", "dark"], ["bolt", "green", "soft"], ["chart", "green", "dark"], ["rocket", "green", "solid"], ["bolt", "ink", "line"]]),
+  pace: D([["gauge", "blue", "solid"], ["gauge", "blue", "dark"], ["gauge", "sky", "soft"], ["wave", "blue", "solid"], ["rocket", "coral", "dark"], ["gauge", "ink", "line"]]),
+  lucid: D([["diamond", "teal", "solid"], ["diamond", "teal", "dark"], ["diamond", "teal", "soft"], ["star", "teal", "solid"], ["leaf", "teal", "dark"], ["diamond", "ink", "line"]]),
+  personal: D([["wallet", "slate", "solid"], ["wallet", "ink", "dark"], ["coin", "amber", "solid"], ["chart", "blue", "soft"], ["shield", "slate", "line"], ["crown", "amber", "dark"]]),
+  paper: D([["flask", "slate", "solid"], ["flask", "sky", "soft"], ["target", "coral", "solid"], ["chart", "ink", "dark"], ["leaf", "green", "soft"], ["flask", "ink", "line"]]),
+};
+
+const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+// One key per firm, so every account of a firm shares its look. Preset firms by id, others by name.
+export function firmKey(a) {
+  if (!a) return "other";
+  if (a.firm && a.firm !== "other") return a.firm;
+  const name = String(a.firmName || "Other").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return "n-" + (name || "other");
+}
+
+export function firmDefault(key) {
+  if (FIRM_DEFAULTS[key]) return FIRM_DEFAULTS[key];
+  const names = Object.keys(COLORS).filter((c) => c !== "ink");
+  return { glyph: "firm", color: names[hash(key) % names.length] };
+}
+
+export function firmDesigns(key) {
+  if (FIRM_DESIGNS[key]) return FIRM_DESIGNS[key];
+  const { color } = firmDefault(key);
+  return D([["firm", color, "solid"], ["firm", color, "dark"], ["firm", color, "soft"], ["star", color, "solid"], ["target", color, "dark"], ["shield", color, "line"]]);
+}
+
+export const logoId = (scope, key) => `logo_${scope}_${key}`;
+
+// logos: the "logo" records ({ id, kind:"logo", scope:"firm"|"acc", key, image?, glyph?, color? }).
+export function markFor(a, logos = []) {
+  const byId = new Map(logos.map((r) => [r.id, r]));
+  const fk = firmKey(a);
+  const own = a?.id ? byId.get(logoId("acc", a.id)) : null;
+  const firm = byId.get(logoId("firm", fk));
+  const base = firmDefault(fk);
+  const pick = (k) => own?.[k] || a?.mark?.[k] || firm?.[k] || base[k];
+  return {
+    image: safeImage(own?.image) || (own?.glyph || own?.color || own?.style || a?.mark?.glyph || a?.mark?.color ? "" : safeImage(firm?.image)),
+    glyph: GLYPHS[pick("glyph")] ? pick("glyph") : base.glyph,
+    color: COLORS[pick("color")] ? pick("color") : base.color,
+    style: STYLES.includes(pick("style")) ? pick("style") : "solid",
+    custom: !!(own || a?.mark),
+    firmKey: fk,
+  };
+}
+
+export function firmMark(key, logos = []) {
+  const r = logos.find((x) => x.id === logoId("firm", key));
+  const base = firmDefault(key);
+  return { image: safeImage(r?.image), glyph: GLYPHS[r?.glyph] ? r.glyph : base.glyph, color: COLORS[r?.color] ? r.color : base.color, style: STYLES.includes(r?.style) ? r.style : "solid", firmKey: key };
+}
+
+// The tile. size in px; label for screen readers when the mark stands alone.
+export function markTile(m, size = 28, label = "") {
+  const aria = label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
+  const style = `--mk:${COLORS[m.color] || COLORS.slate};--ms:${size}px`;
+  if (m.image) return `<span class="mark img" style="${style}" ${aria}><img src="${esc(m.image)}" alt="" draggable="false"></span>`;
+  const look = STYLES.includes(m.style) && m.style !== "solid" ? " " + m.style : "";
+  return `<span class="mark${look}" style="${style}" ${aria}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[m.glyph] || GLYPHS.firm}</svg></span>`;
+}
+
+// What the logo upload takes. Shown next to the upload so you know before you pick.
+export const LOGO_TYPES = "image/png,image/jpeg,image/webp";
+export const LOGO_MAX_MB = 5;
+export const LOGO_HINT = `PNG, JPG or WebP, up to ${LOGO_MAX_MB} MB. Square works best, at least 128 × 128.`;
+
+// Shrinks a picture to a square tile on the device (contain, centred), small enough to sync in one sheet cell.
+export async function shrinkImage(file, px = 128) {
+  if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Pick a PNG, JPG or WebP picture.");
+  if (file.size > LOGO_MAX_MB * 1024 * 1024) throw new Error(`That picture is over ${LOGO_MAX_MB} MB. Pick a smaller one.`);
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => bad(new Error("That picture couldn't be read."));
+      i.src = url;
+    });
+    for (const size of [px, 96, 72]) {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      const s = Math.min(size / (img.width || size), size / (img.height || size));
+      const w = img.width * s;
+      const h = img.height * s;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      for (const [type, q] of [["image/webp", 0.9], ["image/png"], ["image/webp", 0.75]]) {
+        const out = c.toDataURL(type, q);
+        if (out.startsWith("data:" + type) && out.length < 30000) return out;
+      }
+    }
+    throw new Error("That picture is too detailed. Try a simpler logo.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Only pictures made by shrinkImage are shown, so nothing from a synced record can load from elsewhere.
+export const safeImage = (s) => (typeof s === "string" && /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(s) ? s : "");

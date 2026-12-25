@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://futuretracker.ethantam.dev/sitemap.xml
+Sitemap: https://floe.ethantam.dev/sitemap.xml

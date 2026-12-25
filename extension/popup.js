@@ -180,8 +180,8 @@ async function init() {
   }
   const allowed = /^https:\/\/(?:[\w-]+\.)*tradesystem\.io\//i.test(tab.url);
   if (!allowed) {
-    status.textContent = tab.url?.startsWith(
-      "https://futuretracker.ethantam.dev/",
+    status.textContent = /^https:\/\/(?:floe|futuretracker)\.ethantam\.dev\//.test(
+      tab.url,
     )
       ? await chrome.tabs
           .sendMessage(tab.id, "journalStatus")

@@ -1,6 +1,9 @@
 /* global __APP_VERSION__ */
-// FutureTracker 2: start-up, navigation and the shell around each screen.
+// Floe: start-up, navigation and the shell around each screen.
 import "./app.css";
+import "./looks.css";
+import { startLooks } from "./looks.js";
+import { paintBackdrop } from "./backdrop.js";
 import { app, initApp, isConfigured, loadAll, onChange, makeMeta } from "./store.js";
 import { saveConfig, getStore } from "../state.js";
 import { getToken, tokenExpired } from "../google/auth.js";
@@ -39,14 +42,10 @@ const SIDE = [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]];
 initApp();
 const root = document.getElementById("app");
 
-// Frost is light only, so the app always draws light, whatever an older version saved.
-export function applyTheme() {
-  const dark = false;
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a1020" : "#f2f6fb");
-}
-applyTheme();
-addEventListener("tj2:theme", applyTheme);
+// The old light and dark switch is gone: a look (see looks.js) decides that now.
+document.documentElement.dataset.theme = "light";
+startLooks();
+paintBackdrop();
 
 // The soft light in the background follows the pointer on desktop, gently.
 const backdrop = document.createElement("div");
@@ -71,7 +70,7 @@ function shell() {
   root.innerHTML = `
     <div class="shell">
       <nav class="sidebar" aria-label="Main">
-        <div class="brand"><img src="icon-192.png" alt=""> FutureTracker</div>
+        <div class="brand"><img src="icon-192.png" alt=""> Floe</div>
         ${SIDE.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.sideIcon || t.icon)}${t.side || t.label}</a>`).join("")}
         <div class="spacer"></div>
         <button class="btn primary block" data-new-trade>${icon("plus", 'style="width:18px;height:18px"')} Log trade</button>
@@ -117,7 +116,7 @@ function route() {
   else if (name === "money") renderMoney(section);
   else renderHome(section);
   const fab = document.querySelector(".fab");
-  if (fab) fab.hidden = false;
+  if (fab) fab.hidden = name === "settings";
   if (!stillRender) reveal(section);
 }
 
@@ -216,7 +215,7 @@ addEventListener("keydown", (e) => {
 function onboarding() {
   root.innerHTML = `<div class="onboard main">
     <img src="icon-192.png" alt="">
-    <h1>FutureTracker</h1>
+    <h1>Floe</h1>
     <p class="muted">Where should your journal live?</p>
     <div class="list">
       <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Phone + computer</div></div>${icon("chev", 'class="chev"')}</button>

@@ -1,4 +1,4 @@
-// Takes closed trades from the FutureTracker extension while this tab is open, so trades log themselves.
+// Takes closed trades from the Floe extension while this tab is open, so trades log themselves.
 // Same message protocol as the classic page (extension/bridge.js): a batch, then an ack or a partial ack.
 import { fromTradeSystem } from "../closed-trades.js";
 import { tradingDayOf, isoLocal } from "./market.js";
@@ -48,7 +48,7 @@ function claim() {
   navigator.locks
     .request("futuretracker-receiver", { ifAvailable: true }, (lock) => {
       if (!lock) {
-        receiver.note = "Another FutureTracker tab is taking trades.";
+        receiver.note = "Another Floe tab is taking trades.";
         return tell();
       }
       if (!receiver.wanted || !ready()) return;

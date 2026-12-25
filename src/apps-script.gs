@@ -1,4 +1,4 @@
-// Trade Journal: Google Apps Script backend.
+// Floe: Google Apps Script backend.
 // Paste into Extensions > Apps Script in your Google Sheet, then deploy as a
 // Web app (Execute as: Me, Who has access: Anyone). See the README.
 //

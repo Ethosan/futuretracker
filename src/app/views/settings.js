@@ -1,3 +1,18 @@
+// One row per firm you have accounts with: tap to pick its icon design.
+function firmIcons() {
+  const firms = new Map();
+  for (const a of app.accounts) if (!firms.has(firmKey(a))) firms.set(firmKey(a), a);
+  if (!firms.size) return "";
+  return `<div class="group-label">Firm icons</div><div class="list">${[...firms]
+    .map(([k, a]) => {
+      const m = firmMark(k, app.logos);
+      return `<div class="item firm-icon-row">${markTile(m, 34)}<div class="grow" style="margin-left:12px"><div class="title">${esc(firmOf(a))}</div><div class="meta">${m.image ? "Your logo" : "Built-in design"}</div></div>
+        <label class="btn small">${m.image ? "Change logo" : "Upload logo"}<input type="file" accept="${LOGO_TYPES}" data-firm-logo="${esc(k)}" hidden></label>
+        <button class="link" style="margin-left:12px" data-firm-icon="${esc(k)}">Designs</button></div>`;
+    })
+    .join("")}</div><p class="form-note">${LOGO_HINT} Every account at that firm uses it.</p>`;
+}
+
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
 import { app, saveRecords, removeRecord, syncStatus, loadAll } from "../store.js";
 import { smartConfig } from "../smart.js";
@@ -6,11 +21,16 @@ import { tradesToCsv } from "../../csv.js";
 import { tradeToRow } from "../../trade.js";
 import { sheetUrl } from "../../google/sheets.js";
 import { state } from "../../state.js";
-import { esc, toast, icon, confirmSheet, seg, $ } from "../ui.js";
+import { esc, toast, icon, info, confirmSheet, seg, $ } from "../ui.js";
 import scriptSource from "../../apps-script.gs?raw";
 import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
 import { installMode, install, isInstalled } from "../install.js";
 import { openAlertsSheet } from "../sheets/alerts.js";
+import { openMarkSheet } from "../sheets/mark.js";
+import { firmKey, firmMark, markTile, logoId, shrinkImage, safeImage, LOGO_TYPES, LOGO_HINT } from "../marks.js";
+import { firmOf } from "../status.js";
+import { lookPicker, setLook, setEffects } from "../looks.js";
+import { backdropPicker, setBackdrop, usePhoto, removePhoto } from "../backdrop.js";
 import { alertConfig, notifyAllowed } from "../alerts.js";
 
 function alertSummary() {
@@ -39,6 +59,7 @@ function receiverText() {
 let watching = false;
 
 
+
 const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
 export function renderSettings(root) {
@@ -54,6 +75,8 @@ export function renderSettings(root) {
   const locs = app.settings.locations || [];
   root.innerHTML = `
     <div class="topbar"><div><h1>Settings</h1></div></div>
+    ${lookPicker()}
+    ${backdropPicker()}
     <div class="group-label">Your data</div>
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
@@ -65,23 +88,24 @@ export function renderSettings(root) {
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
 
-    <div class="group-label">Trading day</div>
+    <div class="group-label">Trading day${info(app.settings.dayMode === "device" ? "A trade counts on the date this phone shows when it closes." : "A trading day runs 6 PM to 5 PM New York time, like your firms count it. A trade in the early hours in Asia counts toward the New York day it belongs to.")}</div>
     <div class="f-seg" role="group" aria-label="Trading day" style="--n:2;--i:${app.settings.dayMode === "device" ? 1 : 0}"><i class="thumb" aria-hidden="true"></i>${[["session", "Futures session"], ["device", "Phone's calendar"]].map(([v, l]) => `<button type="button" data-daymode="${v}" aria-pressed="${(app.settings.dayMode === "device" ? "device" : "session") === v}">${l}</button>`).join("")}</div>
-    <p class="caption">${app.settings.dayMode === "device" ? "A trade counts on the date this phone shows when it closes." : "A trading day runs 6 PM to 5 PM New York time, like your firms count it. So a trade in the early hours in Asia counts toward the New York day it belongs to."}</p>
 
     <div class="group-label">Smart help</div>
     <div class="list">${[
-      ["size", "Size limit for today", "Contracts one full stop can take on each account"],
-      ["habits", "Habit tags", "Spots revenge trades and overtrading"],
+      ["size", "Size limit for today", "Contracts your stop allows"],
+      ["habits", "Habit tags", "Revenge trades and overtrading"],
       ...(smart.habits ? [["reviewHabits", "Review tags first", smart.reviewHabits ? "You approve each tag" : "Tags go on by themselves"]] : []),
-      ["hours", "Worst-hours warning", "A note on Home while you trade in an hour you usually lose in"],
-      ["recap", "Monday recap", "Last week in a few lines, early in the week"],
+      ["hours", "Worst-hours warning", "In hours you usually lose"],
+      ["recap", "Monday recap", "Last week in a few lines"],
     ]
       .map(([k, t, d]) => `<div class="item"><div class="grow"><div class="title">${t}</div><div class="meta">${d}</div></div><input type="checkbox" class="toggle" data-smart-set="${k}" aria-label="${t}" ${smart[k] ? "checked" : ""}></div>`)
       .join("")}</div>
 
     <div class="group-label">Alerts</div>
     <div class="list"><button class="item" data-alerts><div class="grow"><div class="title">Rule alerts</div><div class="meta">${esc(alertSummary())}</div></div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button></div>
+
+    ${firmIcons()}
 
     <div class="group-label">Places you trade from</div>
     <div class="list">${locs
@@ -92,14 +116,13 @@ export function renderSettings(root) {
       <form class="item" data-add-loc><input name="loc" class="text-input grow" placeholder="Add a place, e.g. Camp"><button class="btn small">Add</button></form>
     </div>
 
-    <div class="group-label">Trades in automatically</div>
+    <div class="group-label">Trades in automatically${info("With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.")}</div>
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Take trades from the extension</div><div class="meta">${esc(receiverText())}</div></div>
         <input type="checkbox" class="toggle" data-receive aria-label="Take trades from the extension" ${receiver.wanted ? "checked" : ""} ${app.demo ? "disabled" : ""}></div>
       <a class="item" href="/classic.html?connect=extension#trade-log"><div class="grow"><div class="title">Set up the extension or import history</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
-    <p class="caption">With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.</p>
 
     <details class="fold"><summary><span>Backups</span></summary>
     <div class="list">
@@ -125,11 +148,57 @@ export function renderSettings(root) {
     <div class="group-label">About</div>
     <div class="list">
       <a class="item" href="/?demo"><div class="grow"><div class="title">Try the demo</div></div>${icon("chev", 'class="chev"')}</a>
-      <div class="item"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
+      <div class="item"><img src="/icon-glass.svg" width="36" height="36" alt="" style="border-radius:9px;flex:none"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
     </div>
   `;
+  root.onchange = async (e) => {
+    if (e.target.matches?.("[data-bg-photo]")) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        await usePhoto(file);
+        toast("Background set");
+      } catch {
+        toast("That photo is too big to keep on this phone. Try a smaller one.", true);
+      }
+      return renderSettings(root);
+    }
+    const k = e.target.dataset?.firmLogo;
+    if (!k) return;
+    try {
+      const image = safeImage(await shrinkImage(e.target.files[0]));
+      const prev = app.logos.find((r) => r.id === logoId("firm", k));
+      await saveRecords([{ ...(prev || {}), id: logoId("firm", k), kind: "logo", scope: "firm", key: k, image, glyph: prev?.glyph || "", color: prev?.color || "", style: prev?.style || "" }]);
+      toast("Logo saved");
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+  root.querySelector("[data-effects]").onchange = (e) => setEffects(e.target.checked);
   root.onclick = async (e) => {
+    const pick = e.target.closest("[data-pick-look]");
+    if (pick) {
+      const b = pick.getBoundingClientRect();
+      return setLook(pick.dataset.pickLook, e.clientX || b.left + b.width / 2, e.clientY || b.top + b.height / 2, () => {
+        root.querySelectorAll("[data-pick-look]").forEach((c) => c.setAttribute("aria-pressed", String(c === pick)));
+        pick.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+    }
+    const bg = e.target.closest("[data-pick-bg]");
+    if (bg) {
+      setBackdrop(bg.dataset.pickBg);
+      return root.querySelectorAll("[data-pick-bg]").forEach((c) => c.setAttribute("aria-pressed", String(c === bg)));
+    }
+    if (e.target.closest("[data-bg-remove]")) {
+      removePhoto();
+      return renderSettings(root);
+    }
     if (e.target.closest("[data-alerts]")) return openAlertsSheet();
+    const fi = e.target.closest("[data-firm-icon]")?.dataset.firmIcon;
+    if (fi) {
+      const a = app.accounts.find((x) => firmKey(x) === fi);
+      return a && openMarkSheet(a, { scope: "firm" });
+    }
     const dp = e.target.closest("[data-del-plan]")?.dataset.delPlan;
     if (dp) {
       const t = app.plans.find((x) => x.id === dp);
@@ -160,7 +229,7 @@ export function renderSettings(root) {
     if (e.target.closest("[data-export-csv]")) download("trades.csv", tradesToCsv(app.trades), "text/csv");
     if (e.target.closest("[data-export-json]"))
       download(
-        "futuretracker-backup.json",
+        "floe-backup.json",
         JSON.stringify({ app: "futuretracker", version: 2, exportedAt: new Date().toISOString(), trades: app.trades.map(tradeToRow), records: app.meta.everything() }, null, 1),
         "application/json",
       );
