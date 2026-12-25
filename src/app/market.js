@@ -1,5 +1,5 @@
 // Market clock: is CME futures trading open, and how long until New York's 9:30 open or its close.
-// Full-day closures only; early closes on half days are not modelled.
+// Knows full-day holidays, the 1 PM early closes, and CME's shortened holiday sessions for index futures.
 
 // US market holidays worked out from their rules, so the calendar never runs out.
 const ymd = (y, m, d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -30,14 +30,56 @@ function holidays(y) {
   if (memo.has(y)) return memo.get(y);
   // New Year's Day on a Saturday is not moved back into December.
   const ny = new Date(Date.UTC(y, 0, 1)).getUTCDay() === 6 ? null : observed(y, 1, 1);
+  const names = new Map();
+  const add = (d, n) => d && names.set(d, n);
+  add(ny, "New Year's Day"); add(goodFriday(y), "Good Friday"); add(observed(y, 12, 25), "Christmas");
   const cme = [ny, goodFriday(y), observed(y, 12, 25)].filter(Boolean);
-  const nyse = [...cme, nthWeekday(y, 1, 1, 3), nthWeekday(y, 2, 1, 3), lastWeekday(y, 5, 1), observed(y, 6, 19), observed(y, 7, 4), nthWeekday(y, 9, 1, 1), nthWeekday(y, 11, 4, 4)];
-  const out = { cme: new Set(cme), nyse: new Set(nyse) };
+  const other = [[nthWeekday(y, 1, 1, 3), "Martin Luther King Jr. Day"], [nthWeekday(y, 2, 1, 3), "Presidents' Day"], [lastWeekday(y, 5, 1), "Memorial Day"],
+    [observed(y, 6, 19), "Juneteenth"], [observed(y, 7, 4), "Independence Day"], [nthWeekday(y, 9, 1, 1), "Labor Day"], [nthWeekday(y, 11, 4, 4), "Thanksgiving"]];
+  for (const [d, n] of other) add(d, n);
+  const nyse = [...cme, ...other.map(([d]) => d)];
+  // Early closes at 1 PM New York: the day after Thanksgiving, and July 3 and Christmas Eve when they fall Monday to Thursday.
+  const early = new Map();
+  const thanks = nthWeekday(y, 11, 4, 4);
+  early.set(new Date(Date.parse(thanks + "T12:00:00Z") + 864e5).toISOString().slice(0, 10), "the day after Thanksgiving");
+  for (const [m, d, n] of [[7, 3, "the day before Independence Day"], [12, 24, "Christmas Eve"]]) {
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    if (dow >= 1 && dow <= 4) early.set(ymd(y, m, d), n);
+  }
+  const out = { cme: new Set(cme), nyse: new Set(nyse), early, names };
   memo.set(y, out);
   return out;
 }
-export const cmeClosed = (day) => holidays(Number(day.slice(0, 4))).cme.has(day);
-export const nyseClosed = (day) => holidays(Number(day.slice(0, 4))).nyse.has(day);
+const hol = (day) => holidays(Number(day.slice(0, 4)));
+export const cmeClosed = (day) => hol(day).cme.has(day);
+export const nyseClosed = (day) => hol(day).nyse.has(day);
+export const holidayName = (day) => hol(day).names.get(day) || hol(day).early.get(day) || "";
+
+// How a New York calendar day trades. Times are minutes after midnight New York time.
+// Index futures (ES, NQ and their micros) close at 1 PM on stock-market holidays they still trade,
+// and at 1:15 PM on the stock market's half days.
+export function dayPlan(day) {
+  const dow = new Date(day + "T12:00:00Z").getUTCDay();
+  const h = hol(day);
+  const weekend = dow === 0 || dow === 6;
+  const plan = { day, name: holidayName(day), weekend, stocks: "open", stocksClose: 960, futures: "open", futuresClose: 1020 };
+  if (weekend) return { ...plan, stocks: "closed", futures: "closed" };
+  if (h.cme.has(day)) return { ...plan, stocks: "closed", futures: "closed" };
+  if (h.nyse.has(day)) return { ...plan, stocks: "closed", futures: "short", futuresClose: 780 };
+  if (h.early.has(day)) return { ...plan, stocks: "early", stocksClose: 780, futures: "short", futuresClose: 795 };
+  return plan;
+}
+
+// The next days that are not ordinary trading days (holidays and half days), from a day on.
+export function upcomingClosures(from, n = 4) {
+  const out = [];
+  let d = from;
+  for (let i = 0; i < 400 && out.length < n; i++, d = addDays(d, 1)) {
+    const p = dayPlan(d);
+    if (!p.weekend && (p.stocks !== "open" || p.futures !== "open")) out.push(p);
+  }
+  return out;
+}
 
 const fmt = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -120,13 +162,35 @@ const addDays = (day, n) => {
   return d.toISOString().slice(0, 10);
 };
 
-// Futures: Sunday 6 PM to Friday 5 PM New York time, with a break from 5 to 6 PM each weekday.
+// Futures: Sunday 6 PM to Friday 5 PM New York time, with a break from 5 to 6 PM each weekday. The session
+// for a day opens at 6 PM the evening before, unless that day is a weekend or a CME holiday, and on short
+// days it ends at 1 PM or 1:15 PM. Returns the state, a label, and when it next changes.
 export function futuresStatus(at = new Date()) {
   const c = nyClock(at);
-  if (cmeClosed(c.day)) return { state: "closed", label: "Futures closed for the holiday" };
-  if (c.dow === 6 || (c.dow === 0 && c.mins < 18 * 60) || (c.dow === 5 && c.mins >= 17 * 60)) return { state: "closed", label: "Futures closed for the weekend" };
-  if (c.mins >= 17 * 60 && c.mins < 18 * 60) return { state: "break", label: "Futures on their daily break" };
-  return { state: "open", label: "Futures open" };
+  const tradeDay = c.mins >= 18 * 60 ? addDays(c.day, 1) : c.day;
+  const plan = dayPlan(tradeDay);
+  const t12 = (m) => `${(Math.floor(m / 60) % 12) || 12}${m % 60 ? ":" + String(m % 60).padStart(2, "0") : ""} PM`;
+  // When the next session opens: 6 PM New York on the evening before the next day that trades.
+  const nextOpen = () => {
+    let d = addDays(tradeDay, 1);
+    for (let i = 0; i < 14 && dayPlan(d).futures === "closed"; i++) d = addDays(d, 1);
+    return nyMoment(addDays(d, -1), 18 * 60, at);
+  };
+  const why = (p) => (p.name && !p.weekend ? "holiday" : "weekend");
+  if (plan.futures === "closed" || (c.mins >= 17 * 60 && c.mins < 18 * 60 && dayPlan(addDays(c.day, 1)).futures === "closed")) {
+    // Closed now. If today is a holiday or the session after this one is, say so.
+    let reason = c.mins >= 17 * 60 ? why(dayPlan(addDays(c.day, 1))) : why(plan);
+    if (cmeClosed(c.day) || cmeClosed(tradeDay)) reason = "holiday";
+    const opens = nextOpen();
+    return { state: "closed", reason, label: reason === "holiday" ? "Futures closed for the holiday" : "Futures closed for the weekend", until: opens, name: plan.name || dayPlan(c.day).name };
+  }
+  if (c.mins < 18 * 60 && c.mins >= plan.futuresClose && plan.futures === "short") {
+    return { state: "closed", reason: "early", label: `Futures closed early for ${plan.name || "the holiday"}`, until: nextOpen(), name: plan.name };
+  }
+  if (c.mins >= 17 * 60 && c.mins < 18 * 60) return { state: "break", reason: "break", label: "Futures on their daily break", until: nyMoment(c.day, 18 * 60, at) };
+  const closeAt = nyMoment(tradeDay, plan.futuresClose, at);
+  if (plan.futures === "short") return { state: "open", reason: "short", label: `Futures open, closing early at ${t12(plan.futuresClose)} NY`, until: closeAt, name: plan.name };
+  return { state: "open", reason: "", label: "Futures open", until: closeAt };
 }
 
 // The New York stock session: counting down to 9:30, or the time left until 4 PM.
@@ -136,9 +200,10 @@ export function nySession(at = new Date()) {
     const dow = new Date(day + "T12:00:00Z").getUTCDay();
     return dow > 0 && dow < 6 && !nyseClosed(day);
   };
-  if (tradingDay(c.day) && c.mins >= 570 && c.mins < 960) {
-    const close = nyMoment(c.day, 960, at);
-    return { open: true, until: close, ms: close - at };
+  const closeMins = dayPlan(c.day).stocksClose;
+  if (tradingDay(c.day) && c.mins >= 570 && c.mins < closeMins) {
+    const close = nyMoment(c.day, closeMins, at);
+    return { open: true, until: close, ms: close - at, early: closeMins < 960 };
   }
   let day = c.day;
   if (!tradingDay(day) || c.mins >= 570) do day = addDays(day, 1); while (!tradingDay(day));
@@ -167,3 +232,6 @@ export function addTradingDays(day, n) {
   for (let i = 0; i < n; i++) do d = addDays(d, 1); while (!isTradingDay(d));
   return d;
 }
+
+// The moment a New York time happens on a given New York day, such as 1 PM on Jan 18.
+export const nyTime = (day, mins) => nyMoment(day, mins, new Date(day + "T17:00:00Z"));

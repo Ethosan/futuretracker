@@ -1,7 +1,7 @@
 // FutureTracker landing page: scroll reveals, the size-today example, the rings, the looks switcher and the footer tape.
 import "./landing.css";
 import { GLYPHS, COLORS, FIRM_DEFAULTS } from "../app/marks.js";
-import { futuresStatus, nySession, span } from "../app/market.js";
+import { futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } from "../app/market.js";
 import { initLive } from "./live.js";
 
 document.documentElement.classList.add("js");
@@ -137,7 +137,7 @@ if (out("n")) drawSize();
 // Looks: switch the phone between the three looks.
 const LOOKS = [
   { src: "/landing/shots/accounts-aurora.webp", alt: "The Accounts screen in the Aurora look" },
-  { src: "/landing/shots/accounts-ticker.webp", alt: "The Accounts screen in the Ticker look" },
+  { src: "/landing/shots/money-ticker.webp", alt: "The Money screen in the Ticker look" },
   { src: "/landing/shots/insights-desk.webp", alt: "The Insights screen in the Desk look" },
 ];
 const lookImg = $("[data-look-img]");
@@ -179,6 +179,6 @@ if (tape) {
   const row = items.map((t) => `<span><i>▲</i>${t}</span>`).join("");
   tape.innerHTML = row + row;
 }
-initLive({ $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span });
+initLive({ $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock });
 const ver = $("[data-version]");
 if (ver) ver.textContent = `Version ${__APP_VERSION__}`;

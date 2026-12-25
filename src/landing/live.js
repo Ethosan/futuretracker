@@ -3,7 +3,7 @@
 // Everything here runs on the visitor's device; nothing is fetched and nothing leaves the page.
 
 export function initLive(k) {
-  const { $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span } = k;
+  const { $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } = k;
   const store = { get: (n) => { try { return localStorage.getItem(n); } catch { return null; } }, set: (n, v) => { try { localStorage.setItem(n, v); } catch { /* private mode */ } } };
 
   // ---- Time zones ----
@@ -17,7 +17,16 @@ export function initLive(k) {
   const offLabel = (min) => `UTC${min >= 0 ? "+" : "−"}${Math.floor(Math.abs(min) / 60)}${Math.abs(min) % 60 ? ":" + pad(Math.abs(min) % 60) : ""}`;
   const nyLine = (at) => {
     const s = nySession(at);
-    return s.open ? `NY closes in ${span(s.ms)}` : `NY opens in ${span(s.ms)}`;
+    return s.open ? `NY ${s.early ? "closes early" : "closes"} in ${span(s.ms)}` : `NY opens in ${span(s.ms)}`;
+  };
+
+  // Local day and time for a moment: "Fri 1 Jan, 02:00".
+  const localWhen = (d) => `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const nextClosureStrip = (at) => {
+    const n = upcomingClosures(nyClock(at).day, 2).find((p) => nyTime(p.day, 0) > at - 864e5);
+    if (!n) return "";
+    const what = n.futures === "closed" ? "ALL CLOSED" : n.stocks === "early" ? "HALF DAY" : "STOCKS CLOSED, FUTURES SHORT";
+    return `<span>NEXT: <b>${n.name.toUpperCase()}</b> · ${new Date(n.day + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).toUpperCase()} · ${what}</span>`;
   };
 
   // ---- Market clock strip ----
@@ -32,6 +41,7 @@ export function initLive(k) {
       + `<span>TOKYO <b>${hm(tzWall("Asia/Tokyo", at))}</b></span>`
       + `<span class="${f.state === "open" ? "on" : "off"}"><i></i>${f.label.toUpperCase()}</span>`
       + `<span>${nyLine(at).toUpperCase()}</span>`
+      + nextClosureStrip(at)
       + `<span>DRAWDOWN ROOM <b>▲</b></span><span>PAYOUT CALENDAR <b>▲</b></span><span>SIZE LIMIT TODAY <b>▲</b></span><span>COPIED TRADES <b>▲</b></span>`;
     if (clock) clock.innerHTML = row + row;
     const chip = $("[data-status]");
@@ -212,6 +222,22 @@ export function initLive(k) {
     };
     const toLocal = (tz, h, m, at) => (((h * 60 + m - tzWall(tz, at).off + localOff(at)) % 1440) + 1440) % 1440;
     let sel = null;
+    const up = $("[data-upcoming]");
+    const t12 = (m) => `${(Math.floor(m / 60) % 12) || 12}${m % 60 ? ":" + pad(m % 60) : ""} PM`;
+    const localHM = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const paintUpcoming = (at) => {
+      if (!up) return;
+      const list = upcomingClosures(nyClock(at).day, 4);
+      up.innerHTML = list.map((p) => {
+        const d = new Date(p.day + "T12:00:00Z");
+        const tags = [];
+        if (p.stocks === "closed") tags.push(`<span class="tag shut">Stocks closed</span>`);
+        if (p.stocks === "early") tags.push(`<span class="tag short">Stocks close ${t12(p.stocksClose)} NY · ${localHM(nyTime(p.day, p.stocksClose))} yours</span>`);
+        if (p.futures === "closed") tags.push(`<span class="tag shut">Futures closed</span>`);
+        if (p.futures === "short") tags.push(`<span class="tag short">Futures stop ${t12(p.futuresClose)} NY · ${localHM(nyTime(p.day, p.futuresClose))} yours</span>`);
+        return `<li><span class="d"><small>${d.toLocaleDateString(undefined, { month: "short", timeZone: "UTC" })}</small>${d.getUTCDate()}<small>${d.toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })}</small></span><span><b>${p.name}</b><span class="tags">${tags.join("")}</span></span></li>`;
+      }).join("");
+    };
     const draw = () => {
       const at = new Date();
       const nowM = at.getHours() * 60 + at.getMinutes() + at.getSeconds() / 60;
@@ -228,6 +254,7 @@ export function initLive(k) {
         if (h % 3 === 0) { const [tx, ty] = pt(h * 60, 132); svg += `<text class="hl" x="${tx}" y="${ty}">${pad(h)}</text>`; }
       }
       svg += `<path class="band" d="${arc(ny(BAD_NY), ny(BAD_NY + 1), 82)}" stroke="#e4603b" stroke-width="12" stroke-dasharray="3 3"/>`;
+      svg += `<path class="band" d="${arc(ny(17), ny(18), 138)}" stroke="#8a97a8" stroke-width="5" stroke-dasharray="3 2"/>`;
       for (const [c, a, b, r] of bands) svg += `<path class="band" d="${arc(a, b, r)}" stroke="${c}" stroke-width="9" opacity=".9"/>`;
       for (let h = 0; h < 24; h++) {
         const [ax, ay] = pt(h * 60, 64), [bx, by] = pt(h * 60, 152), [cx2, cy2] = pt(h * 60 + 60, 152), [dx, dy] = pt(h * 60 + 60, 64);
@@ -243,6 +270,9 @@ export function initLive(k) {
       const f = futuresStatus(at);
       $('[data-out="cFut"]').textContent = f.label.replace(/^Futures /, "").replace(/^./, (c) => c.toUpperCase());
       $('[data-out="cNy"]').textContent = nyLine(at).replace(/^NY /, "").replace(/^./, (c) => c.toUpperCase());
+      $('[data-out="cNextL"]').textContent = f.state === "open" ? "Futures close" : "Futures reopen";
+      $('[data-out="cNext"]').textContent = f.until ? `${localWhen(f.until)} · in ${span(f.until - at)}` : "";
+      paintUpcoming(at);
     };
     dial.addEventListener("click", (e) => {
       const w = e.target.closest(".wedge");
@@ -251,12 +281,30 @@ export function initLive(k) {
       const at = new Date();
       const nyH = Math.floor(((((sel * 60 - localOff(at) + tzWall("America/New_York", at).off) % 1440) + 1440) % 1440) / 60);
       const wr = WIN[nyH];
-      const t12 = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
-      $('[data-out="cHour"]').textContent = wr == null ? `${pad(sel)}:00 · too few trades` : `${pad(sel)}:00 (${t12(nyH)} NY) · ${wr}% won${nyH === BAD_NY ? ", your worst" : ""}`;
+      const h12 = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+      $('[data-out="cHour"]').textContent = wr == null ? `${pad(sel)}:00 · too few trades to say` : `${pad(sel)}:00 (${h12(nyH)} NY) · you win ${wr}% of trades${nyH === BAD_NY ? ", your worst hour" : ""}`;
       draw();
     });
     draw();
     setInterval(draw, 30000);
+  }
+
+  // ---- Scenes ease with the scroll ----
+  if (!still) {
+    const scenes = $$(".scene");
+    let ticking = false;
+    const par = () => {
+      ticking = false;
+      const vh = innerHeight;
+      for (const el of scenes) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) continue;
+        const t = (r.top + r.height / 2 - vh / 2) / vh;         // -1 above the middle, +1 below
+        el.style.setProperty("--par", `${(t * -24).toFixed(1)}px`);
+      }
+    };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(par); } }, { passive: true });
+    par();
   }
 
   // ---- Make it yours: a name and a backdrop, kept on this device ----
@@ -274,9 +322,9 @@ export function initLive(k) {
     };
     const applyScene = (v) => {
       if (!scenes.includes(v)) v = "dawn";
-      const url = `url(/landing/${v}.svg)`;
-      stage.style.setProperty("--yscene", url);
-      for (const el of $$(".hero, .final")) el.style.setProperty("--scene", el.classList.contains("final") && v === "dawn" ? "url(/landing/bluehour.svg)" : url);
+      const set = (n) => `image-set(url(/landing/${n}-1920.webp) 1x, url(/landing/${n}-3840.webp) 2x)`;
+      stage.style.setProperty("--yscene", set(v));
+      for (const el of $$(".hero, .final")) el.style.setProperty("--scene", set(el.classList.contains("final") && v === "dawn" ? "bluehour" : v));
       store.set("ft-landing-scene", v);
     };
     nameIn.value = store.get("ft-landing-name") || "";
