@@ -6,6 +6,9 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryS
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const charts = new WeakMap();
 
+// "2026-05-11" reads as "May 11" on an axis; any other label stays as it is.
+const shortDay = (l) => (/^\d{4}-\d\d-\d\d$/.test(l) ? new Date(l + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : l);
+
 function base() {
   Chart.defaults.font.family = css("--font");
   Chart.defaults.color = css("--text2");
@@ -16,8 +19,8 @@ function base() {
     interaction: { mode: "index", intersect: false },
     plugins: { legend: { display: false }, tooltip: { displayColors: false } },
     scales: {
-      x: { grid: { display: false }, ticks: { maxTicksLimit: 6, maxRotation: 0 }, border: { display: false } },
-      y: { grid: { color: css("--sep") }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: (v) => "$" + Number(v).toLocaleString() } },
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0, autoSkipPadding: 18, callback(v) { return shortDay(this.getLabelForValue(v)); } }, border: { display: false } },
+      y: { grid: { color: css("--sep") }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: (v) => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString() } },
     },
   };
 }

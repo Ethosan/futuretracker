@@ -972,3 +972,4 @@ th .acc-firm { font-size: 12px; }
 .f-row { padding-top: 13px; padding-bottom: 13px; }
 .f-row .f-line { margin-top: 3px; }
 .fab[hidden] { display: none; }
+.main .grid.three > .card { margin-top: 0; }
