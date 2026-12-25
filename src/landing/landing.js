@@ -121,6 +121,10 @@ function drawSize() {
   const tight = { room: "your drawdown room", dll: "the daily loss left", max: "the firm's contract limit" }[by];
   out("why").textContent = `One full stop costs ${money(risk)} a contract. Today the tighter limit is ${tight}.`;
   for (const k of ["room", "dll", "max"]) out(k).parentElement.classList.toggle("tight", k === by);
+  const used = n * risk;
+  out("used").textContent = `${money(used)} of ${money(budget)}`;
+  out("bar").style.width = `${budget ? Math.min(100, (used / budget) * 100) : 0}%`;
+  out("left").textContent = n === 0 ? "Even one contract would pass the limit. Sit this one out or tighten the stop." : `A full stop on every contract leaves ${money(budget - used)} before the limit.`;
 }
 seg("acct", (v) => { size.acct = +v; drawSize(); });
 seg("inst", (v) => { size.inst = v; drawSize(); });
