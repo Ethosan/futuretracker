@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "FutureTracker | Trading Journal",
-  "version": "0.6.0",
+  "name": "Floe | Trading Journal",
+  "version": "0.7.0",
   "optional_host_permissions": ["https://*.tradesystem.io/*"],
   "description": "Plan risk and reward on TradingView, capture chart snapshots and send authorized TradeSystem history to your journal.",
   "permissions": [
@@ -10,7 +10,7 @@
     "storage"
   ],
   "action": {
-    "default_title": "Open FutureTracker",
+    "default_title": "Open Floe",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icon16.png",
@@ -20,6 +20,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://floe.ethantam.dev/*",
         "https://futuretracker.ethantam.dev/*"
       ],
       "js": [
@@ -27,8 +28,8 @@
       ]
     }
   ],
-  "short_name": "FutureTracker",
-  "homepage_url": "https://futuretracker.ethantam.dev/",
+  "short_name": "Floe",
+  "homepage_url": "https://floe.ethantam.dev/",
   "icons": {
     "16": "icon16.png",
     "32": "icon32.png",

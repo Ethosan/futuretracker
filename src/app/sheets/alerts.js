@@ -20,7 +20,7 @@ export function openAlertsSheet() {
   const body = document.createElement("div");
   function preview() {
     const r = cfg.dll.on ? ["Tradeify 50K: " + money(cfg.dll.amount) + " left today", "You're close to the daily loss limit."] : cfg.room.on ? [`Lucid 50K: ${cfg.room.pct}% drawdown room left`, "Trade smaller or stop for today."] : ["Pace 50K: payout ready", "You can request a payout."];
-    return `<div class="lock"><div class="lock-app"><i></i>FutureTracker<span>now</span></div><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div><p class="lock-cap">How an alert looks on your lock screen</p>`;
+    return `<div class="lock"><div class="lock-app"><i></i>Floe<span>now</span></div><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div><p class="lock-cap">How an alert looks on your lock screen</p>`;
   }
   function draw() {
     const perm = !notifySupported() ? "unsupported" : notifyAllowed() ? "on" : Notification.permission === "denied" ? "denied" : "ask";

@@ -1,6 +1,6 @@
-# Trade Journal: Privacy
+# Floe: Privacy
 
-Trade Journal is a personal project by Ethan Tam. It's a futures trading journal for MES, MNQ, MGC and XAUUSD. It has no server and no database of its own, and it doesn't use analytics or ads. This page says what data touches the service and where it goes.
+Floe is a personal project by Ethan Tam. It's a futures trading journal for MES, MNQ, MGC and XAUUSD. It has no server and no database of its own, and it doesn't use analytics or ads. This page says what data touches the service and where it goes.
 
 ## Where your trades go
 

@@ -25,7 +25,7 @@ function setupInstall() {
   addEventListener("appinstalled", () => {
     installPrompt = null;
     $("install-row").hidden = true;
-    toast("Installed. Open Trade Journal from your home screen or app list.");
+    toast("Installed. Open Floe from your home screen or app list.");
   });
   $("install-btn").addEventListener("click", async () => {
     if (installPrompt) {

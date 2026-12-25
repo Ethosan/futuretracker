@@ -5,9 +5,9 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Custom domain: futuretracker.ethantam.dev. Once it is the primary
+# This Netlify site is the older address, futuretracker.ethantam.dev. The main address is
+# floe.ethantam.dev, on Cloudflare Pages. Once the custom domain is the primary
 # domain in Netlify, the .netlify.app address redirects to it automatically.
-# Steps are in the README under "Moving to futuretracker.ethantam.dev".
 
 [[headers]]
   for = "/*"

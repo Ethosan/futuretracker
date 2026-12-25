@@ -1,5 +1,5 @@
 // A picture behind the whole app, with the panels turned to glass over it.
-// Four scenes ship with the app (drawn for FutureTracker, light ones first), or you can use a photo of your own.
+// Four scenes ship with the app (drawn for Floe, light ones first), or you can use a photo of your own.
 // Your photo is shrunk on the phone and kept on this device only.
 
 export const BACKDROPS = [

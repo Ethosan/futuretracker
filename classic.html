@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trade Journal: Futures Journal for MES, MNQ and Gold</title>
+<title>Floe: Futures Journal for MES, MNQ and Gold</title>
 <meta name="description" content="A personal futures trading journal for MES, MNQ, MGC and XAUUSD. Saves to your own Google Sheet or this device. Try the demo.">
-<link rel="canonical" href="https://futuretracker.ethantam.dev/classic.html">
+<link rel="canonical" href="https://floe.ethantam.dev/classic.html">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Trade Journal">
 <meta property="og:title" content="Trade Journal: Futures Journal for MES, MNQ and Gold">
 <meta property="og:description" content="A personal futures trading journal for MES, MNQ, MGC and XAUUSD. Saves to your own Google Sheet or this device. Try the demo.">
-<meta property="og:url" content="https://futuretracker.ethantam.dev/">
-<meta property="og:image" content="https://futuretracker.ethantam.dev/icon-512.png">
+<meta property="og:url" content="https://floe.ethantam.dev/">
+<meta property="og:image" content="https://floe.ethantam.dev/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0b0c0e">
 <meta name="color-scheme" content="dark">
@@ -27,14 +27,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
   <script type="module" src="/src/main.js"></script>
-  <meta name="app-version" content="0.10.0">
+  <meta name="app-version" content="0.11.0">
 </head>
 <body>
 
 <!-- SETUP (first run) -->
 <div id="setup-screen" hidden>
   <form class="setup-box" id="setup-form" novalidate>
-    <div class="setup-logo">Trade Journal</div>
+    <div class="setup-logo">Floe</div>
     <h1 class="setup-title">Futures trading journal</h1>
     <p class="setup-sub">A futures trading journal for MES, MNQ, MGC and XAUUSD. Log each trade with what you felt and what you did wrong, then see where the money goes. Live and Prop accounts are tracked separately.</p>
 
@@ -136,7 +136,7 @@
 <div class="shell" id="app" hidden>
   <nav class="sidebar" aria-label="Main">
     <div class="sidebar-top">
-      <div class="logo-title"><img src="/icon.svg" width="30" alt="">FutureTracker</div>
+      <div class="logo-title"><img src="/icon.svg" width="30" alt="">Floe</div>
       <div class="logo-sub" id="logo-sub">Personal · Futures</div>
     </div>
     <div class="sidebar-nav">
@@ -177,7 +177,7 @@
         <button type="button" class="btn-small" id="reauth-btn">Sign in</button>
       </div>
       <!-- Mobile only: account switcher and settings (the sidebar becomes a tab bar) -->
-      <div class="mobile-bar" data-glass><b>FutureTracker</b>
+      <div class="mobile-bar" data-glass><b>Floe</b>
         <button type="button" class="icon-btn" data-open-settings aria-label="Settings">⚙</button>
       </div>
     </div>
@@ -230,7 +230,7 @@
             <li>Select the extracted folder and refresh this journal.</li>
             <li>On TradingView, open the extension for <b>Chart panel</b> or <b>Snapshot</b>.</li>
           </ol>
-          <a class="primary" href="/futuretracker-extension.zip" download>Download ZIP</a>
+          <a class="primary" href="/floe-extension.zip" download>Download ZIP</a>
         </details>
       </div>
       <div id="source-ts" hidden>

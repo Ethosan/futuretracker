@@ -1,4 +1,4 @@
-// FutureTracker landing page: scroll reveals, the size-today example, the rings, the looks switcher and the footer tape.
+// Floe landing page: scroll reveals, the size-today example, the rings, the looks switcher and the footer tape.
 import "./landing.css";
 import { GLYPHS, COLORS, FIRM_DEFAULTS } from "../app/marks.js";
 import { futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } from "../app/market.js";
