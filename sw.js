@@ -8,10 +8,20 @@
    - A new version waits until the page says "skip-waiting" (Reload button). */
 /* global PRECACHE, VERSION */
 const CACHE = "tj-" + VERSION;
+// A script or stylesheet that came back as a web page is a host's "not found" page, never the real file.
+const isPage = res => (res.headers.get("content-type") || "").includes("text/html");
+const wantsCode = req => ["script", "style", "worker"].includes(req.destination) || /\.(js|css)$/.test(new URL(req.url).pathname);
 const FONTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)));
+  // Fetch every file fresh and refuse a page sent in place of a script or stylesheet (a host can do that
+  // for a moment during a release), so a bad copy is never saved; the install then simply retries later.
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(path =>
+    fetch(path, { cache: "reload" }).then(res => {
+      if (!res.ok || ((path.endsWith(".js") || path.endsWith(".css")) && isPage(res))) throw new Error("bad copy of " + path);
+      return c.put(path, res);
+    })
+  ))));
 });
 
 self.addEventListener("activate", e => {
@@ -48,8 +58,8 @@ self.addEventListener("fetch", e => {
     return;
   }
   e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    caches.match(req).then(hit => (hit && !(wantsCode(req) && isPage(hit))) ? hit : fetch(req).then(res => {
+      if ((res.ok || res.type === "opaque") && !(wantsCode(req) && isPage(res))) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }))
   );
