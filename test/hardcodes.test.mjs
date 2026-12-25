@@ -80,3 +80,22 @@ test("consistency alerts only for plans with a consistency rule, never later tha
   assert.equal(alertsFor(a, { ...base, consistencyLimit: null }, ALERT_DEFAULTS).some((x) => x.kind === "consistency"), false);
   assert.equal(alertsFor(a, { ...base, consistencyLimit: 30 }, ALERT_DEFAULTS).some((x) => x.kind === "consistency"), true);
 });
+
+import { onTradingDay } from "../src/import-history.js";
+import { backdateAutoAccounts } from "../src/app/model.js";
+
+test("imported past trades land on their trading day and keep their exact time", () => {
+  setDayMode("session");
+  const t = onTradingDay({ id: "h1", date: "2026-11-18", exitTime: "02:15", netPnl: 100 });
+  assert.equal(t.date, "2026-11-17");
+  assert.equal(new Date(t.exitAt).toISOString(), new Date("2026-11-18T02:15:00+08:00").toISOString());
+});
+
+test("accounts the app set up move their start back when older trades are imported", () => {
+  const a = newAccount({ label: "PACE-1", autoCreated: true, activatedAt: "2026-12-20", purchasedAt: "2026-12-20" });
+  const typed = newAccount({ label: "PACE-2", autoCreated: true, activatedAt: "2026-12-20", purchasedAt: "2026-12-01" });
+  const trades = [{ account: "PACE-1", date: "2026-11-03" }, { account: "PACE-1", date: "2026-12-21" }, { account: "PACE-2", date: "2026-11-03" }];
+  const out = backdateAutoAccounts([a, typed], trades);
+  assert.equal(out.length, 1);
+  assert.deepEqual([out[0].activatedAt, out[0].purchasedAt], ["2026-11-03", "2026-11-03"]);
+});

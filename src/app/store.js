@@ -2,7 +2,7 @@
 import { initMode, getStore, state, storageMode, getBook } from "../state.js";
 import { tradeToRow, outcomeOf } from "../trade.js";
 import { metaStore } from "./meta.js";
-import { migrateLegacy } from "./model.js";
+import { migrateLegacy, backdateAutoAccounts } from "./model.js";
 import { enrich } from "./analytics.js";
 import { demoSeed } from "./demo.js";
 import { setDayMode } from "./market.js";
@@ -102,6 +102,7 @@ async function autoMigrate(allRecords) {
   } catch {}
   const { accounts, txns } = migrateLegacy({ trades: app.trades, book, existing: allRecords });
   const fresh = [...accounts, ...txns];
+  if (!app.demo) fresh.push(...backdateAutoAccounts(allRecords.filter((r) => r.kind === "account" && !r.deleted), app.trades));
   if (!fresh.length) return;
   await app.meta.put(fresh);
   readMeta(app.meta.records());

@@ -305,6 +305,24 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
   return m;
 }
 
+// Accounts the app set up from a trade's name start on that trade's day. When older trades for them come in
+// later (an import of past Tradeify or Pace trades), move the start back so those trades count toward the rules.
+// Only touches start dates the app set itself (purchase and activation still the same day).
+export function backdateAutoAccounts(accounts, trades) {
+  const first = new Map();
+  for (const t of trades) {
+    const k = t.account || "";
+    if (t.date && (!first.has(k) || t.date < first.get(k))) first.set(k, t.date);
+  }
+  const out = [];
+  for (const a of accounts) {
+    if (!a.autoCreated || a.deleted || !a.activatedAt || a.activatedAt !== a.purchasedAt) continue;
+    const d = first.get(a.label);
+    if (d && d < a.activatedAt) out.push({ ...a, activatedAt: d, purchasedAt: d });
+  }
+  return out;
+}
+
 export function cashSummary(txns, accounts = null) {
   const ids = accounts ? new Set(accounts.map((a) => a.id)) : null;
   let spent = 0,
