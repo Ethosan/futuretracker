@@ -69,8 +69,10 @@ export async function loadAll() {
   if (!app.meta) makeMeta();
   if (app.demo && !app.seeded) {
     app.seeded = true;
-    const seeded = demoSeed(await getStore().loadTrades());
-    for (const t of seeded.trades) await getStore().update(tradeToRow(t));
+    const before = await getStore().loadTrades();
+    const have = new Set(before.map((t) => t.id));
+    const seeded = demoSeed(before);
+    for (const t of seeded.trades) await (have.has(t.id) ? getStore().update(tradeToRow(t)) : getStore().append(tradeToRow(t)));
     await app.meta.put(seeded.records);
   }
   app.loadError = "";

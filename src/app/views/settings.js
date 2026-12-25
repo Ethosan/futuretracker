@@ -9,6 +9,14 @@ import { esc, toast, icon, confirmSheet, seg, $ } from "../ui.js";
 import scriptSource from "../../apps-script.gs?raw";
 import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
 import { installMode, install, isInstalled } from "../install.js";
+import { openAlertsSheet } from "../sheets/alerts.js";
+import { alertConfig, notifyAllowed } from "../alerts.js";
+
+function alertSummary() {
+  const c = alertConfig();
+  const n = ["dll", "room", "consistency", "payout", "passed"].filter((k) => c[k].on).length;
+  return `${n} of 5 on${notifyAllowed() ? "" : ", notifications off"}`;
+}
 
 function installRow() {
   if (isInstalled()) return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow title">On your home screen</div></div></div>`;
@@ -62,6 +70,9 @@ export function renderSettings(root) {
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
 
+    <div class="group-label">Alerts</div>
+    <div class="list"><button class="item" data-alerts><div class="grow"><div class="title">Rule alerts</div><div class="meta">${esc(alertSummary())}</div></div>${icon("chev", 'style="width:16px;height:16px;color:var(--text3)"')}</button></div>
+
     <div class="group-label">Places you trade from</div>
     <div class="list">${locs
       .map((l) => `<div class="item"><div class="grow">${esc(l)}${app.settings.defaultLocation === l ? ` <span class="pill">Default</span>` : ""}</div>
@@ -108,6 +119,7 @@ export function renderSettings(root) {
     </div>
   `;
   root.onclick = async (e) => {
+    if (e.target.closest("[data-alerts]")) return openAlertsSheet();
     const dp = e.target.closest("[data-del-plan]")?.dataset.delPlan;
     if (dp) {
       const t = app.plans.find((x) => x.id === dp);

@@ -31,3 +31,11 @@ Nothing is wider than the phone: every row can shrink, text wraps or ends in an 
 - Loading shows rows the same size as the real ones; when the sheet can't be reached, a line says your changes are kept on this phone, with Retry.
 - Day note: grade the day, mark a day you sat out, and keep a plan and how it went. Open it from Today on Home or from any day in the Trades calendar (days with a note show a dot). Insights can split trades by the day's grade.
 - Saved plans: rules you enter by hand for a plan the app doesn't know are saved with both stages and the payout rules, and fill the next account of that plan, including ones the extension sets up. They're listed in Settings.
+
+### 0.7: five new features
+
+- Copied trades: fills with the same instrument and side, entered in the same minute on two or more accounts, show as one line ("MNQ long, 9:42 AM, copied to 5 accounts", total and each) that opens to the accounts. A switch on Trades shows every fill instead. Home's Today uses the same rows, with All trades and Check in.
+- Money (from the Accounts money strip): Payouts shows Ready now, an estimate for the next two weeks, a 14-day strip with dots on payout days, and one row per account with the amount after split and cap and a Request button when ready. Cost per account shows what each account cost, what it paid you and how many times it paid itself back.
+- Rule alerts (More > Alerts): near the daily loss limit, low drawdown room, consistency before a payout, payout ready and evaluation passed, each with a switch and a threshold, plus quiet hours that never hide a broken rule. A lock-screen preview follows your settings. Alerts come from the app itself (no push server), once a day per account and rule.
+- After-close check-in: after New York's 4 PM close on a day you traded, a short sheet asks whether you followed your plan (required), how it felt and one thing to remember, then shows your streak and the week. Also from Home's Today. Insights can split trades by it.
+- Add account: firm chips, plan cards (the library plus "Saved by you"), a rules summary you can tap to edit, where the rules came from, and switches to save the plan and to set up new accounts on it by themselves when the extension brings them in.

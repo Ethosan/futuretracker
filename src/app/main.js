@@ -11,11 +11,14 @@ import { renderHome } from "./views/home.js";
 import { renderAccounts, renderAccount } from "./views/accounts.js";
 import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
+import { renderMoney } from "./views/money.js";
 import { openTradeSheet } from "./sheets/trade.js";
 import { openAccountSheet } from "./sheets/account.js";
 import { openFilterSheet } from "./sheets/filters.js";
 import { setFilters } from "./store.js";
 import { startReceiver } from "./receiver.js";
+import { maybeCheckin } from "./sheets/checkin.js";
+import { checkAlerts } from "./alerts.js";
 
 // Links from the extension and old bookmarks still open the classic view, which handles them.
 const params = new URLSearchParams(location.search);
@@ -88,7 +91,7 @@ function route() {
   if (name === "home") name = "today";
   const view = document.getElementById("view");
   if (!view) return;
-  const tab = name === "account" ? "accounts" : name;
+  const tab = name === "account" || name === "money" ? "accounts" : name;
   for (const a of document.querySelectorAll("[data-tab]")) {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -111,6 +114,7 @@ function route() {
   } else if (name === "account") renderAccount(section, arg);
   else if (name === "insights") renderInsights(section, arg);
   else if (name === "settings") renderSettings(section);
+  else if (name === "money") renderMoney(section);
   else renderHome(section);
   const fab = document.querySelector(".fab");
   if (fab) fab.hidden = false;
@@ -159,6 +163,12 @@ onChange(() => {
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-new-trade]")) openTradeSheet();
+  const ct = e.target.closest("[data-copy-toggle]");
+  if (ct) {
+    const box = ct.closest(".copy-item");
+    box.classList.toggle("open");
+    ct.setAttribute("aria-expanded", String(box.classList.contains("open")));
+  }
   if (e.target.closest("[data-retry]")) loadAll().then(() => toast("Synced")).catch(() => toast("Still can't reach your sheet", true));
   const tr = e.target.closest("[data-trade]");
   if (tr && !e.target.closest("dialog")) openTradeDetail(tr.dataset.trade);
@@ -249,6 +259,10 @@ async function start() {
     route();
   }
   startReceiver({ toast });
+  // After New York's close, a short check-in on the day (once a day, only if you traded).
+  if (!app.demo && /^#?(today|home)?$/.test(location.hash)) setTimeout(() => !document.querySelector("dialog[open]") && maybeCheckin(), 900);
+  checkAlerts();
+  onChange(checkAlerts);
 }
 
 if (isConfigured()) start();

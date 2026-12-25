@@ -23,6 +23,10 @@ export function demoSeed(trades) {
     c.gamble = rand() < 0.08 ? "1" : "";
     return c;
   });
+  // A few trades copied to two more accounts, the way a trade copier does it.
+  const copyTo = ["TFY-SEL-50K-04", "LUCID-FLEX-50K-07"];
+  const copied = out.filter((t) => t.account === "TFY-SEL-50K-01" && t.entryTime).slice(-6);
+  for (const t of copied) for (const label of copyTo) out.push({ ...t, id: t.id + "-" + label.slice(-2), account: label, netPnl: Math.round((t.netPnl || 0) * (0.9 + rand() * 0.2) * 100) / 100 });
   const dates = (label) => out.filter((t) => t.account === label).map((t) => t.date).sort();
   const first = (l) => dates(l)[0] || "2026-05-01";
   const accounts = spec.map(([label, firm, firmName, plan, planName, size, status, cost, extra = {}]) =>

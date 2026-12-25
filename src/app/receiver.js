@@ -100,8 +100,9 @@ export async function receive(batch) {
     const acc = accountFromLabel(row.name, trade.account, { activatedAt: trade.date, purchasedAt: trade.date });
     if (!acc) continue;
     // A plan you saved by hand before fills the rules the app doesn't know.
-    const saved = !acc.plan && matchSavedPlan(acc, app.plans);
-    if (saved) Object.assign(acc, { rules: JSON.parse(JSON.stringify(saved.rules)), planTemplate: saved.id, cost: saved.price ?? acc.cost });
+    // With "Add new ones by itself" on, it needs no checking either.
+    const saved = matchSavedPlan(acc, app.plans);
+    if (saved) Object.assign(acc, { rules: JSON.parse(JSON.stringify(saved.rules)), planTemplate: saved.id, cost: saved.price ?? acc.cost, checked: saved.autoAdd !== false });
     fresh.set(trade.account, acc);
   }
   if (fresh.size) await saveRecords([...fresh.values()]);

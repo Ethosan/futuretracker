@@ -57,24 +57,58 @@ export function openAccountSheet(existing = null, onSaved) {
   }
   const date = (k, label) =>
     `<div class="field"><label for="ac-${k}">${label}</label><input id="ac-${k}" name="${k}" type="date" value="${esc(a[k] || "")}"></div>`;
+  const money0 = (v) => (v == null || v === "" ? "None" : "$" + Number(v).toLocaleString("en-US"));
+  function summary() {
+    const e = a.rules?.eval || {}, f = a.rules?.funded || {};
+    const dd = { eod: "end of day", intraday: "intraday", static: "static" };
+    const rows = [
+      ["Size", a.size ? shortSize(a.size) : "—", "ac-size"],
+      ["Profit target", money0(e.target), "eval-target"],
+      ["Drawdown", e.dd ? `${money0(e.dd)}, ${dd[e.ddType] || "trailing"}` : "None", "eval-dd"],
+      ["Daily loss", money0(e.dll), "eval-dll"],
+      ["Consistency", e.consistency ? e.consistency + "%" : "None", "eval-consistency"],
+      ["Min days", e.minDays ?? "None", "eval-minDays"],
+      ["Funded drawdown", f.dd ? `${money0(f.dd)}, ${dd[f.ddType] || "trailing"}` : "None", "funded-dd"],
+      ["Funded consistency", f.consistency ? f.consistency + "%" : "None", "funded-consistency"],
+      ["Payout cap", money0(f.payoutCap), "funded-payoutCap"],
+      ["Split", f.split || "None", "funded-split"],
+    ];
+    return `<div class="rules-sum">${rows.map(([k, v, id]) => `<button type="button" class="rs" data-jump="${id}"><span>${esc(k)}</span><b class="num">${esc(String(v))}</b></button>`).join("")}</div>`;
+  }
+  const source = () =>
+    a.planTemplate ? "From the plan you saved last time." : a.plan ? "From the plan library. Check them against your firm's dashboard once." : "Type the rules once and they're saved as your plan.";
+  function picker() {
+    if (a.firm === "personal") return "";
+    const f = firmById(a.firm);
+    const saved = mine(a.firm);
+    const cards = [
+      ...saved.map((t) => ({ v: "saved:" + t.id, l: planLabel(t), sub: "Saved by you", on: a.planTemplate === t.id })),
+      ...(f ? f.plans.map((p) => ({ v: p.id, l: p.name, sub: p.type === "instant" ? "Instant funding" : `${p.sizes.length} sizes`, on: a.plan === p.id && !a.planTemplate })) : []),
+      { v: "", l: "Custom", sub: "Type the rules yourself", on: !a.plan && !a.planTemplate },
+    ];
+    return `<div class="group-label">Plan</div><div class="plan-cards">${cards.map((c) => `<button type="button" class="plan-card" data-plan-pick="${esc(c.v)}" aria-pressed="${c.on}"><b>${esc(c.l)}</b><span class="${c.sub === "Saved by you" ? "saved" : ""}">${esc(c.sub)}</span></button>`).join("")}</div>`;
+  }
   function render() {
     body.innerHTML = `
+    <div class="group-label" style="margin-top:16px">Firm</div>
+    <div class="chips wrap firm-chips">${firmOpts.map(([v, l]) => `<button type="button" class="chip" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${esc(l.replace(" broker", "").replace("Paper / sim", "Paper"))}</button>`).join("")}</div>
+    ${picker()}
+    ${a.firm === "personal" ? "" : `<div class="group-label">Rules <span class="faint">Tap any rule to change it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>`}
     <div class="form-group" style="margin-top:16px">
-      <div class="field"><label for="ac-firm">Firm</label><select id="ac-firm" name="firm">${firmOpts
+      <div class="field" hidden><label for="ac-firm">Firm</label><select id="ac-firm" name="firm">${firmOpts
         .map(([v, l]) => `<option value="${v}" ${a.firm === v ? "selected" : ""}>${esc(l)}</option>`)
         .join("")}</select></div>
       ${a.firm === "other" ? `<div class="field"><label for="ac-firmName">Firm name</label><input id="ac-firmName" name="firmName" value="${esc(a.firmName)}"></div>` : ""}
-      ${a.firm === "personal" ? "" : `<div class="field"><label for="ac-plan">Plan</label><select id="ac-plan" name="plan">${planOptions(a.firm, a.plan)}</select></div>`}
+      ${a.firm === "personal" ? "" : `<div class="field" hidden><label for="ac-plan">Plan</label><select id="ac-plan" name="plan">${planOptions(a.firm, a.plan)}</select></div>`}
       ${(!isPreset(a.firm) || !a.plan) && a.firm !== "personal" ? `<div class="field"><label for="ac-planName">Plan name</label><input id="ac-planName" name="planName" value="${esc(a.planName)}"></div>` : ""}
       ${a.firm === "personal" ? "" : `<div class="field"><label for="ac-size">Size</label><select id="ac-size" name="size">${sizeOptions(a.firm, a.plan, a.size)}</select></div>`}
       <div class="field"><label for="ac-status">Status</label><select id="ac-status" name="status">${STATUSES.map(
         (s) => `<option value="${s.id}" ${a.status === s.id ? "selected" : ""}>${s.label}</option>`,
       ).join("")}</select></div>
     </div>
-    ${a.planTemplate ? `<p class="plan-note">Filled from your saved plan. Edits here update it for next time.</p>` : !a.plan && a.firm !== "personal" ? `<p class="plan-note">Enter the rules once. They're saved as a plan, so the next account like this fills itself.</p>` : ""}
     <p class="form-note">${isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
     <div class="form-group">
-      <div class="field"><label for="ac-label">Account ID</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
+      <div class="field"><label for="ac-label">Account number</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
       <div class="field"><label for="ac-nick">Nickname</label><input id="ac-nick" name="nickname" placeholder="Optional" value="${esc(a.nickname)}"></div>
       <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate, TradeSystem" value="${esc(a.platform)}"></div>
     </div>
@@ -92,8 +126,11 @@ export function openAccountSheet(existing = null, onSaved) {
       ${date("closedAt", "Closed")}
     </div>
     ${existing ? "" : `<div class="form-group"><div class="field"><label for="ac-addfee">Log the fee</label><span class="small muted grow">Adds the price as an expense</span><input id="ac-addfee" name="addFee" type="checkbox" class="toggle" checked></div></div>`}
-    ${a.firm === "personal" ? "" : rulesFields("eval", a.rules?.eval, "Evaluation rules")}
-    ${a.firm === "personal" ? "" : rulesFields("funded", a.rules?.funded, "Funded rules")}
+    ${a.firm === "personal" || a.firm === "paper" ? "" : `<div class="form-group">
+      <div class="field"><label for="ac-savePlan">Save as my plan</label><span class="small muted grow">Next time, pick it and every rule is already filled in</span><input id="ac-savePlan" name="savePlan" type="checkbox" class="toggle" ${a.planTemplate || !a.plan ? "checked" : ""}></div>
+      <div class="field"><label for="ac-autoAdd">Add new ones by itself</label><span class="small muted grow">When the extension brings in an account on this plan, it's set up with these rules</span><input id="ac-autoAdd" name="autoAdd" type="checkbox" class="toggle" ${(savedPlans().find((t) => t.id === a.planTemplate)?.autoAdd ?? true) ? "checked" : ""}></div>
+    </div>`}
+    ${a.firm === "personal" ? "" : `<details class="fold all-rules" data-allrules><summary><span>All rules</span></summary>${rulesFields("eval", a.rules?.eval, "Evaluation")}${rulesFields("funded", a.rules?.funded, "Funded")}</details>`}
     <div class="form-group"><div class="field stack"><label for="ac-notes">Notes</label><textarea id="ac-notes" name="notes" rows="3">${esc(a.notes || "")}</textarea></div></div>
     ${existing ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete account</button><p class="form-note">Deleting an account keeps its trades. They show under their Account ID.</p>` : ""}
   `;
@@ -116,6 +153,11 @@ export function openAccountSheet(existing = null, onSaved) {
   render();
   body.addEventListener("change", (e) => {
     const n = e.target.name;
+    if (n && n.includes(".")) {
+      readForm();
+      const sum = body.querySelector(".rules-sum");
+      if (sum) sum.outerHTML = summary();
+    }
     if (n === "firm" || n === "plan" || n === "size") {
       readForm();
       if (n === "firm") {
@@ -160,7 +202,27 @@ export function openAccountSheet(existing = null, onSaved) {
       if (k && body.elements[k] && !body.elements[k].value) body.elements[k].value = today;
     }
   });
+  const pick = (name, value) => {
+    const sel = body.elements[name];
+    if (!sel) return;
+    if (![...sel.options].some((o) => o.value === value)) sel.add(new Option(value, value));
+    sel.value = value;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  };
   body.addEventListener("click", async (e) => {
+    const fp = e.target.closest("[data-firm-pick]")?.dataset.firmPick;
+    if (fp != null) return pick("firm", fp);
+    const pp = e.target.closest("[data-plan-pick]");
+    if (pp) return pick("plan", pp.dataset.planPick);
+    const j = e.target.closest("[data-jump]")?.dataset.jump;
+    if (j) {
+      const d = body.querySelector("[data-allrules]");
+      if (d && j !== "ac-size") d.open = true;
+      const el = body.querySelector("#" + j);
+      el?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      setTimeout(() => el?.focus(), 200);
+      return;
+    }
     if (e.target.closest("[data-delete]")) {
       if (await confirmSheet("Delete this account?", "Its trades stay in your journal. Its fees and payouts are deleted.")) {
         for (const t of app.txns.filter((x) => x.accountId === a.id)) await removeRecord(t);
@@ -187,7 +249,8 @@ export function openAccountSheet(existing = null, onSaved) {
       a.checked = true;
       const recs = [a];
       // A plan you entered by hand is kept, with both stages' rules and payout rules, for the next account like it.
-      const tpl = templateFrom(a);
+      const tpl = body.elements.savePlan?.checked ? templateFrom(a, { force: true }) : null;
+      if (tpl) tpl.autoAdd = !!body.elements.autoAdd?.checked;
       if (tpl) {
         recs.push(tpl);
         a.planTemplate = tpl.id;

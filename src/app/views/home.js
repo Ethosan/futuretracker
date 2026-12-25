@@ -5,11 +5,12 @@ import { dailySeries } from "../analytics.js";
 import { ACTIVE } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, money, cls, icon, niceDate, toast } from "../ui.js";
-import { tradeRow, banners } from "./journal.js";
+import { banners, rowsFor } from "./journal.js";
 import { futuresStatus, nySession } from "../market.js";
 import { metricsFor, accountState, stateRow } from "./parts.js";
 import { installMode, install, installHidden, hideInstall, onInstallChange } from "../install.js";
 import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
+import { openCheckin } from "../sheets/checkin.js";
 
 const sum = (list) => list.reduce((s, t) => s + (t.netPnl || 0), 0);
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -158,7 +159,8 @@ export function renderHome(root) {
       <button type="button" class="t-head" data-today aria-expanded="${todayOpen}"><span class="h2">Today</span><span class="t-sum">${todays.length ? `${todays.length} ${todays.length === 1 ? "trade" : "trades"} <b class="num ${cls(sum(todays))}">${money(sum(todays), { sign: true })}</b>` : "No trades"}${icon("down", 'class="t-chev"')}</span></button>
       <div class="collapse"><div class="collapse-in">
         <button type="button" class="f-row day-row" data-daynote>${icon("edit", 'class="dn-ic"')}<span class="f-main"><span class="f-title">Day note</span><span class="f-line">${esc(noteLine)}</span></span>${icon("chev", 'class="f-chev"')}</button>
-        ${todays.length ? `<div class="list flat">${[...todays].reverse().map(tradeRow).join("")}</div>` : ""}
+        ${todays.length ? `<div class="list flat">${rowsFor([...todays].reverse())}</div>` : ""}
+        <div class="t-act"><a class="btn" href="#trades">All trades</a><button type="button" class="btn primary" data-checkin>Check in</button></div>
       </div></div>
     </section>
     ${
@@ -265,6 +267,7 @@ export function renderHome(root) {
       return;
     }
     if (e.target.closest("[data-daynote]")) return openDaySheet(today);
+    if (e.target.closest("[data-checkin]")) return openCheckin(today);
     if (e.target.closest("[data-install]")) {
       if (await install()) toast("Added to your home screen");
     }

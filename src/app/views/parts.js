@@ -2,8 +2,8 @@
 import { app } from "../store.js";
 import { accountMetrics, accountName, payoutProgress, ruleWarnings, ACTIVE, STATUS, shortSize } from "../model.js";
 import { esc, money, cls, rings, icon } from "../ui.js";
-import { accountTag, accountState, firmOf, phaseWord } from "../status.js";
-export { accountTag, accountState, firmOf, phaseWord };
+import { accountTag, accountState, firmOf, phaseWord, shortName } from "../status.js";
+export { accountTag, accountState, firmOf, phaseWord, shortName };
 
 export const roomTone = (p) => (p == null ? "pos" : p >= 0.5 ? "pos" : p >= 0.25 ? "warn" : "neg");
 
@@ -72,7 +72,7 @@ export function attentionPills(metrics, chores = [], max = 3) {
   return `<div class="pills">${all.map((p) => `<a class="pill-line ${p.tone || ""}" href="${p.href}"><i></i><span class="ellipsis">${esc(p.text)}</span></a>`).join("")}</div>`;
 }
 
-export const shortName = (a) => a.nickname || [a.firmName?.split(" ")[0], a.size ? Math.round(a.size / 1000) + "K" : ""].filter(Boolean).join(" ") || a.label;
+
 
 // ---- Frost: one status per account, three rings everywhere, rows built for 30+ accounts ----
 

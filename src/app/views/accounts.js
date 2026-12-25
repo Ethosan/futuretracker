@@ -48,7 +48,7 @@ export function renderAccounts(root) {
       <a class="icon-btn" href="#insights/compare" aria-label="Compare accounts">${icon("compare")}</a>
       <a class="icon-btn solid" href="#accounts/new" aria-label="Add an account">${icon("plus")}</a></div>
     ${banners(syncStatus())}
-    ${cash.in || cash.out ? `<a class="money-strip" href="#insights/money">
+    ${cash.in || cash.out ? `<a class="money-strip" href="#money">
       <span><i>Spent</i><b class="num">${money(cash.out)}</b></span>
       <span><i>Paid out</i><b class="num pos">${money(cash.in)}</b></span>
       <span><i>Net</i><b class="num ${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></a>` : ""}

@@ -52,3 +52,51 @@ test("trades carry the day's grade for insights", () => {
   const dim = DIMENSIONS.find((d) => d.id === "daygrade");
   assert.deepEqual(dim.keys(t), ["Day B"]);
 });
+
+import { groupCopies } from "../src/app/analytics.js";
+import { alertsFor, inQuietHours, ALERT_DEFAULTS } from "../src/app/alert-rules.js";
+import { payoutPlan, checkinStreak } from "../src/app/status.js";
+
+test("copied trades: same instrument, side and entry minute on two or more accounts read as one", () => {
+  const t = (id, account, netPnl, entryTime = "09:42") => ({ id, date: "2026-12-21", instrument: "MNQ", dir: "Long", entryTime, account, netPnl });
+  const out = groupCopies([t("1", "A", 40), t("2", "B", 46), t("3", "C", 43), t("4", "A", -10, "10:05")]);
+  assert.equal(out.length, 2);
+  assert.equal(out[0].kind, "group");
+  assert.equal(out[0].n, 3);
+  assert.equal(out[0].total, 129);
+  assert.equal(out[0].each, 43);
+  assert.equal(out[1].kind, "single");
+  // Two fills on one account are scaling, not copying.
+  assert.ok(groupCopies([t("1", "A", 1), t("2", "A", 2)]).every((x) => x.kind === "single"));
+});
+
+test("alerts follow your thresholds, and quiet hours wrap past midnight", () => {
+  const a = newAccount({ status: "funded", firmName: "Tradeify", size: 50000, label: "TFY-50K-4821" });
+  const m = { phase: "funded", trades: 4, todayPnl: -850, dll: 1000, dllRoom: 150, roomPct: 0.6, room: 1200, consistency: 30, tradingDays: 3, consistencyLimit: 40, hints: [] };
+  const kinds = alertsFor(a, m, ALERT_DEFAULTS).map((x) => x.kind);
+  assert.deepEqual(kinds, ["dll"]);
+  const cfg = { ...ALERT_DEFAULTS, dll: { on: true, amount: 100 }, consistency: { on: true, pct: 25 } };
+  assert.deepEqual(alertsFor(a, m, cfg).map((x) => x.kind), ["consistency"]);
+  assert.equal(inQuietHours(ALERT_DEFAULTS, new Date(2026, 11, 25, 23, 30)), true);
+  assert.equal(inQuietHours(ALERT_DEFAULTS, new Date(2026, 11, 25, 6, 59)), true);
+  assert.equal(inQuietHours(ALERT_DEFAULTS, new Date(2026, 11, 25, 12, 0)), false);
+});
+
+test("payout estimates use the split and cap, and count trading days", () => {
+  const a = newAccount({ status: "funded", size: 50000 });
+  const rules = { split: "90/10", payoutCap: 1500, minPayout: 250 };
+  const ready = payoutPlan(a, { phase: "funded", rules, cyclePnl: 2000, hints: [{ kind: "payout" }], trades: 5 }, "2026-12-22");
+  assert.deepEqual([ready.ready, ready.amount, ready.when], [true, 1500, "Ready now"]);
+  const later = payoutPlan(a, { phase: "funded", rules, cyclePnl: 600, minDays: 5, winDays: 3, hints: [], trades: 5 }, "2026-12-23");
+  assert.equal(later.date, "2026-12-28"); // Thu 24, skip Fri 25 holiday and the weekend: 2 more winning days lands on Mon 28
+  assert.equal(later.amount, 540);
+  const ev = payoutPlan(newAccount({ status: "eval" }), { phase: "eval", target: 3000, pnl: 2850, hints: [], rules: {} });
+  assert.equal(ev.when, "After you pass, $150 to go");
+});
+
+test("check-in streak counts trading days in a row", () => {
+  const days = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"].map((date) => ({ date, followed: "yes" }));
+  assert.equal(checkinStreak(days, "2026-12-24"), 4);
+  assert.equal(checkinStreak(days, "2026-12-28"), 4); // the weekend and the holiday don't break it
+  assert.equal(checkinStreak(days.slice(1), "2026-12-24"), 3);
+});

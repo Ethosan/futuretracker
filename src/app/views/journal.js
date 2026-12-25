@@ -1,6 +1,6 @@
 // Trades screen, trade rows, the trade view and the one-row filter bar.
 import { app, setFilters } from "../store.js";
-import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries, adherenceOf } from "../analytics.js";
+import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries, adherenceOf, groupCopies } from "../analytics.js";
 import { accountName } from "../model.js";
 import { isoDate, duration, splitList } from "../../format.js";
 import { minutesBetween, rMultipleOf } from "../../trade.js";
@@ -117,7 +117,16 @@ export function renderTrades(root) {
   if (tradesMode === "cal") bodyEl.innerHTML = calendar(list);
   else if (tradesMode === "year") bodyEl.innerHTML = yearView(list);
   else bodyEl.innerHTML = list.length ? groupedList(list) : `<div class="empty"><h3>No trades</h3></div>`;
+  root.onchange = (e) => {
+    if (e.target.matches("[data-group-copies]")) {
+      try {
+        localStorage.setItem("tj2_group_copies", e.target.checked ? "on" : "off");
+      } catch {}
+      renderTrades(root);
+    }
+  };
   root.onclick = (e) => {
+    if (e.target.closest("[data-copy-toggle]")) return;
     const m = e.target.closest("[data-m]")?.dataset.m;
     if (m) {
       tradesMode = m;
@@ -166,13 +175,31 @@ export function renderTrades(root) {
   };
 }
 
+// Copied trades show as one line with the accounts inside; a switch shows every fill instead.
+export const groupingOn = () => {
+  try {
+    return localStorage.getItem("tj2_group_copies") !== "off";
+  } catch {
+    return true;
+  }
+};
+export function copyRow(g) {
+  const t = g.first;
+  return `<div class="copy-item" data-copy="${esc(g.key)}"><button type="button" class="item trade copy-row" data-copy-toggle aria-expanded="false">
+    <span class="ls ${t.dir === "Short" ? "short" : "long"}" aria-hidden="true">${t.dir === "Short" ? "S" : "L"}</span>
+    <span class="grow"><b>${esc(t.instrument || "—")} ${esc((t.dir || "").toLowerCase())}</b><span class="cp-sub">${esc(when(t))}, copied to ${g.n} accounts</span></span>
+    <span class="cp-money"><b class="num ${cls(g.total)}">${money(g.total, { sign: true })}</b><span class="num">${money(g.each, { sign: true })} each</span></span>
+  </button><div class="collapse"><div class="collapse-in"><div class="cp-list">${g.trades.map((x) => `<button class="item trade" data-trade="${esc(x.id)}"><span class="grow ellipsis">${esc(x._acc ? accountName(x._acc) : x.account || "Live")}</span><span class="num ${cls(x.netPnl)}" style="font-weight:600">${money(x.netPnl, { sign: true })}</span></button>`).join("")}</div></div></div></div>`;
+}
+export const rowsFor = (list) => (groupingOn() ? groupCopies(list).map((x) => (x.kind === "group" ? copyRow(x) : tradeRow(x.t))) : list.map(tradeRow)).join("");
+
 function groupedList(list) {
   const days = new Map();
   for (const t of list.slice(0, 600)) (days.get(t.date) || days.set(t.date, []).get(t.date)).push(t);
-  let html = "";
+  let html = `<label class="toggle-row copy-switch"><span class="grow">Group copied trades</span><input type="checkbox" class="toggle" data-group-copies ${groupingOn() ? "checked" : ""}></label>`;
   for (const [d, ts] of days) {
     const sum = ts.reduce((s, t) => s + t.netPnl, 0);
-    html += `<div class="day-head"><span>${esc(niceDate(d))}</span><span class="num ${cls(sum)}">${money(sum, { sign: true })}</span></div><div class="list">${ts.map(tradeRow).join("")}</div>`;
+    html += `<div class="day-head"><span>${esc(niceDate(d))}</span><span class="num ${cls(sum)}">${money(sum, { sign: true })}</span></div><div class="list">${rowsFor(ts)}</div>`;
   }
   return html;
 }
