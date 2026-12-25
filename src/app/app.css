@@ -1142,3 +1142,6 @@ th .acc-firm { font-size: 12px; }
 .more-details { margin-top: 16px; }
 :root .log-head .chip-btn { display: inline-flex; flex-direction: row; align-items: center; height: 34px; white-space: nowrap; }
 :root .log-head .chip-btn svg { width: 16px; height: 16px; }
+/* Over a dark picture in the light theme, keep the panels nearly solid so warning and helper text stay readable. */
+:root[data-bg][data-bg-tone="dark"]:not([data-theme="dark"]):not(#_) { --glass: color-mix(in srgb, var(--panel-solid) 88%, transparent); }
+:root[data-bg][data-bg-tone="dark"]:not([data-theme="dark"]):not(#_) :is(.tabbar, .sidebar, .sticky-bar) { background: color-mix(in srgb, var(--panel-solid) 90%, transparent); }
