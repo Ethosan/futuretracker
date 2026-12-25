@@ -3,12 +3,12 @@
   "short_name": "Journal",
   "description": "A futures trading journal. Log each trade with what you felt and what you did wrong, then see where the money goes. Saves to your own Google Drive or this device.",
   "id": "/",
-  "start_url": "/#heatmap",
+  "start_url": "/#today",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0b0c0e",
+  "background_color": "#000000",
   "theme_color": "#0b0c0e",
   "categories": ["finance", "productivity"],
   "launch_handler": { "client_mode": "focus-existing" },
@@ -19,9 +19,9 @@
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Log a trade", "short_name": "Log", "url": "/#heatmap", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Trade log", "short_name": "Trades", "url": "/#trade-log", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Stats", "short_name": "Stats", "url": "/#stats", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Today", "short_name": "Today", "url": "/#today", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Trade log", "short_name": "Trades", "url": "/#trades", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Accounts", "short_name": "Accounts", "url": "/#accounts", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ],
   "screenshots": [
     { "src": "/screenshots/phone-stats.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Stats: expectancy, profit factor and drawdown (demo data)" },

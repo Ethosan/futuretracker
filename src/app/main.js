@@ -1,0 +1,205 @@
+/* global __APP_VERSION__ */
+// FutureTracker 2: start-up, navigation and the shell around each screen.
+import "./app.css";
+import { app, initApp, isConfigured, loadAll, onChange, makeMeta } from "./store.js";
+import { saveConfig, getStore } from "../state.js";
+import { getToken, tokenExpired } from "../google/auth.js";
+import { findOrCreateSpreadsheet } from "../google/sheets.js";
+import { icon, toast } from "./ui.js";
+import { renderToday, renderTrades, openTradeDetail } from "./views/journal.js";
+import { renderAccounts, renderAccount } from "./views/accounts.js";
+import { renderInsights } from "./views/insights.js";
+import { renderSettings } from "./views/settings.js";
+import { openTradeSheet } from "./sheets/trade.js";
+import { openAccountSheet } from "./sheets/account.js";
+import { openFilterSheet } from "./sheets/filters.js";
+import { setFilters } from "./store.js";
+
+// Links from the extension and old bookmarks still open the classic view, which handles them.
+const params = new URLSearchParams(location.search);
+if (params.has("connect") || params.has("draft")) location.replace("/classic.html" + location.search + location.hash);
+const OLD_HASH = { "#heatmap": "#today", "#log-trade": "#today", "#trade-log": "#trades", "#stats": "#insights", "#charts": "#insights", "#review": "#insights", "#finance": "#accounts" };
+if (OLD_HASH[location.hash]) history.replaceState(null, "", location.pathname + location.search + OLD_HASH[location.hash]);
+
+const TABS = [
+  { id: "today", label: "Today", icon: "today" },
+  { id: "trades", label: "Trades", icon: "trades" },
+  { id: "accounts", label: "Accounts", icon: "accounts" },
+  { id: "insights", label: "Insights", icon: "insights" },
+  { id: "settings", label: "Settings", icon: "settings" },
+];
+
+initApp();
+const root = document.getElementById("app");
+
+function shell() {
+  root.innerHTML = `
+    <div class="shell">
+      <nav class="sidebar" aria-label="Main">
+        <div class="brand"><img src="icon-192.png" alt=""> FutureTracker</div>
+        ${TABS.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}${t.label}</a>`).join("")}
+        <div class="spacer"></div>
+        <button class="btn primary block" data-new-trade>${icon("plus", 'style="width:18px;height:18px"')} Log trade</button>
+        ${app.demo ? `<a class="btn block" style="margin-top:8px" href="/">Leave demo</a>` : ""}
+      </nav>
+      <main class="main" id="view" tabindex="-1"></main>
+      <nav class="tabbar" aria-label="Main">${TABS.map((t) => `<a class="tab" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span></a>`).join("")}</nav>
+      <button class="fab" data-new-trade aria-label="Log a trade">${icon("plus")}</button>
+    </div>
+    <div class="banner warn" id="update-banner" hidden style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:50"><span>A new version is ready.</span><button class="btn small" id="update-btn">Reload</button></div>`;
+}
+
+function route() {
+  const hash = location.hash.slice(1) || "today";
+  const [name, arg] = hash.split("/");
+  const view = document.getElementById("view");
+  if (!view) return;
+  const tab = name === "account" ? "accounts" : name;
+  for (const a of document.querySelectorAll("[data-tab]")) {
+    if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  if (!app.loaded) {
+    view.innerHTML = `<div class="loading">Loading your journal…</div>`;
+    return;
+  }
+  // A fresh section each time, so a screen's listeners never pile up.
+  const section = document.createElement("section");
+  view.replaceChildren(section);
+  if (name === "trades") renderTrades(section);
+  else if (name === "accounts") {
+    renderAccounts(section);
+    if (arg === "new") {
+      history.replaceState(null, "", "#accounts");
+      openAccountSheet(null, (a) => (location.hash = "#account/" + a.id));
+    }
+  } else if (name === "account") renderAccount(section, arg);
+  else if (name === "insights") renderInsights(section);
+  else if (name === "settings") renderSettings(section);
+  else renderToday(section);
+  const fab = document.querySelector(".fab");
+  if (fab) fab.hidden = name === "settings";
+}
+
+let lastHash = location.hash;
+addEventListener("hashchange", () => {
+  const changedScreen = location.hash.split("/")[0] !== lastHash.split("/")[0] || location.hash !== lastHash;
+  lastHash = location.hash;
+  route();
+  if (changedScreen) scrollTo(0, 0);
+});
+onChange(() => {
+  const y = scrollY;
+  route();
+  scrollTo(0, y);
+});
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-new-trade]")) openTradeSheet();
+  const tr = e.target.closest("[data-trade]");
+  if (tr && !e.target.closest("dialog")) openTradeDetail(tr.dataset.trade);
+  else if (tr) {
+    tr.closest("dialog")?.close();
+    setTimeout(() => openTradeDetail(tr.dataset.trade), 60);
+  }
+  if (e.target.closest("[data-open-filter]")) openFilterSheet();
+  const r = e.target.closest("[data-range]");
+  if (r) setFilters({ range: r.dataset.range });
+  if (e.target.closest("[data-gamble]")) {
+    const order = ["include", "exclude", "only"];
+    setFilters({ gamble: order[(order.indexOf(app.filters.gamble) + 1) % 3] });
+  }
+  if (e.target.closest("[data-signin]"))
+    getToken({ interactive: true })
+      .then(loadAll)
+      .catch(() => toast("Sign-in didn't finish.", true));
+});
+
+// Keyboard: N for a new trade on desktop.
+addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector("dialog[open]") && !/input|textarea|select/i.test(document.activeElement?.tagName)) {
+    e.preventDefault();
+    openTradeSheet();
+  }
+});
+
+function onboarding() {
+  root.innerHTML = `<div class="onboard main">
+    <img src="icon-192.png" alt="">
+    <h1>FutureTracker</h1>
+    <p class="muted">Every prop account, every trade and what it all adds up to. Choose where your journal lives.</p>
+    <div class="list">
+      <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">A private sheet in your Drive. Same journal on phone and computer.</div></div>${icon("chev", 'class="chev"')}</button>
+      <button class="item" data-setup="local"><div class="grow"><div class="title">This device only</div><div class="meta">Nothing leaves this browser.</div></div>${icon("chev", 'class="chev"')}</button>
+      <a class="item" href="/classic.html"><div class="grow"><div class="title">Apps Script sheet</div><div class="meta">Set up in the classic view</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/?demo"><div class="grow"><div class="title">Look around first</div><div class="meta">Demo with made-up accounts</div></div>${icon("chev", 'class="chev"')}</a>
+    </div>
+    <p class="form-error" id="setup-error" hidden></p>
+  </div>`;
+  root.onclick = async (e) => {
+    const how = e.target.closest("[data-setup]")?.dataset.setup;
+    if (!how) return;
+    try {
+      if (how === "local") saveConfig({ mode: "local" });
+      else {
+        await getToken({ interactive: true });
+        const { spreadsheetId } = await findOrCreateSpreadsheet({ getToken, onExpired: tokenExpired });
+        saveConfig({ mode: "google", spreadsheetId });
+        await getStore().ensureHeaders();
+      }
+      root.onclick = null;
+      start();
+    } catch (err) {
+      const el = document.getElementById("setup-error");
+      el.textContent = err.name === "NeedsSignIn" ? "Google sign-in didn't finish. Try again." : err.message;
+      el.hidden = false;
+    }
+  };
+}
+
+async function start() {
+  makeMeta();
+  shell();
+  route();
+  try {
+    await loadAll();
+  } catch (err) {
+    app.loaded = true;
+    app.loadError = err.message;
+    route();
+  }
+}
+
+if (isConfigured()) start();
+else onboarding();
+
+// Offline support and updates.
+if ("serviceWorker" in navigator && !location.hostname.includes("localhost")) {
+  addEventListener("load", async () => {
+    const reg = await navigator.serviceWorker.register("/sw.js").catch(() => null);
+    if (!reg) return;
+    let reloading = false;
+    const offer = (worker) => {
+      const b = document.getElementById("update-banner");
+      if (!b) return;
+      b.hidden = false;
+      document.getElementById("update-btn").onclick = () => {
+        reloading = true;
+        worker.postMessage("skip-waiting");
+      };
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      w?.addEventListener("statechange", () => w.state === "installed" && navigator.serviceWorker.controller && offer(w));
+    });
+    navigator.serviceWorker.addEventListener("controllerchange", () => reloading && location.reload());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        reg.update().catch(() => {});
+        if (app.loaded && !document.querySelector("dialog[open]")) loadAll().catch(() => {});
+      }
+    });
+  });
+}
+export const version = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "";

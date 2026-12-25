@@ -1,0 +1,114 @@
+// Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
+import { app, saveRecords, syncStatus, loadAll } from "../store.js";
+import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
+import { tradesToCsv } from "../../csv.js";
+import { tradeToRow } from "../../trade.js";
+import { sheetUrl } from "../../google/sheets.js";
+import { state } from "../../state.js";
+import { esc, toast, icon, confirmSheet, $ } from "../ui.js";
+import scriptSource from "../../apps-script.gs?raw";
+
+const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
+
+export function renderSettings(root) {
+  const s = syncStatus();
+  const locs = app.settings.locations || [];
+  root.innerHTML = `
+    <div class="topbar"><div><h1>Settings</h1></div></div>
+    <div class="group-label">Your data</div>
+    <div class="list">
+      <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
+        ${s.mode === "google" && state.cfg?.spreadsheetId ? `<a class="btn small" href="${esc(sheetUrl(state.cfg.spreadsheetId))}" target="_blank" rel="noopener noreferrer">Open sheet</a>` : ""}</div>
+      <div class="item"><div class="grow"><div class="title">Accounts and payouts</div><div class="meta">${esc(
+        { synced: "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
+      )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
+      <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div><div class="meta">Google, Apps Script or this device, in the classic view</div></div>${icon("chev", 'class="chev"')}</a>
+    </div>
+    ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
+
+    <div class="group-label">Places you trade from</div>
+    <div class="list">${locs
+      .map((l) => `<div class="item"><div class="grow">${esc(l)}${app.settings.defaultLocation === l ? ` <span class="pill">Default</span>` : ""}</div>
+        <button class="link" data-default="${esc(l)}">${app.settings.defaultLocation === l ? "Clear default" : "Make default"}</button>
+        <button class="link" style="color:var(--neg);margin-left:12px" data-remove-loc="${esc(l)}">Remove</button></div>`)
+      .join("")}
+      <form class="item" data-add-loc><input name="loc" placeholder="Add a place, e.g. Camp" style="flex:1;border:0;background:none;padding:6px 0;outline:none"><button class="btn small">Add</button></form>
+    </div>
+
+    <div class="group-label">Import and connect</div>
+    <div class="list">
+      <a class="item" href="/classic.html?connect=1#trade-log"><div class="grow"><div class="title">Connect trades</div><div class="meta">Browser extension, TradeSystem history and TradingView paper imports</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div><div class="meta">The previous layout, with split fills and screenshots</div></div>${icon("chev", 'class="chev"')}</a>
+    </div>
+    <p class="caption">The extension delivers trades to the journal tab that's open in the classic view. They show up here as soon as they're saved.</p>
+
+    <div class="group-label">Backups</div>
+    <div class="list">
+      <button class="item" data-export-csv><div class="grow"><div class="title">Export trades (CSV)</div><div class="meta">${app.trades.length} trades</div></div></button>
+      <button class="item" data-export-json><div class="grow"><div class="title">Export everything (JSON)</div><div class="meta">Trades, ${app.accounts.length} accounts, ${app.txns.length} fees and payouts</div></div></button>
+      <label class="item" style="cursor:pointer"><div class="grow"><div class="title">Restore accounts and payouts</div><div class="meta">From an exported JSON file. Trades are left alone.</div></div><input type="file" accept="application/json,.json" data-import hidden></label>
+    </div>
+
+    ${s.mode === "sheet" ? `<div class="group-label">Apps Script</div><div class="card"><p class="small" style="margin-top:0">To sync accounts and payouts through your Apps Script, open your sheet, go to Extensions, Apps Script, replace the code with this version, then deploy a new version.</p><button class="btn small" data-copy-script>Copy script</button></div>` : ""}
+
+    <div class="group-label">Firm rules</div>
+    <div class="list">${FIRM_PRESETS.map(
+      (f) => `<details class="item" style="display:block"><summary class="row between" style="cursor:pointer;list-style:none"><span class="title">${esc(f.name)}</span><span class="meta">${f.plans.length} plans</span></summary>
+        <div class="small muted" style="margin-top:8px">${f.plans.map((p) => `<div style="margin:6px 0"><b>${esc(p.name)}</b> · ${p.sizes.map((x) => esc(Math.round(x.size / 1000) + "K" + (x.price ? " $" + x.price : ""))).join(", ")}${p.notes ? `<div class="faint">${esc(p.notes)}</div>` : ""}</div>`).join("")}</div></details>`,
+    ).join("")}</div>
+    <p class="caption">Plans and prices were read from each firm's own site on ${esc(PRESETS_CHECKED)}; Lucid prices came from a third-party list. Firms change rules often, so every account keeps its own editable copy.</p>
+
+    <div class="group-label">About</div>
+    <div class="list">
+      <a class="item" href="/?demo"><div class="grow"><div class="title">Try the demo</div><div class="meta">Made-up accounts and trades; nothing is saved</div></div>${icon("chev", 'class="chev"')}</a>
+      <div class="item"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
+    </div>
+  `;
+  root.onclick = async (e) => {
+    if (e.target.closest("[data-sync]")) {
+      await loadAll();
+      toast(syncStatus().meta === "synced" ? "Synced" : "Saved on this device");
+    }
+    const def = e.target.closest("[data-default]")?.dataset.default;
+    if (def != null) await saveRecords({ ...app.settings, defaultLocation: app.settings.defaultLocation === def ? "" : def });
+    const rm = e.target.closest("[data-remove-loc]")?.dataset.removeLoc;
+    if (rm != null) await saveRecords({ ...app.settings, locations: locs.filter((l) => l !== rm), defaultLocation: app.settings.defaultLocation === rm ? "" : app.settings.defaultLocation });
+    if (e.target.closest("[data-export-csv]")) download("trades.csv", tradesToCsv(app.trades), "text/csv");
+    if (e.target.closest("[data-export-json]"))
+      download(
+        "futuretracker-backup.json",
+        JSON.stringify({ app: "futuretracker", version: 2, exportedAt: new Date().toISOString(), trades: app.trades.map(tradeToRow), records: app.meta.everything() }, null, 1),
+        "application/json",
+      );
+    if (e.target.closest("[data-copy-script]")) {
+      await navigator.clipboard.writeText(scriptSource);
+      toast("Script copied");
+    }
+  };
+  $("[data-add-loc]", root).onsubmit = async (e) => {
+    e.preventDefault();
+    const v = e.target.loc.value.trim();
+    if (v && !locs.includes(v)) await saveRecords({ ...app.settings, locations: [...locs, v] });
+  };
+  $("[data-import]", root).onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const recs = (data.records || []).filter((r) => r && r.id && ["account", "txn", "settings"].includes(r.kind));
+      if (!recs.length) throw Error("No accounts or payouts in that file.");
+      if (!(await confirmSheet("Restore from backup?", `Adds or updates ${recs.length} records. Newer edits on this journal are kept.`, "Restore"))) return;
+      await saveRecords(recs.filter((r) => !app.meta.everything().some((x) => x.id === r.id && (x.updatedAt || "") > (r.updatedAt || ""))));
+      toast("Restored");
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -33,6 +33,8 @@ export const COLUMNS = [
   "mistake",
   "chart",
   "notes",
+  "gamble",
+  "location",
 ];
 
 export const POINT_VALUE = {

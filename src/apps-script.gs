@@ -77,6 +77,47 @@ function doGet(e) {
       return out(cb, { status: 'ok' });
     }
 
+    // Adds new column names to the end of the header row; existing columns are never moved.
+    if (data.action === 'headers') {
+      var have = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0];
+      if (String(have[0]) !== 'id') {
+        return out(cb, { status: 'not_found' });
+      }
+      if (data.headers.length > have.length) {
+        sheet.getRange(1, 1, 1, data.headers.length).setValues([data.headers]);
+      }
+      return out(cb, { status: 'ok' });
+    }
+
+    // Accounts, payouts and settings live in a "Meta" tab: id, kind, updatedAt, deleted, json.
+    if (data.action === 'metaLoad' || data.action === 'metaPut') {
+      var meta = ss.getSheetByName('Meta');
+      if (!meta) {
+        meta = ss.insertSheet('Meta');
+        meta.appendRow(['id', 'kind', 'updatedAt', 'deleted', 'json']);
+        meta.setFrozenRows(1);
+      }
+      if (data.action === 'metaLoad') {
+        var all = meta.getDataRange().getValues();
+        return out(cb, { status: 'ok', rows: all.slice(1) });
+      }
+      var existing = meta.getRange(1, 1, Math.max(1, meta.getLastRow()), 1).getValues();
+      var index = {};
+      for (var m = 1; m < existing.length; m++) {
+        index[String(existing[m][0])] = m + 1;
+      }
+      for (var n = 0; n < (data.rows || []).length; n++) {
+        var row = data.rows[n].slice(0, 5).map(String);
+        var at = index[row[0]];
+        if (at) {
+          meta.getRange(at, 1, 1, 5).setValues([row]);
+        } else {
+          meta.appendRow(row);
+        }
+      }
+      return out(cb, { status: 'ok' });
+    }
+
     if (data.action === 'append') {
       sheet.appendRow(data.row);
       return out(cb, { status: 'ok' });
