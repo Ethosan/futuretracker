@@ -1,0 +1,209 @@
+// FutureTracker landing page: scroll reveals, the size-today example, the rings, the looks switcher and the footer tape.
+import "./landing.css";
+import { GLYPHS, COLORS, FIRM_DEFAULTS } from "../app/marks.js";
+
+document.documentElement.classList.add("js");
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+
+// Nav turns solid once the page moves.
+const nav = $(".nav");
+const onScroll = () => nav.classList.toggle("solid", scrollY > 24);
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// Reveal blocks as they come into view; count the stats up once.
+const seen = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    e.target.classList.add("in");
+    seen.unobserve(e.target);
+    for (const dd of $$("[data-count]", e.target)) countUp(dd);
+  }
+}, { rootMargin: "0px 0px -8% 0px", threshold: .12 });
+$$(".reveal").forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 70}ms`; seen.observe(el); });
+
+function countUp(el) {
+  const to = +el.dataset.count;
+  if (still) return void (el.textContent = to);
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / 900);
+    el.textContent = Math.round(to * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// The statement lights up word by word as it scrolls past.
+const words = $("[data-words]");
+if (words) {
+  words.innerHTML = words.textContent.split(" ").map((w) => `<span>${w}</span>`).join(" ");
+  const spans = $$("span", words);
+  const paint = () => {
+    const r = words.getBoundingClientRect();
+    const k = still ? 1 : Math.max(0, Math.min(1, (innerHeight * .82 - r.top) / (r.height + innerHeight * .35)));
+    const lit = Math.round(k * spans.length);
+    spans.forEach((s, i) => s.classList.toggle("on", i < lit));
+  };
+  addEventListener("scroll", paint, { passive: true });
+  paint();
+}
+
+// Hero: a soft light follows the pointer and the phone tilts a little (desktop only).
+const hero = $(".hero");
+const phone = $("[data-tilt]");
+if (hero && matchMedia("(hover: hover) and (min-width: 1021px)").matches && !still) {
+  hero.addEventListener("pointermove", (e) => {
+    const r = hero.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    hero.style.setProperty("--px", `${x * 100}%`);
+    hero.style.setProperty("--py", `${y * 100}%`);
+    phone.style.setProperty("--ry", `${-8 + (x - .5) * 10}deg`);
+    phone.style.setProperty("--rx", `${4 - (y - .5) * 8}deg`);
+  });
+}
+// Glass panels catch the light where the pointer is.
+for (const g of $$(".glass")) {
+  g.addEventListener("pointermove", (e) => {
+    const r = g.getBoundingClientRect();
+    g.style.setProperty("--lx", `${((e.clientX - r.left) / r.width) * 100}%`);
+    g.style.setProperty("--ly", `${((e.clientY - r.top) / r.height) * 100}%`);
+  });
+}
+
+// Segmented controls (role=radio): arrow keys move, click picks.
+function seg(group, onPick) {
+  const box = $(`[data-group="${group}"]`);
+  if (!box) return;
+  const btns = $$("button", box);
+  const pick = (b, focus) => {
+    btns.forEach((x) => { x.setAttribute("aria-checked", String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+    if (focus) b.focus();
+    onPick(b.dataset.v);
+  };
+  btns.forEach((b) => {
+    b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
+    b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", (e) => {
+      const i = btns.indexOf(b);
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); pick(btns[(i + 1) % btns.length], true); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); pick(btns[(i - 1 + btns.length) % btns.length], true); }
+    });
+  });
+}
+
+// Size today: contracts one full stop can take without passing the daily loss limit or the drawdown floor, capped by the firm.
+// Example accounts only; the app uses each account's own balance, rules and trades.
+const ACCOUNTS = [
+  { name: "Tradeify 50K", room: 1077, dll: 1250, max: { MES: 40, MNQ: 40, MGC: 40 } },
+  { name: "Lucid 50K", room: 1631, dll: 1200, max: { MES: 40, MNQ: 40, MGC: 40 } },
+  { name: "Pace 100K", room: 3290, dll: 2000, max: { MES: 100, MNQ: 100, MGC: 100 } },
+];
+const PER_POINT = { MES: 5, MNQ: 2, MGC: 10 };
+const size = { acct: 0, inst: "MES", stop: 6 };
+const out = (k) => $(`[data-out="${k}"]`);
+function drawSize() {
+  const a = ACCOUNTS[size.acct];
+  const risk = size.stop * PER_POINT[size.inst];
+  const budget = Math.min(a.room, a.dll);
+  const cap = a.max[size.inst];
+  const n = Math.max(0, Math.min(cap, Math.floor(budget / risk)));
+  const by = n === cap ? "max" : a.room <= a.dll ? "room" : "dll";
+  out("n").textContent = n;
+  out("sym").textContent = size.inst;
+  out("stop").textContent = `${size.stop} point${size.stop === 1 ? "" : "s"}`;
+  out("room").textContent = money(a.room);
+  out("dll").textContent = money(a.dll);
+  out("max").textContent = `${cap} ${size.inst}`;
+  const tight = { room: "your drawdown room", dll: "the daily loss left", max: "the firm's contract limit" }[by];
+  out("why").textContent = `One full stop costs ${money(risk)} a contract. Today the tighter limit is ${tight}.`;
+  for (const k of ["room", "dll", "max"]) out(k).parentElement.classList.toggle("tight", k === by);
+}
+seg("acct", (v) => { size.acct = +v; drawSize(); });
+seg("inst", (v) => { size.inst = v; drawSize(); });
+const stopIn = $('[data-in="stop"]');
+stopIn?.addEventListener("input", () => { size.stop = +stopIn.value; drawSize(); });
+if (out("n")) drawSize();
+
+// Rings: outer green drawdown room, middle blue profit target (or payout threshold when funded), inner orange payout progress.
+const RINGS = [
+  { room: [2898, 3000], mid: ["Profit target", 1840, 6000], pay: [0, 1], payText: "After you pass", line: "Evaluation: $4,160 left to pass, with plenty of room." },
+  { room: [1631, 2000], mid: ["Payout threshold", 162, 500], pay: [3, 5], payText: "3 of 5 days", line: "Funded: two more winning days and the next payout is ready." },
+  { room: [190, 2000], mid: ["Payout threshold", 0, 250], pay: [0, 5], payText: "0 of 5 days", line: "At risk: $190 above the floor. Size today is cut to fit." },
+];
+const C = (r) => 2 * Math.PI * r;
+function drawRings(i) {
+  const d = RINGS[i];
+  const set = (sel, r, k) => {
+    const el = $(sel);
+    if (!el) return;
+    el.style.strokeDasharray = C(r);
+    el.style.strokeDashoffset = C(r) * (1 - Math.max(.005, Math.min(1, k)));
+  };
+  set(".r1", 92, d.room[0] / d.room[1]);
+  set(".r2", 70, d.mid[1] / d.mid[2]);
+  set(".r3", 48, d.pay[0] / d.pay[1]);
+  out("k1").textContent = `${money(d.room[0])} of ${money(d.room[1])}`;
+  out("k2l").textContent = d.mid[0];
+  out("k2").textContent = `${money(d.mid[1])} of ${money(d.mid[2])}`;
+  out("k3").textContent = d.payText;
+  out("rline").textContent = d.line;
+}
+if ($(".rings")) {
+  // Start empty, fill when the card comes into view.
+  for (const [s, r] of [[".r1", 92], [".r2", 70], [".r3", 48]]) { const el = $(s); el.style.strokeDasharray = C(r); el.style.strokeDashoffset = C(r); }
+  let ring = 0;
+  seg("ring", (v) => { ring = +v; drawRings(ring); });
+  new IntersectionObserver((es, ob) => { if (es.some((e) => e.isIntersecting)) { drawRings(ring); ob.disconnect(); } }, { threshold: .4 }).observe($(".ring-card"));
+}
+
+// Looks: switch the phone between the three looks.
+const LOOKS = [
+  { src: "/landing/shots/accounts-aurora.webp", alt: "The Accounts screen in the Aurora look" },
+  { src: "/landing/shots/accounts-ticker.webp", alt: "The Accounts screen in the Ticker look" },
+  { src: "/landing/shots/insights-desk.webp", alt: "The Insights screen in the Desk look" },
+];
+const lookImg = $("[data-look-img]");
+const tabs = $$("[data-look]");
+tabs.forEach((t, i) => {
+  t.tabIndex = i === 0 ? 0 : -1;
+  const show = (focus) => {
+    tabs.forEach((x) => { x.setAttribute("aria-selected", String(x === t)); x.tabIndex = x === t ? 0 : -1; });
+    if (focus) t.focus();
+    const L = LOOKS[+t.dataset.look];
+    if (lookImg.getAttribute("src") === L.src) return;
+    lookImg.classList.add("swap");
+    setTimeout(() => { lookImg.src = L.src; lookImg.alt = L.alt; lookImg.onload = () => lookImg.classList.remove("swap"); }, still ? 0 : 200);
+  };
+  t.addEventListener("click", () => show());
+  t.addEventListener("keydown", (e) => {
+    const n = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (n) { e.preventDefault(); tabs[(i + n + tabs.length) % tabs.length].click(); tabs[(i + n + tabs.length) % tabs.length].focus(); }
+  });
+});
+// Preload the other looks once the page is idle.
+(window.requestIdleCallback || setTimeout)(() => LOOKS.slice(1).forEach((L) => { const im = new Image(); im.src = L.src; }));
+
+// Firms, drawn with the app's own firm icons.
+const firms = $("[data-firms]");
+if (firms) {
+  const tile = (key, label) => {
+    const f = FIRM_DEFAULTS[key];
+    return `<li><span class="mk" style="background:${COLORS[f.color]}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPHS[f.glyph]}</svg></span>${label}</li>`;
+  };
+  firms.innerHTML = tile("tradeify", "Tradeify") + tile("pace", "Pace") + tile("lucid", "Lucid")
+    + `<li><span class="mk plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Your own</li>`;
+}
+
+// Footer tape, like a quote ticker, listing what's inside.
+const tape = $("[data-tape]");
+if (tape) {
+  const items = ["Drawdown room", "Payout calendar", "Size limit today", "Copied trades", "Rule alerts", "Monday recap", "Habit tags", "Worst hours", "Cost per account", "Saved plans", "Day notes", "After-close check-in", "Time of day", "Session", "Setup", "Confidence"];
+  const row = items.map((t) => `<span><i>▲</i>${t}</span>`).join("");
+  tape.innerHTML = row + row;
+}
+const ver = $("[data-version]");
+if (ver) ver.textContent = `Version ${__APP_VERSION__}`;

@@ -33,7 +33,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __FORCE_DEMO__: JSON.stringify(process.env.FT_PREVIEW_DEMO === "1") },
   build: {
     rollupOptions: {
-      input: { main: resolve(__dirname, "index.html"), classic: resolve(__dirname, "classic.html") },
+      input: { main: resolve(__dirname, "index.html"), classic: resolve(__dirname, "classic.html"), landing: resolve(__dirname, "landing.html") },
     },
   },
   plugins: [serviceWorker(), {
