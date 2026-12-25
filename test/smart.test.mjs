@@ -22,7 +22,7 @@ test("size limit: one full stop fits inside today's room, capped by the firm", (
   assert.deepEqual(riskPerContract(trades, "MNQ"), { amount: 50, from: "stops" });
   const m = { phase: "eval", room: 1800, dllRoom: 420, rules: { maxContracts: "4 minis / 40 micros" } };
   const z = sizeLimit(newAccount(), m, trades);
-  assert.equal(z.n, 8); // $420 ÷ $50
+  assert.equal(z.n, 7); // 90% of $420 is $378, ÷ $50 a contract
   assert.equal(z.instrument, "MNQ");
   assert.equal(sizeLimit(newAccount(), { ...m, dllRoom: 9000, room: 9000 }, trades).n, 40); // firm's cap
   assert.equal(sizeLimit(newAccount(), { ...m, dllRoom: -20 }, trades).n, 0);

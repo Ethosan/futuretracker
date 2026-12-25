@@ -38,8 +38,8 @@ export function riskPerContract(trades, instrument) {
   return fromLosses ? { amount: fromLosses, from: "losses" } : null;
 }
 
-// How many contracts one full stop-out can take today without going past the daily loss limit or the
-// drawdown floor, capped by the firm's own contract limit.
+// How many contracts one full stop-out can take today and still leave a tenth of the room to spare before
+// the daily loss limit or the drawdown floor, capped by the firm's own contract limit.
 export function sizeLimit(a, m, accountTrades, allTrades = accountTrades) {
   if (!m || m.phase === "live" || m.phase === "none") return null;
   const rooms = [m.room, m.dllRoom].filter((x) => x != null);
@@ -51,7 +51,10 @@ export function sizeLimit(a, m, accountTrades, allTrades = accountTrades) {
   if (!risk) return null;
   const max = maxFromRule(m.rules?.maxContracts);
   const cap = MICROS.has(instrument) ? max.micros ?? (max.minis != null ? max.minis * 10 : null) : max.minis;
-  let n = budget > 0 ? Math.floor(budget / risk.amount) : 0;
+  // Keep a tenth of the room spare: a loss that uses all of it puts the account at its limit, and slippage or
+  // a bigger-than-usual loss can go past it.
+  const SPARE = 0.9;
+  let n = budget > 0 ? Math.floor((budget * SPARE) / risk.amount) : 0;
   const capped = cap != null && n > cap;
   if (capped) n = cap;
   return { n, instrument, risk: Math.round(risk.amount), budget: Math.round(budget), cap, capped, from: risk.from };
