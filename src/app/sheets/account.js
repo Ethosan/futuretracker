@@ -39,6 +39,9 @@ export function openAccountSheet(existing = null, onSaved) {
   const a = existing ? JSON.parse(JSON.stringify(existing)) : newAccount({ firm: "tradeify", firmName: "Tradeify" });
   const body = document.createElement("form");
   body.noValidate = true;
+  // A new account is three short steps: the firm, then a swipe through its account types, then the few details
+  // that are yours. Editing an account opens straight on the details.
+  let step = existing ? 3 : 1;
   const firmOpts = [...FIRM_PRESETS.map((f) => [f.id, f.name]), ["personal", "Personal broker"], ["paper", "Backtest or sim"], ["other", "Other firm"]];
   const isPreset = (id) => !!firmById(id);
   // Under each firm: how much is filled in for you, so it reads like a catalogue, not a list of names.
@@ -95,12 +98,58 @@ export function openAccountSheet(existing = null, onSaved) {
     ];
     return `<div class="group-label">Plan</div><div class="plan-cards">${cards.map((c) => `<button type="button" class="plan-card" data-plan-pick="${esc(c.v)}" aria-pressed="${c.on}"><b>${esc(c.l)}</b><span class="${c.sub === "Saved by you" ? "saved" : ""}">${esc(c.sub)}</span></button>`).join("")}</div>`;
   }
+  const hiddenPickers = () => `<div hidden><select name="firm">${firmOpts.map(([v]) => `<option value="${v}" ${a.firm === v ? "selected" : ""}>${v}</option>`).join("")}</select><select name="plan">${planOptions(a.firm, a.plan)}</select><select name="size">${sizeOptions(a.firm, a.plan, a.size)}</select></div>`;
+  const firmLabel = (v, l) => (v === "paper" ? "Backtest or sim" : v === "personal" ? "Personal" : v === "other" ? "Another firm" : l);
+  function stepFirm() {
+    return `${hiddenPickers()}<p class="wiz-q">Which firm is it with?</p>
+    <div class="wiz-firms">${firmOpts.map(([v, l]) => `<button type="button" class="wiz-firm" data-firm-pick="${v}">${markTile(firmMark(v === "other" ? "n-other" : v, app.logos), 36)}<b>${esc(firmLabel(v, l))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("")}</div>`;
+  }
+  // One card per account type, swiped sideways. Each card shows the rules that matter for the size you tap.
+  const money1 = (v) => (v == null || v === "" ? "None" : "$" + Number(v).toLocaleString("en-US"));
+  function planCard(c, size) {
+    const r = c.preset ? rulesFromPreset(a.firm, c.v, size) : c.saved ? c.saved.rules : null;
+    const e = r?.eval || {};
+    const facts = r
+      ? [["Profit target", money1(e.target)], ["Drawdown", e.dd ? `${money1(e.dd)} ${{ eod: "end of day", intraday: "intraday", static: "static" }[e.ddType] || ""}` : "None"], ["Daily loss", money1(e.dll)], ["Price", money1(r.price ?? c.saved?.price)]]
+      : [];
+    return `<div class="wiz-card-in"><span class="wiz-kind">${esc(c.kind)}</span><h4>${esc(c.l)}</h4>
+      ${c.sizes.length > 1 ? `<div class="wiz-sizes">${c.sizes.map((z) => `<button type="button" data-size-pick="${z}" aria-pressed="${z === size}">${shortSize(z)}</button>`).join("")}</div>` : ""}
+      ${facts.length ? `<dl class="wiz-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>` : `<p class="wiz-custom">Type the rules once on the next step, and they're saved as your plan.</p>`}
+      <button type="button" class="btn primary block" data-plan-go>Use this</button></div>`;
+  }
+  let cards = [];
+  function stepPlan() {
+    const f = firmById(a.firm);
+    cards = [
+      ...mine(a.firm).map((t) => ({ v: "saved:" + t.id, l: planLabel(t), kind: "Saved by you", sizes: [t.size].filter(Boolean), saved: t })),
+      ...(f ? f.plans.map((p) => ({ v: p.id, l: p.name.replace(/\s*\(([^)]*)\)$/, " · $1"), kind: p.type === "instant" ? "Instant funding" : "Evaluation", sizes: p.sizes.map((z) => z.size), preset: true })) : []),
+      { v: "", l: "Something else", kind: "Custom", sizes: [] },
+    ];
+    const start = (z) => (z.includes(Number(a.size)) ? Number(a.size) : z[Math.min(1, z.length - 1)]);
+    return `${hiddenPickers()}<button type="button" class="wiz-back" data-wiz-back>${markTile(firmMark(a.firm, app.logos), 22)}<span>${esc(f?.name || firmLabel(a.firm, a.firmName))}</span><i>Change</i></button>
+    <p class="wiz-q">Which account?</p>
+    <div class="wiz-rail" data-rail>${cards.map((c, i) => `<section class="wiz-card" data-card="${i}" data-size="${c.sizes.length ? start(c.sizes) : ""}">${planCard(c, c.sizes.length ? start(c.sizes) : null)}</section>`).join("")}</div>
+    <div class="wiz-dots" aria-hidden="true">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>
+    <p class="wiz-hint">Swipe for ${cards.length - 1 > 1 ? `the other ${cards.length - 1}` : "more"}</p>`;
+  }
   function render() {
+    if (step === 1) return (body.innerHTML = stepFirm());
+    if (step === 2) {
+      body.innerHTML = stepPlan();
+      const rail = body.querySelector("[data-rail]");
+      const dots = body.querySelectorAll(".wiz-dots i");
+      rail.addEventListener("scroll", () => {
+        const i = Math.round(rail.scrollLeft / (rail.firstElementChild.offsetWidth + 12));
+        dots.forEach((d, k) => d.classList.toggle("on", k === i));
+      }, { passive: true });
+      return;
+    }
     body.innerHTML = `
-    <div class="group-label" style="margin-top:16px">Firm</div>
+    ${existing ? "" : `<button type="button" class="wiz-back" data-wiz-back>${markTile(firmMark(a.firm === "other" ? "n-other" : a.firm, app.logos), 22)}<span>${esc([firmById(a.firm)?.name || firmLabel(a.firm, a.firmName), a.planTemplate ? planLabel(savedPlans().find((t) => t.id === a.planTemplate) || {}) : a.plan ? (planById(a.firm, a.plan)?.name || "").replace(/\s*\(.*\)$/, "") + " " + shortSize(a.size) : ""].filter(Boolean).join(" · "))}</span><i>Change</i></button>`}
+    <div ${existing ? "" : "hidden"}><div class="group-label" style="margin-top:16px">Firm</div>
     <div class="firm-grid">${firmOpts.map(([v, l]) => `<button type="button" class="firm-tile" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${markTile(firmMark(v === "other" ? "n-other" : v, app.logos), 40)}<b>${esc(l.replace(" broker", "").replace("Paper / sim", "Backtest or sim"))}</b><span>${esc(firmSub(v))}</span></button>`).join("")}</div>
-    ${picker()}
-    ${a.firm === "personal" ? "" : `<div class="group-label">Rules <span class="faint">Tap any rule to change it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>`}
+    ${picker()}</div>
+    ${a.firm === "personal" || !existing ? "" : `<div class="group-label">Rules <span class="faint">Tap any rule to change it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>`}
     <div class="form-group" style="margin-top:16px">
       <div class="field" hidden><label for="ac-firm">Firm</label><select id="ac-firm" name="firm">${firmOpts
         .map(([v, l]) => `<option value="${v}" ${a.firm === v ? "selected" : ""}>${esc(l)}</option>`)
@@ -120,6 +169,7 @@ export function openAccountSheet(existing = null, onSaved) {
       <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate, TradeSystem" value="${esc(a.platform)}"></div>
     </div>
     <p class="form-note">Trades are matched to this account by its Account ID. Use the same ID the extension and imports use.</p>
+    ${existing ? "" : `<details class="fold more-details"><summary><span>More details</span></summary>`}
     <div class="group-label">Purchase</div>
     <div class="form-group">
       <div class="field"><label for="ac-cost">Price paid</label><input id="ac-cost" name="cost" inputmode="decimal" placeholder="${esc(a.rules?.price ?? "0")}" value="${esc(a.cost ?? "")}"></div>
@@ -139,6 +189,7 @@ export function openAccountSheet(existing = null, onSaved) {
     </div>`}
     ${a.firm === "personal" ? "" : `<details class="fold all-rules" data-allrules><summary><span>All rules</span></summary>${rulesFields("eval", a.rules?.eval, "Evaluation")}${rulesFields("funded", a.rules?.funded, "Funded")}</details>`}
     <div class="form-group"><div class="field stack"><label for="ac-notes">Notes</label><textarea id="ac-notes" name="notes" rows="3">${esc(a.notes || "")}</textarea></div></div>
+    ${existing ? "" : `</details>`}
     ${existing ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete account</button><p class="form-note">Deleting an account keeps its trades. They show under their Account ID.</p>` : ""}
   `;
   }
@@ -218,7 +269,37 @@ export function openAccountSheet(existing = null, onSaved) {
   };
   body.addEventListener("click", async (e) => {
     const fp = e.target.closest("[data-firm-pick]")?.dataset.firmPick;
-    if (fp != null) return pick("firm", fp);
+    if (fp != null) {
+      pick("firm", fp);
+      if (step === 1) {
+        step = firmById(fp) || mine(fp).length ? 2 : 3;
+        render();
+        body.closest(".sheet-body")?.scrollTo?.({ top: 0 });
+      }
+      return;
+    }
+    if (e.target.closest("[data-wiz-back]")) {
+      step = step === 3 && (firmById(a.firm) || mine(a.firm).length) ? 2 : 1;
+      return render();
+    }
+    const sz = e.target.closest("[data-size-pick]");
+    if (sz) {
+      const card = sz.closest("[data-card]");
+      card.dataset.size = sz.dataset.sizePick;
+      card.innerHTML = planCard(cards[Number(card.dataset.card)], Number(sz.dataset.sizePick));
+      return;
+    }
+    const go = e.target.closest("[data-plan-go]");
+    if (go) {
+      const card = go.closest("[data-card]");
+      const c = cards[Number(card.dataset.card)];
+      pick("plan", c.v);
+      if (c.preset && card.dataset.size) pick("size", card.dataset.size);
+      step = 3;
+      render();
+      body.closest(".sheet-body")?.scrollTo?.({ top: 0 });
+      return;
+    }
     const pp = e.target.closest("[data-plan-pick]");
     if (pp) return pick("plan", pp.dataset.planPick);
     const j = e.target.closest("[data-jump]")?.dataset.jump;
@@ -244,6 +325,10 @@ export function openAccountSheet(existing = null, onSaved) {
     title: existing ? "Edit account" : "New account",
     body,
     onDone: async () => {
+      if (step < 3) {
+        toast(step === 1 ? "Pick the firm first." : "Pick the account type first.", true);
+        return false;
+      }
       readForm();
       if (!a.label) {
         const n = app.accounts.filter((x) => x.firm === a.firm).length + 1;
