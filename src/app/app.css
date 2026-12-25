@@ -1064,7 +1064,8 @@ th .acc-firm { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .scan-progress span { animation: none; } }
 
 /* Background picture. :not(#_) lifts these above every look's own rules, so any look turns to glass over it. */
-.photo-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: center / cover no-repeat; }
+.photo-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg-tall) center / cover no-repeat; }
+@media (min-aspect-ratio: 1/1) { .photo-bg { background-image: var(--bg-wide, var(--bg-tall)); } }
 .photo-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 48%, transparent) 0%, color-mix(in srgb, var(--bg) 22%, transparent) 40%, color-mix(in srgb, var(--bg) 34%, transparent) 100%); }
 :root[data-bg]:not(#_) { --glass: color-mix(in srgb, var(--panel-solid) 66%, transparent); --glass-edge: color-mix(in srgb, #fff 55%, transparent); background: var(--bg); }
 :root[data-bg]:not(#_) body { background: transparent; }
