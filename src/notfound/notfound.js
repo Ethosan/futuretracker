@@ -7,7 +7,7 @@ const box = document.querySelector("[data-path]");
 if (box && path && path !== "/404" && path !== "/404.html") {
   let shown = path;
   try { shown = decodeURIComponent(path); } catch {}
-  box.querySelector("code").textContent = shown.slice(0, 80);
+  box.querySelector("code").textContent = shown;
   box.hidden = false;
 }
 initSnow();
