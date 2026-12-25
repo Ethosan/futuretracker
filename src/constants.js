@@ -35,6 +35,8 @@ export const COLUMNS = [
   "notes",
   "gamble",
   "location",
+  "entryAt",
+  "exitAt",
 ];
 
 export const POINT_VALUE = {

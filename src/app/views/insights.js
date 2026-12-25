@@ -47,7 +47,8 @@ export function renderInsights(root) {
       <div class="card stat"><div class="label">Gambles</div><div class="value ${cls(gs.net)}">${usd(gs.net, { cents: false })}</div><div class="hint">${g.length} trades · ${pct(gs.winRate)} wins · ${usd(gs.avg)} each</div></div>
     </div>` : ""}
     <h2 class="section">Break it down</h2>
-    <div class="chips" data-dims>${DIMENSIONS.map((d) => `<button class="chip" data-dim="${d.id}" aria-pressed="${d.id === dim}">${esc(d.label)}</button>`).join("")}</div>
+    <label class="picker" style="margin-bottom:10px"><span class="muted" style="font-weight:500">By</span><select data-dims aria-label="Break down by">${DIMENSIONS.map((d) => `<option value="${d.id}" ${d.id === dim ? "selected" : ""}>${esc(d.label)}</option>`).join("")}</select><span class="faint">▾</span></label>
+    <div class="chips" style="margin-bottom:6px">${["hour", "weekday", "session", "location", "confidence", "gamble"].map((id) => `<button class="chip" data-dim="${id}" aria-pressed="${id === dim}">${esc(DIMENSIONS.find((d) => d.id === id).label)}</button>`).join("")}</div>
     ${best && worst && best !== worst ? `<p class="caption" style="margin:2px 4px 10px">Best: <b>${esc(best.key)}</b> at ${usd(best.avg)} a trade. Weakest: <b>${esc(worst.key)}</b> at ${usd(worst.avg)} a trade (groups with 3 or more trades).</p>` : ""}
     <div class="list bk">${rows
       .map(
@@ -71,16 +72,22 @@ export function renderInsights(root) {
       lineChart(canvas, days.map(([d]) => d), days.map(([, p]) => +(eq += p).toFixed(2)));
     } else barChart(canvas, days.map(([d]) => d), days.map(([, p]) => +p.toFixed(2)));
   }
+  root.onchange = (e) => {
+    if (e.target.matches("[data-dims]")) {
+      dim = e.target.value;
+      const y = scrollY;
+      renderInsights(root);
+      scrollTo(0, y);
+    }
+  };
   root.onclick = (e) => {
     const d = e.target.closest("[data-dim]")?.dataset.dim;
     const v = e.target.closest("[data-view] button")?.dataset.v;
     if (d) {
       dim = d;
-      const x = scrollX;
-      const chipsScroll = root.querySelector("[data-dims]").scrollLeft;
+      const y = scrollY;
       renderInsights(root);
-      root.querySelector("[data-dims]").scrollLeft = chipsScroll;
-      scrollTo(x, scrollY);
+      scrollTo(0, y);
     }
     if (v) {
       view = v;

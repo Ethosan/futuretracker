@@ -25,6 +25,18 @@ export function guessSession(date, time) {
 
 const nowTime = () => new Date().toTimeString().slice(0, 5);
 
+// "2026-03-19T10:58:00+08:00" from a date and a time on this device. An exit before the entry is the next day.
+export function stamp(date, time, after = "") {
+  if (!date || !time) return "";
+  const d = new Date(`${date}T${time.length === 5 ? time + ":00" : time}`);
+  if (isNaN(d)) return "";
+  if (after && time < after) d.setDate(d.getDate() + 1);
+  const off = -d.getTimezoneOffset();
+  const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  const local = new Date(d.getTime() + off * 60000).toISOString().slice(0, 19);
+  return local + (off >= 0 ? "+" : "-") + pad(off / 60) + ":" + pad(off % 60);
+}
+
 export function openTradeSheet(existing = null, preset = {}) {
   const t = existing ? { ...existing } : null;
   let recent = {};
@@ -84,7 +96,7 @@ export function openTradeSheet(existing = null, preset = {}) {
     </div>
     <div class="group-label">Location</div>
     ${chips("location", [...new Set([...locations, ...(loc && !locations.includes(loc) ? [loc] : [])])], loc ? [loc] : [])}
-    <div class="row" style="margin:6px 2px 0"><input name="newLocation" placeholder="Add a place" style="flex:1;border:0;background:var(--bg2);border-radius:10px;padding:9px 12px"><button type="button" class="btn small" data-add-loc>Add</button></div>
+    <div class="row" style="margin:6px 2px 0"><input name="newLocation" class="text-input grow" placeholder="Add a place"><button type="button" class="btn small" data-add-loc>Add</button></div>
     <div class="group-label">Conditions</div>
     ${chips("condition", [...new Set([...CONDITIONS, ...(t?.marketCondition ? [t.marketCondition] : [])])], t?.marketCondition ? [t.marketCondition] : [])}
     <div class="group-label">Confidence</div>
@@ -253,6 +265,12 @@ export function openTradeSheet(existing = null, preset = {}) {
         location: chipValues(body, "location")[0] || "",
         gamble: f("gamble").checked ? "1" : "",
       };
+      // Exact moments with this device's time zone, kept for a later trade replay.
+      const timesChanged = !t || t.date !== trade.date || t.entryTime !== trade.entryTime || t.exitTime !== trade.exitTime;
+      if (timesChanged || !t?.entryAt) {
+        trade.entryAt = stamp(trade.date, trade.entryTime);
+        trade.exitAt = stamp(trade.date, trade.exitTime, trade.entryTime);
+      }
       await saveTrade(trade, !t);
       try {
         localStorage.setItem("tj2_last", JSON.stringify({ account: trade.account, instrument: trade.instrument, contracts: trade.contracts, location: trade.location }));

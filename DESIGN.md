@@ -8,4 +8,6 @@ Open on the monthly calendar with account and stage filters visible. Show actual
 
 ## FutureTracker 2
 
-The layout at `/` follows the device's light or dark setting with system fonts, grouped lists on a soft grey (light) or black (dark) ground, and one accent: deep green in light, the original lime in dark. Mint and coral stay for signed results, always with a sign. Phones get a bottom tab bar and a floating button to log a trade; wide screens get a sidebar. Sheets slide up from the bottom on phones and sit centred on desktop. Large titles, plain words, and state in text beside every bar.
+Light first. A soft blue-white ground with a fine blue grid that fades down the page and slow drifting light in blue and teal, which follows the pointer on desktop. Panels are frosted white with thin lines. Primary actions use a blue to sky to teal gradient; no purple. Mint and coral stay for signed results, always with a sign. Inter for text. Dark is available in Settings but never the default.
+
+Nothing is wider than the phone: every row can shrink, text wraps or ends in an ellipsis, filters wrap or use segmented controls, and pinch zoom is off. Phones get a floating glass tab bar and a log button; wide screens get a sidebar. The account dashboard is a table on wide screens and two-line rows on phones. Screens fade in; sheets slide up on phones and sit centred on desktop; motion is off under reduced motion.

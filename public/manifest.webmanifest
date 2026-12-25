@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#0b0c0e",
+  "background_color": "#f5f8fc",
+  "theme_color": "#f5f8fc",
   "categories": ["finance", "productivity"],
   "launch_handler": { "client_mode": "focus-existing" },
   "icons": [

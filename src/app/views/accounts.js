@@ -3,11 +3,12 @@ import { app, accountById, txnsFor, saveRecords, saveTrades } from "../store.js"
 import { accountMetrics, accountName, STATUSES, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, tradesForAccount } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, usd, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue } from "../ui.js";
-import { accountCard, tradeRow } from "./journal.js";
+import { accountCard, accountsDash, tradeRow } from "./journal.js";
 import { openAccountSheet, openTxnSheet } from "../sheets/account.js";
 import { lineChart } from "./charts.js";
 
 let tab = "active";
+let layout = "list";
 const TABS = [
   { v: "active", l: "Active" },
   { v: "evals", l: "Evals" },
@@ -38,8 +39,9 @@ export function renderAccounts(root) {
       ${stat("Net", `<span class="${cls(cash.net)}">${usd0(cash.net, true)}</span>`)}
       ${stat("Return on fees", cash.spent ? pct((cash.net / cash.spent) * 100) : "—")}
     </div>
-    <div style="margin:18px 0 12px">${seg("acctab", TABS, tab)}</div>
-    ${list.length ? `<div class="grid cards">${list.map((a) => accountCard(a, accountMetrics(a, app.trades, app.txns))).join("")}</div>` : `<div class="empty"><h3>Nothing here</h3><p>Accounts you add show up by status.</p></div>`}
+    <div class="row" style="margin:18px 0 12px">${seg("acctab", TABS, tab)}</div>
+    <div class="row between" style="margin:0 2px 10px"><span class="small muted">${list.length} shown</span>${seg("layout", [{ v: "list", l: "List" }, { v: "cards", l: "Cards" }], layout).replace('class="seg"', 'class="seg inline"')}</div>
+    ${!list.length ? `<div class="empty"><h3>Nothing here</h3><p>Accounts you add show up by status.</p></div>` : layout === "list" ? accountsDash(list.map((a) => ({ a, m: accountMetrics(a, app.trades, app.txns) }))) : `<div class="grid cards">${list.map((a) => accountCard(a, accountMetrics(a, app.trades, app.txns))).join("")}</div>`}
     ${firms.length ? `<h2 class="section">By firm</h2><div class="list">${firms
       .map(
         (f) => `<div class="item"><div class="grow"><div class="title">${esc(f.name)}</div><div class="meta">${f.n} account${f.n === 1 ? "" : "s"} · ${f.passed}/${f.decided || 0} passed${f.breached ? ` · ${f.breached} breached` : ""} · trading ${usd(f.pnl, { cents: false })}</div></div>
@@ -51,6 +53,11 @@ export function renderAccounts(root) {
     const b = e.target.closest('[data-seg="acctab"] button');
     if (b) {
       tab = b.dataset.v;
+      renderAccounts(root);
+    }
+    const l = e.target.closest('[data-seg="layout"] button');
+    if (l) {
+      layout = l.dataset.v;
       renderAccounts(root);
     }
   };

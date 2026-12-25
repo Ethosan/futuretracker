@@ -32,6 +32,38 @@ const TABS = [
 initApp();
 const root = document.getElementById("app");
 
+// Light by default. Dark only when chosen in Settings, or "Match device" with a dark device.
+export function applyTheme() {
+  let pick = "light";
+  try {
+    pick = localStorage.getItem("tj2_theme") || "light";
+  } catch {}
+  const dark = pick === "dark" || (pick === "device" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a1020" : "#f5f8fc");
+}
+applyTheme();
+addEventListener("tj2:theme", applyTheme);
+
+// The soft light in the background follows the pointer on desktop, gently.
+const backdrop = document.createElement("div");
+backdrop.className = "backdrop";
+backdrop.innerHTML = '<i class="b1"></i><i class="b2"></i><i class="b3"></i><span class="glow"></span>';
+document.body.prepend(backdrop);
+let glowFrame = 0;
+addEventListener(
+  "pointermove",
+  (e) => {
+    if (e.pointerType !== "mouse" || glowFrame) return;
+    glowFrame = requestAnimationFrame(() => {
+      backdrop.style.setProperty("--mx", e.clientX + "px");
+      backdrop.style.setProperty("--my", e.clientY + "px");
+      glowFrame = 0;
+    });
+  },
+  { passive: true },
+);
+
 function shell() {
   root.innerHTML = `
     <div class="shell">
@@ -46,9 +78,10 @@ function shell() {
       <nav class="tabbar" aria-label="Main">${TABS.map((t) => `<a class="tab" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span></a>`).join("")}</nav>
       <button class="fab" data-new-trade aria-label="Log a trade">${icon("plus")}</button>
     </div>
-    <div class="banner warn" id="update-banner" hidden style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:50"><span>A new version is ready.</span><button class="btn small" id="update-btn">Reload</button></div>`;
+    <div class="banner update-banner" id="update-banner" hidden><span class="grow">A new version is ready.</span><button class="btn small primary" id="update-btn">Reload</button></div>`;
 }
 
+let stillRender = false;
 function route() {
   const hash = location.hash.slice(1) || "today";
   const [name, arg] = hash.split("/");
@@ -65,6 +98,7 @@ function route() {
   }
   // A fresh section each time, so a screen's listeners never pile up.
   const section = document.createElement("section");
+  if (stillRender) section.className = "still";
   view.replaceChildren(section);
   if (name === "trades") renderTrades(section);
   else if (name === "accounts") {
@@ -88,9 +122,12 @@ addEventListener("hashchange", () => {
   route();
   if (changedScreen) scrollTo(0, 0);
 });
+// Data changes redraw the screen in place, without the entrance animation.
 onChange(() => {
   const y = scrollY;
+  stillRender = true;
   route();
+  stillRender = false;
   scrollTo(0, y);
 });
 
@@ -105,10 +142,8 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-open-filter]")) openFilterSheet();
   const r = e.target.closest("[data-range]");
   if (r) setFilters({ range: r.dataset.range });
-  if (e.target.closest("[data-gamble]")) {
-    const order = ["include", "exclude", "only"];
-    setFilters({ gamble: order[(order.indexOf(app.filters.gamble) + 1) % 3] });
-  }
+  const g = e.target.closest("[data-gamble-v]");
+  if (g) setFilters({ gamble: g.dataset.gambleV });
   if (e.target.closest("[data-signin]"))
     getToken({ interactive: true })
       .then(loadAll)

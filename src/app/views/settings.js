@@ -5,8 +5,16 @@ import { tradesToCsv } from "../../csv.js";
 import { tradeToRow } from "../../trade.js";
 import { sheetUrl } from "../../google/sheets.js";
 import { state } from "../../state.js";
-import { esc, toast, icon, confirmSheet, $ } from "../ui.js";
+import { esc, toast, icon, confirmSheet, seg, $ } from "../ui.js";
 import scriptSource from "../../apps-script.gs?raw";
+
+function theme() {
+  try {
+    return localStorage.getItem("tj2_theme") || "light";
+  } catch {
+    return "light";
+  }
+}
 
 const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
@@ -26,13 +34,16 @@ export function renderSettings(root) {
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
 
+    <div class="group-label">Appearance</div>
+    <div class="card" style="padding:10px">${seg("theme", [{ v: "light", l: "Light" }, { v: "device", l: "Match device" }, { v: "dark", l: "Dark" }], theme())}</div>
+
     <div class="group-label">Places you trade from</div>
     <div class="list">${locs
       .map((l) => `<div class="item"><div class="grow">${esc(l)}${app.settings.defaultLocation === l ? ` <span class="pill">Default</span>` : ""}</div>
         <button class="link" data-default="${esc(l)}">${app.settings.defaultLocation === l ? "Clear default" : "Make default"}</button>
         <button class="link" style="color:var(--neg);margin-left:12px" data-remove-loc="${esc(l)}">Remove</button></div>`)
       .join("")}
-      <form class="item" data-add-loc><input name="loc" placeholder="Add a place, e.g. Camp" style="flex:1;border:0;background:none;padding:6px 0;outline:none"><button class="btn small">Add</button></form>
+      <form class="item" data-add-loc><input name="loc" class="text-input grow" placeholder="Add a place, e.g. Camp"><button class="btn small">Add</button></form>
     </div>
 
     <div class="group-label">Import and connect</div>
@@ -65,6 +76,15 @@ export function renderSettings(root) {
     </div>
   `;
   root.onclick = async (e) => {
+    const th = e.target.closest('[data-seg="theme"] button')?.dataset.v;
+    if (th) {
+      try {
+        localStorage.setItem("tj2_theme", th);
+      } catch {}
+      dispatchEvent(new Event("tj2:theme"));
+      renderSettings(root);
+      return;
+    }
     if (e.target.closest("[data-sync]")) {
       await loadAll();
       toast(syncStatus().meta === "synced" ? "Synced" : "Saved on this device");

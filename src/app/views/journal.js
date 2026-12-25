@@ -1,7 +1,7 @@
 // Today and Trades screens.
 import { app, setFilters, accountByLabel, syncStatus } from "../store.js";
 import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries } from "../analytics.js";
-import { accountMetrics, accountName, ACTIVE, TRADABLE, STATUS, cashSummary } from "../model.js";
+import { accountMetrics, accountName, ACTIVE, STATUS, cashSummary } from "../model.js";
 import { isoDate, duration } from "../../format.js";
 import { minutesBetween, rMultipleOf } from "../../trade.js";
 import { esc, usd, usd0, cls, icon, niceDate, compact, pct, openSheet } from "../ui.js";
@@ -12,10 +12,14 @@ export function filterBar() {
   const f = app.filters;
   const n = activeFilterCount(f);
   const rangeId = typeof f.range === "object" ? "custom" : f.range;
-  return `<div class="chips" data-filterbar>
-    <button class="chip" data-open-filter aria-pressed="${n > 0}">${icon("filter", 'style="width:15px;height:15px;vertical-align:-3px"')} Filter${n ? `<span class="count">${n}</span>` : ""}</button>
-    ${RANGES.map((r) => `<button class="chip" data-range="${r.id}" aria-pressed="${rangeId === r.id}">${r.label}</button>`).join("")}
-    <button class="chip" data-gamble aria-pressed="${f.gamble !== "include"}">${f.gamble === "exclude" ? "No gambles" : f.gamble === "only" ? "Only gambles" : "Gambles in"}</button>
+  return `<div class="filterbar">
+    <div class="row">
+      <button class="picker" data-open-filter aria-label="More filters">${icon("filter", 'style="width:16px;height:16px"')} Filter${n ? `<span class="pill" style="margin-left:2px">${n}</span>` : ""}</button>
+      <div class="seg grow" aria-label="Gamble trades">${[["include", "All"], ["exclude", "Planned"], ["only", "Gambles"]]
+        .map(([v, l]) => `<button data-gamble-v="${v}" aria-pressed="${(f.gamble || "include") === v}">${l}</button>`)
+        .join("")}</div>
+    </div>
+    <div class="seg" aria-label="Dates">${RANGES.map((r) => `<button data-range="${r.id}" aria-pressed="${rangeId === r.id}">${r.label}</button>`).join("")}</div>
   </div>`;
 }
 
@@ -24,10 +28,8 @@ export function bindFilterBar(root) {
     if (e.target.closest("[data-open-filter]")) openFilterSheet();
     const r = e.target.closest("[data-range]");
     if (r) setFilters({ range: r.dataset.range });
-    if (e.target.closest("[data-gamble]")) {
-      const order = ["include", "exclude", "only"];
-      setFilters({ gamble: order[(order.indexOf(app.filters.gamble) + 1) % 3] });
-    }
+    const g = e.target.closest("[data-gamble-v]");
+    if (g) setFilters({ gamble: g.dataset.gambleV });
   });
 }
 
@@ -99,7 +101,7 @@ export function renderToday(root) {
   const monthStart = today.slice(0, 8) + "01";
   const week = all.filter((t) => t.date >= weekStart);
   const month = all.filter((t) => t.date >= monthStart);
-  const active = app.accounts.filter((a) => ACTIVE.has(a.status) && a.firm !== "personal");
+  const active = app.accounts.filter((a) => ACTIVE.has(a.status));
   const metrics = active.map((a) => ({ a, m: accountMetrics(a, app.trades, app.txns, today) }));
   const attention = metrics.filter((x) => x.m.hints.length);
   const cash = cashSummary(app.txns);
@@ -110,10 +112,10 @@ export function renderToday(root) {
   const hello = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening";
 
   root.innerHTML = `
-    <div class="topbar"><div><h1>Today</h1><div class="sub">${esc(hello)} · ${esc(niceDate(today, { weekday: "long", day: "numeric", month: "long" }))}</div></div></div>
+    <div class="topbar"><div><span class="eyebrow">${esc(niceDate(today, { weekday: "long", day: "numeric", month: "long" }))}</span><h1 style="margin-top:10px">${esc(hello)}</h1></div></div>
     ${banners(s)}
     <div class="grid two">
-      <div class="card hero"><div class="label">Today</div><div class="value ${cls(sum(todays))}">${usd(sum(todays))}</div><div class="small muted">${todays.length} trade${todays.length === 1 ? "" : "s"}</div></div>
+      <div class="card hero feature"><div class="label">Today</div><div class="value ${cls(sum(todays))}">${usd(sum(todays))}</div><div class="small muted">${todays.length} trade${todays.length === 1 ? "" : "s"}</div></div>
       <div class="card hero"><div class="label">This week</div><div class="value ${cls(sum(week))}">${usd(sum(week), { cents: false })}</div><div class="small muted">Month ${usd(sum(month), { cents: false })}</div></div>
     </div>
     <div class="grid four" style="margin-top:12px">
@@ -125,8 +127,8 @@ export function renderToday(root) {
     ${attention.length ? `<h2 class="section">Needs a look</h2><div class="list">${attention
       .map(({ a, m }) => `<a class="item" href="#account/${a.id}"><div class="grow"><div class="title">${esc(accountName(a))}</div><div class="meta">${esc(m.hints.map((h) => h.text).join(" "))}</div></div>${icon("chev", 'class="chev"')}</a>`)
       .join("")}</div>` : ""}
-    <h2 class="section">Accounts <a href="#accounts">See all</a></h2>
-    ${metrics.length ? `<div class="grid cards">${metrics.filter(({ a }) => TRADABLE.has(a.status)).slice(0, 6).map(({ a, m }) => accountCard(a, m)).join("")}</div>` : `<div class="card empty"><h3>No prop accounts yet</h3><p>Add your Tradeify, Pace or Lucid accounts to track their rules, payouts and costs.</p><a class="btn primary" href="#accounts/new">Add an account</a></div>`}
+    <h2 class="section">Your accounts <a href="#accounts">Manage</a></h2>
+    ${metrics.length ? accountsDash(metrics) : `<div class="card empty"><h3>No prop accounts yet</h3><p>Add your Tradeify, Pace or Lucid accounts to track their rules, payouts and costs.</p><a class="btn primary" href="#accounts/new">Add an account</a></div>`}
     <h2 class="section">Recent trades <a href="#trades">See all</a></h2>
     ${last.length ? `<div class="list">${last.map(tradeRow).join("")}</div>` : `<div class="card empty"><h3>No trades yet</h3><p>Tap + to log your first one.</p></div>`}
   `;
@@ -143,6 +145,41 @@ export function banners(s) {
 
 const stat = (label, value, hint = "") =>
   `<div class="card stat"><div class="label">${esc(label)}</div><div class="value">${value}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ""}</div>`;
+
+// Every account in one list, like a broker dashboard: a table on wide screens, two-line rows on phones.
+export function accountsDash(rows) {
+  const ORDER = { funded: 0, live: 1, eval: 2, passed: 3, pending: 4, breached: 5, closed: 6 };
+  rows = [...rows].sort((x, y) => (ORDER[x.a.status] ?? 9) - (ORDER[y.a.status] ?? 9));
+  const sized = rows.filter(({ a }) => a.size);
+  const totBal = sized.reduce((s, { m }) => s + m.balance, 0);
+  const totToday = rows.reduce((s, { m }) => s + m.todayPnl, 0);
+  const totPnl = rows.reduce((s, { m }) => s + m.pnl, 0);
+  const atRisk = rows.filter(({ m }) => m.roomPct != null && m.roomPct < 0.25).length;
+  const dd = (m) => (m.room != null ? usd0(m.room) : "—");
+  const dl = (m) => (m.dllRoom != null ? usd0(m.dllRoom) : "—");
+  const goal = (a, m) =>
+    m.phase === "eval" && m.target ? `${Math.round(Math.min(1, Math.max(0, m.targetPct)) * 100)}%` : m.phase === "funded" && m.minDays ? `${m.winDays ?? 0}/${m.minDays} days` : "—";
+  return `<div class="list dash">
+    <div class="dash-total"><span>${rows.length} accounts</span><span>Balance <b>${usd0(totBal)}</b></span><span>Today <b class="${cls(totToday)}">${usd(totToday, { cents: false })}</b></span><span>P&amp;L <b class="${cls(totPnl)}">${usd(totPnl, { cents: false })}</b></span>${atRisk ? `<span class="neg">${atRisk} near the floor</span>` : ""}</div>
+    <div class="dash-head"><span>Account</span><span>Status</span><span>Balance</span><span>P&amp;L</span><span>Today</span><span>Drawdown left</span><span>Daily loss left</span><span>Target or payout</span></div>
+    ${rows
+      .map(
+        ({ a, m }) => `<a class="dash-row" href="#account/${a.id}">
+      <span class="who"><b>${esc(accountName(a))}</b><span>${esc(a.label)} · <span class="pill s-${a.status}">${STATUS[a.status].short}</span></span></span>
+      <span class="money"><b>${a.size ? usd0(m.balance) : `<span class="${cls(m.pnl)}">${usd(m.pnl, { cents: false })}</span>`}</b><span class="${cls(m.todayPnl)}">${m.todayPnl ? usd(m.todayPnl, { cents: false }) + " today" : "Flat today"}</span></span>
+      ${a.size || m.dll ? `<span class="facts">${m.room != null ? `<span>Drawdown left <b class="${m.roomPct < 0.25 ? "neg" : ""}">${dd(m)}</b></span>` : ""}${m.dll ? `<span>Daily loss left <b>${dl(m)}</b></span>` : ""}${goal(a, m) !== "—" ? `<span>${m.phase === "eval" ? "Target" : "Payout"} <b>${goal(a, m)}</b></span>` : ""}</span>` : ""}
+      <span class="cell st"><span class="pill s-${a.status}">${STATUS[a.status].short}</span></span>
+      <span class="cell">${a.size ? usd0(m.balance) : "—"}</span>
+      <span class="cell ${cls(m.pnl)}">${usd(m.pnl, { cents: false })}</span>
+      <span class="cell ${cls(m.todayPnl)}">${usd(m.todayPnl, { cents: false })}</span>
+      <span class="cell ${m.roomPct != null && m.roomPct < 0.25 ? "neg" : ""}">${dd(m)}${m.floor != null ? `<small>floor ${usd0(m.floor)}</small>` : ""}</span>
+      <span class="cell">${dl(m)}</span>
+      <span class="cell">${goal(a, m)}</span>
+    </a>`,
+      )
+      .join("")}
+  </div>`;
+}
 
 export function accountCard(a, m) {
   const ddBar = m.roomPct != null ? `<div class="meter"><div class="row between"><span class="muted">Drawdown room</span><span class="num">${usd0(m.room)}</span></div><div class="bar ${m.roomPct < 0.25 ? "neg" : m.roomPct < 0.5 ? "warn" : "pos"}"><i style="width:${(m.roomPct * 100).toFixed(1)}%"></i></div></div>` : "";
@@ -228,7 +265,7 @@ function calendar(list) {
     const v = totals.get(iso);
     const a = v != null ? 0.12 + 0.5 * (Math.abs(v) / max) : 0;
     const bg = v == null ? "" : `background:color-mix(in srgb, var(--${v >= 0 ? "pos" : "neg"}) ${Math.round(a * 100)}%, var(--bg2))`;
-    cells += `<button class="day ${iso === today ? "today" : ""}" data-day="${iso}" style="${bg}" aria-label="${esc(niceDate(iso))}${v != null ? ", " + usd(v) : ""}"><b>${d}</b>${v != null ? `<span class="v">${compact(v)}</span><span class="faint" style="font-size:10px">${counts[iso]}t</span>` : ""}</button>`;
+    cells += `<button class="day ${iso === today ? "today" : ""}" data-day="${iso}" style="${bg}" aria-label="${esc(niceDate(iso))}${v != null ? ", " + usd(v) : ""}"><b>${d}</b>${v != null ? `<span class="v">${compact(v)}</span><span class="n">${counts[iso]} trade${counts[iso] === 1 ? "" : "s"}</span>` : ""}</button>`;
   }
   return `<div class="row between" style="margin:8px 2px 10px"><button class="icon-btn" data-cal="-1" aria-label="Previous month">${icon("back")}</button>
     <div style="text-align:center"><div style="font-weight:600">${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</div><div class="small num ${cls(monthNet)}">${usd(monthNet)}</div></div>
