@@ -126,7 +126,7 @@ export const LOG_COLUMNS = [
   }],
   ["grade", "Grade", (t) => t.grade || ""],
 ];
-const DEFAULT_COLS = ["time", "account", "side", "size", "setup"];
+const DEFAULT_COLS = ["date", "time", "account", "side", "setup"];
 const pref = (k, d) => {
   try {
     return localStorage.getItem(k) || d;
