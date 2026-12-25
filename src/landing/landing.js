@@ -3,12 +3,35 @@ import "./landing.css";
 import { GLYPHS, COLORS, FIRM_DEFAULTS } from "../app/marks.js";
 import { futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } from "../app/market.js";
 import { initLive } from "./live.js";
+import { initSnow } from "./snow.js";
 
 document.documentElement.classList.add("js");
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+
+// Opening screen: hold it until the fonts and the first screen are ready, at most 1.8 s,
+// and only briefly on a second visit in the same session. The hero reveals once it lifts.
+const intro = $("[data-intro]");
+if (intro && !still) {
+  const html = document.documentElement;
+  html.classList.add("intro-wait");
+  let again = false;
+  try { again = sessionStorage.getItem("floe-intro") === "1"; sessionStorage.setItem("floe-intro", "1"); } catch {}
+  const t0 = performance.now();
+  const ready = Promise.all([document.fonts?.ready, $("[data-hero-img]")?.decode?.().catch(() => {})]);
+  const cap = new Promise((r) => setTimeout(r, 1800));
+  Promise.race([ready, cap]).then(() => {
+    const wait = Math.max(0, (again ? 250 : 950) - (performance.now() - t0));
+    setTimeout(() => {
+      intro.classList.add("done");
+      html.classList.remove("intro-wait");
+      setTimeout(() => intro.remove(), 650);
+    }, wait);
+  });
+} else intro?.remove();
+initSnow();
 
 // Nav turns solid once the page moves.
 const nav = $(".nav");
