@@ -167,6 +167,7 @@ export function openAccountSheet(existing = null, onSaved) {
         toast("Another account already uses that Account ID.", true);
         return false;
       }
+      a.checked = true;
       const recs = [a];
       if (!existing && body.elements.addFee?.checked && a.cost)
         recs.push({ id: uid("txn"), kind: "txn", accountId: a.id, date: a.purchasedAt || isoDate(), type: "Evaluation fee", amount: a.cost, pending: false, note: "" });

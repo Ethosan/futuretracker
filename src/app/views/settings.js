@@ -7,6 +7,19 @@ import { sheetUrl } from "../../google/sheets.js";
 import { state } from "../../state.js";
 import { esc, toast, icon, confirmSheet, seg, $ } from "../ui.js";
 import scriptSource from "../../apps-script.gs?raw";
+import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
+
+function receiverText() {
+  if (app.demo) return "Off in the demo";
+  if (!receiver.wanted) return "Off";
+  if (receiver.note) return receiver.note;
+  if (!receiver.installed) return "Extension not found in this browser";
+  const parts = ["Extension " + receiver.installed, receiver.on ? "on" : "waiting"];
+  if (receiver.pending) parts.push(receiver.pending + " waiting to come in");
+  if (receiver.last) parts.push("last at " + new Date(receiver.last).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  return parts.join(" · ");
+}
+let watching = false;
 
 function theme() {
   try {
@@ -19,6 +32,13 @@ function theme() {
 const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
 export function renderSettings(root) {
+  if (!watching) {
+    watching = true;
+    onReceiver(() => {
+      const el = document.querySelector("[data-receive]")?.closest(".item")?.querySelector(".meta");
+      if (el) el.textContent = receiverText();
+    });
+  }
   const s = syncStatus();
   const locs = app.settings.locations || [];
   root.innerHTML = `
@@ -46,12 +66,14 @@ export function renderSettings(root) {
       <form class="item" data-add-loc><input name="loc" class="text-input grow" placeholder="Add a place, e.g. Camp"><button class="btn small">Add</button></form>
     </div>
 
-    <div class="group-label">Import and connect</div>
+    <div class="group-label">Trades in automatically</div>
     <div class="list">
-      <a class="item" href="/classic.html?connect=1#trade-log"><div class="grow"><div class="title">Connect trades</div><div class="meta">Browser extension, TradeSystem history and TradingView paper imports</div></div>${icon("chev", 'class="chev"')}</a>
+      <div class="item"><div class="grow"><div class="title">Take trades from the extension</div><div class="meta">${esc(receiverText())}</div></div>
+        <input type="checkbox" class="toggle" data-receive aria-label="Take trades from the extension" ${receiver.wanted ? "checked" : ""} ${app.demo ? "disabled" : ""}></div>
+      <a class="item" href="/classic.html?connect=extension#trade-log"><div class="grow"><div class="title">Set up the extension or import history</div><div class="meta">TradeSystem history and TradingView paper imports, in the classic view</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div><div class="meta">The previous layout, with split fills and screenshots</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
-    <p class="caption">The extension delivers trades to the journal tab that's open in the classic view. They show up here as soon as they're saved.</p>
+    <p class="caption">With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.</p>
 
     <div class="group-label">Backups</div>
     <div class="list">
@@ -110,6 +132,13 @@ export function renderSettings(root) {
     const v = e.target.loc.value.trim();
     if (v && !locs.includes(v)) await saveRecords({ ...app.settings, locations: [...locs, v] });
   };
+  const rx = $("[data-receive]", root);
+  if (rx)
+    rx.onchange = () => {
+      setReceiving(rx.checked);
+      checkExtension();
+      rx.closest(".item").querySelector(".meta").textContent = receiverText();
+    };
   $("[data-import]", root).onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;

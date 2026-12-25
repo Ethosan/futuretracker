@@ -22,7 +22,7 @@ function base() {
   };
 }
 
-export function lineChart(canvas, labels, values, floor = null) {
+export function lineChart(canvas, labels, values, floor = null, { r = false } = {}) {
   charts.get(canvas)?.destroy();
   const up = (values.at(-1) ?? 0) >= (values[0] ?? 0);
   const color = css(up ? "--pos" : "--neg");
@@ -32,7 +32,9 @@ export function lineChart(canvas, labels, values, floor = null) {
   if (floor != null) datasets.push({ data: values.map(() => floor), borderColor: css("--neg"), borderDash: [4, 4], borderWidth: 1, pointRadius: 0, fill: false });
   let c;
   try {
-    c = new Chart(canvas, { type: "line", data: { labels, datasets }, options: base() });
+    const options = base();
+    if (r) options.scales.y.ticks.callback = (v) => Number(v).toFixed(1) + "R";
+    c = new Chart(canvas, { type: "line", data: { labels, datasets }, options });
   } catch {
     return null;
   }
@@ -57,3 +59,59 @@ export function barChart(canvas, labels, values) {
   charts.set(canvas, c);
   return c;
 }
+
+const PALETTE = ["--blue", "--teal", "--amber", "--neg"];
+
+// Several lines on one axis, for comparing accounts.
+export function multiLine(canvas, labels, series, { money = true } = {}) {
+  charts.get(canvas)?.destroy();
+  const opts = base();
+  opts.plugins.legend = { display: true, position: "bottom", labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } };
+  if (!money) opts.scales.y.ticks.callback = (v) => Number(v).toFixed(1) + "R";
+  let c;
+  try {
+    c = new Chart(canvas, {
+      type: "line",
+      data: {
+        labels,
+        datasets: series.map((s, i) => {
+          const color = css(PALETTE[i % PALETTE.length]) || css("--blue");
+          return { label: s.label, data: s.values, borderColor: color, backgroundColor: color, tension: 0.25, pointRadius: 0, borderWidth: 2, spanGaps: true };
+        }),
+      },
+      options: opts,
+    });
+  } catch {
+    return null;
+  }
+  charts.set(canvas, c);
+  return c;
+}
+
+// Money in and out by month, side by side.
+export function inOutChart(canvas, labels, income, spend) {
+  charts.get(canvas)?.destroy();
+  const opts = base();
+  opts.plugins.legend = { display: true, position: "bottom", labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } };
+  let c;
+  try {
+    c = new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          { label: "In", data: income, backgroundColor: css("--pos"), borderRadius: 4 },
+          { label: "Out", data: spend, backgroundColor: css("--neg"), borderRadius: 4 },
+        ],
+      },
+      options: opts,
+    });
+  } catch {
+    return null;
+  }
+  charts.set(canvas, c);
+  return c;
+}
+
+// The curve in R instead of dollars.
+export const rLine = (canvas, labels, values) => lineChart(canvas, labels, values, null, { r: true });

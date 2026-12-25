@@ -287,6 +287,12 @@ export function migrateLegacy({ trades, book, existing }) {
   for (const p of book?.payments || []) if (!labels.includes(p.account)) labels.push(p.account);
   for (const label of labels) {
     if (have.has(label)) continue;
+    const parsed = parseAccountLabel(label);
+    if (parsed?.recognised && (parsed.planId || parsed.size) && label !== "Prop" && label !== "Live") {
+      const first = trades.filter((t) => (t.account || "Live") === label).map((t) => t.date).sort()[0] || "";
+      accounts.push(accountFromLabel(label, label, { purchasedAt: first, activatedAt: first, migrated: true }));
+      continue;
+    }
     const mine = trades.filter((t) => (t.account || "Live") === label).map((t) => t.date).sort();
     const history = (book?.history || []).filter((h) => h.account === label).sort((x, y) => x.date.localeCompare(y.date));
     const stageNow = history.at(-1)?.stage;
@@ -337,9 +343,79 @@ export function migrateLegacy({ trades, book, existing }) {
 }
 
 export function guessFirm(label) {
-  const l = label.toLowerCase();
+  const l = String(label || "").toLowerCase();
   if (l.includes("tradeify")) return "tradeify";
   if (l.includes("pace")) return "pace";
   if (l.includes("lucid")) return "lucid";
   return "";
+}
+
+const squash = (s) => String(s || "").toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^a-z0-9]/g, "");
+
+// Reads what a platform's account picker shows, like "vega · Pace Flex C40 50K | 12f45b",
+// and works out the firm, plan, size and stage so the account needs no typing.
+export function parseAccountLabel(text) {
+  const raw = String(text || "").trim().replace(/^Account\s*:\s*/i, "");
+  if (!raw) return null;
+  const [left, idPart] = raw.split("|").map((x) => x.trim());
+  const parts = left.split(/\s+[·•]\s+/);
+  const plan = parts.length > 1 ? parts.slice(1).join(" ") : parts[0];
+  const nick = parts.length > 1 ? parts[0] : "";
+  const flat = squash(plan);
+  const sizeMatch = /(\d+(?:\.\d+)?)\s*k\b/i.exec(plan) || /\b(\d{2,3}),?000\b/.exec(plan);
+  const size = sizeMatch ? Math.round(Number(sizeMatch[1]) * 1000) : 0;
+  const paper = /\b(practice|paper|demo|sim)\b/i.test(plan);
+  let firm = paper ? "paper" : guessFirm(plan);
+  let planId = "";
+  let planName = "";
+  if (firm && firm !== "paper") {
+    let best = null;
+    for (const p of firmById(firm).plans) {
+      const keys = [squash(p.name), squash(p.name.split(" ")[0])].filter((k) => k.length > 3 && k !== firm);
+      for (const k of keys) if (flat.includes(k) && (!best || k.length > best.k.length)) best = { k, p };
+    }
+    if (best) {
+      planId = best.p.id;
+      planName = best.p.name.replace(/\s*\(.*\)\s*/, "").trim();
+      if (firm === "tradeify" && planId.startsWith("tradeify-select")) {
+        if (/\b30\b/.test(plan)) planId = "tradeify-select-30";
+        else if (/\b50\b(?!\s*k)/i.test(plan)) planId = "tradeify-select-50";
+      }
+    } else {
+      const words = plan.replace(/\d+(?:\.\d+)?\s*k\b/i, "").replace(new RegExp("\\b(" + firmById(firm).name.split(" ")[0] + ")(\\s+futures)?\\b", "i"), "").trim();
+      planName = words.replace(/\s+/g, " ");
+    }
+  }
+  const type = planId ? planById(firm, planId)?.type : "";
+  const status = /\blive\b/i.test(raw)
+    ? "live"
+    : /\b(funded|pa|xfa|performance)\b/i.test(raw) || type === "instant"
+      ? "funded"
+      : "eval";
+  const id = idPart || (parts.length === 1 && !firm && !size ? left : "");
+  return { firm, planId, planName, size, nickname: nick, id, status, recognised: !!(firm || size) };
+}
+
+// A full account built from a picker label, with the plan's rules and price copied in.
+export function accountFromLabel(text, label, extra = {}) {
+  const p = parseAccountLabel(text);
+  if (!p?.recognised) return null;
+  const size = p.size || 50000;
+  const preset = p.planId ? rulesFromPreset(p.firm, p.planId, size) : null;
+  return newAccount({
+    label,
+    firm: p.firm,
+    firmName: p.firm === "paper" ? "Paper" : firmById(p.firm)?.name || "",
+    plan: p.planId,
+    planName: p.planName,
+    size,
+    nickname: p.nickname ? p.nickname[0].toUpperCase() + p.nickname.slice(1) : "",
+    status: p.firm === "paper" ? "eval" : p.status,
+    cost: null,
+    rules: preset ? { eval: preset.eval, funded: preset.funded, price: preset.price } : { eval: blankRules(size), funded: blankRules(size) },
+    sourceLabel: String(text).slice(0, 120),
+    autoCreated: true,
+    notes: "Set up automatically from the name your platform shows. Check the plan and dates.",
+    ...extra,
+  });
 }

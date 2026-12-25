@@ -14,6 +14,7 @@ import { openTradeSheet } from "./sheets/trade.js";
 import { openAccountSheet } from "./sheets/account.js";
 import { openFilterSheet } from "./sheets/filters.js";
 import { setFilters } from "./store.js";
+import { startReceiver } from "./receiver.js";
 
 // Links from the extension and old bookmarks still open the classic view, which handles them.
 const params = new URLSearchParams(location.search);
@@ -40,7 +41,7 @@ export function applyTheme() {
   } catch {}
   const dark = pick === "dark" || (pick === "device" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a1020" : "#f5f8fc");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a1020" : "#f3f4f8");
 }
 applyTheme();
 addEventListener("tj2:theme", applyTheme);
@@ -108,11 +109,36 @@ function route() {
       openAccountSheet(null, (a) => (location.hash = "#account/" + a.id));
     }
   } else if (name === "account") renderAccount(section, arg);
-  else if (name === "insights") renderInsights(section);
+  else if (name === "insights") renderInsights(section, arg);
   else if (name === "settings") renderSettings(section);
   else renderToday(section);
   const fab = document.querySelector(".fab");
   if (fab) fab.hidden = name === "settings";
+  if (!stillRender) reveal(section);
+}
+
+// Blocks below the fold fade up as they come into view. Data redraws skip this.
+let io = null;
+function reveal(section) {
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  io ||= new IntersectionObserver(
+    (entries) => {
+      for (const e of entries)
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        }
+    },
+    { rootMargin: "0px 0px -6% 0px" },
+  );
+  const fold = innerHeight;
+  let i = 0;
+  for (const el of section.querySelectorAll(":scope > .card, :scope > .grid, :scope > .list, :scope > h2.section, :scope > .year, :scope > div > .list")) {
+    if (el.getBoundingClientRect().top < fold) continue;
+    el.classList.add("rv");
+    el.style.setProperty("--d", (i++ % 3) * 60 + "ms");
+    io.observe(el);
+  }
 }
 
 let lastHash = location.hash;
@@ -203,6 +229,7 @@ async function start() {
     app.loadError = err.message;
     route();
   }
+  startReceiver({ toast });
 }
 
 if (isConfigured()) start();

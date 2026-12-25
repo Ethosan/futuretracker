@@ -136,6 +136,7 @@ export function renderAccount(root, id) {
     <a class="back" href="#accounts">${icon("back", 'style="width:18px;height:18px"')} Accounts</a>
     <div class="topbar"><div class="grow"><h1 class="ellipsis">${esc(accountName(a))}</h1><div class="sub">${esc(a.label)}${a.platform ? " · " + esc(a.platform) : ""} · <span class="pill s-${a.status}">${STATUS[a.status].label}</span></div></div>
       <button class="btn small" data-edit>${icon("edit", 'style="width:16px;height:16px"')} Edit</button></div>
+    ${a.autoCreated && !a.checked ? `<div class="card nudge" style="margin-top:10px"><div class="grow"><b>Set up from its name</b><div class="small muted">${a.sourceLabel ? `"${esc(a.sourceLabel)}" read as ` : ""}${esc([a.firmName, a.planName, a.size ? shortSize(a.size) : ""].filter(Boolean).join(" "))}. Is that right?</div></div><button class="btn small primary" data-looks-right>Looks right</button></div>` : ""}
     ${m.hints.map((h) => `<div class="hint-line ${h.kind}">${esc(h.text)}</div>`).join("")}
     <div class="row wrap" style="margin-top:12px">${(NEXT[a.status] || []).map(([s, l]) => `<button class="btn small ${s === "breached" ? "danger" : ""}" data-status="${s}">${esc(l)}</button>`).join("")}</div>
     <div class="grid four" style="margin-top:14px">
@@ -177,6 +178,10 @@ export function renderAccount(root, id) {
   }
   root.onclick = async (e) => {
     if (e.target.closest("[data-edit]")) openAccountSheet(a, () => {});
+    if (e.target.closest("[data-looks-right]")) {
+      await saveRecords([{ ...a, checked: true }]);
+      toast("Thanks, noted");
+    }
     const st = e.target.closest("[data-status]")?.dataset.status;
     if (st) {
       const upd = { ...a, status: st };

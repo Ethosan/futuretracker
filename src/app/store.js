@@ -15,6 +15,7 @@ export const app = {
   enriched: [],
   accounts: [],
   txns: [],
+  reviews: [],
   settings: { id: "settings", kind: "settings", locations: ["Home", "Camp", "Out"], defaultLocation: "" },
   filters: defaultFilters(),
   meta: null,
@@ -54,6 +55,7 @@ export function makeMeta() {
 function readMeta(records) {
   app.accounts = records.filter((r) => r.kind === "account" && !r.deleted);
   app.txns = records.filter((r) => r.kind === "txn" && !r.deleted);
+  app.reviews = records.filter((r) => r.kind === "review" && !r.deleted);
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
   if (s) app.settings = { ...app.settings, ...s };
   app.enriched = enrich(app.trades, app.accounts);
@@ -115,7 +117,7 @@ export async function removeRecord(rec) {
   emit();
 }
 
-async function ensureHeaders() {
+export async function ensureHeaders() {
   if (app.headersChecked || app.demo) return;
   app.headersChecked = true;
   try {

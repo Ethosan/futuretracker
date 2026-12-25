@@ -141,8 +141,8 @@ export const chips = (name, options, selected = [], { multi = false, clearable =
     })
     .join("")}</div>`;
 
-export const seg = (name, options, value) =>
-  `<div class="seg" data-seg="${esc(name)}">${options
+export const seg = (name, options, value, opts = {}) =>
+  `<div class="seg" data-seg="${esc(name)}"${opts.optional ? " data-optional" : ""}>${options
     .map((o) => `<button type="button" data-v="${esc(o.v)}" aria-pressed="${o.v === value}">${esc(o.l)}</button>`)
     .join("")}</div>`;
 export function bindSeg(root, onChange) {
@@ -150,7 +150,9 @@ export function bindSeg(root, onChange) {
     const b = e.target.closest("[data-seg] button");
     if (!b) return;
     const g = b.closest("[data-seg]");
-    for (const x of $$("button", g)) x.setAttribute("aria-pressed", String(x === b));
+    // An optional choice can be tapped again to clear it.
+    const clear = g.hasAttribute("data-optional") && b.getAttribute("aria-pressed") === "true";
+    for (const x of $$("button", g)) x.setAttribute("aria-pressed", String(!clear && x === b));
     onChange?.(g.dataset.seg, b.dataset.v);
   });
 }

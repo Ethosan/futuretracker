@@ -8,7 +8,7 @@ import { isGamble } from "../analytics.js";
 import { openSheet, esc, chips, chipValues, bindChips, seg, segValue, bindSeg, usd, cls, toast, confirmSheet, $ } from "../ui.js";
 
 const CONDITIONS = ["Trending", "Ranging", "Choppy", "Volatile", "News"];
-const EMOTIONS = ["Calm", "Confident", "FOMO", "Revenge", "Fearful", "Greedy", "Tired", "Bored"];
+export const EMOTIONS = ["Calm", "Focused", "Confident", "Patient", "FOMO", "Revenge", "Fearful", "Anxious", "Greedy", "Impatient", "Frustrated", "Overconfident", "Hesitant", "Tired", "Bored"];
 
 // The session from the entry time on this device, read in New York time.
 export function guessSession(date, time) {
@@ -94,13 +94,17 @@ export function openTradeSheet(existing = null, preset = {}) {
     <div class="form-group">
       <div class="field"><label for="tf-gamble">Gamble</label><span class="small muted grow">Off plan, a punt</span><input id="tf-gamble" name="gamble" type="checkbox" class="toggle" ${isGamble(t || {}) ? "checked" : ""}></div>
     </div>
+    <div class="group-label">Did you follow your plan?</div>
+    ${seg("adherence", [{ v: "followed", l: "Followed" }, { v: "broke", l: "Broke it" }], t?.adherence || "", { optional: true })}
+    <div class="group-label">Grade the execution</div>
+    ${seg("grade", ["A", "B", "C", "D"].map((g) => ({ v: g, l: g })), t?.grade || "", { optional: true })}
     <div class="group-label">Location</div>
     ${chips("location", [...new Set([...locations, ...(loc && !locations.includes(loc) ? [loc] : [])])], loc ? [loc] : [])}
     <div class="row" style="margin:6px 2px 0"><input name="newLocation" class="text-input grow" placeholder="Add a place"><button type="button" class="btn small" data-add-loc>Add</button></div>
     <div class="group-label">Conditions</div>
     ${chips("condition", [...new Set([...CONDITIONS, ...(t?.marketCondition ? [t.marketCondition] : [])])], t?.marketCondition ? [t.marketCondition] : [])}
     <div class="group-label">Confidence</div>
-    ${seg("conf", [1, 2, 3, 4, 5].map((n) => ({ v: String(n), l: String(n) })), t?.conf ? String(t.conf) : "")}
+    ${seg("conf", [1, 2, 3, 4, 5].map((n) => ({ v: String(n), l: String(n) })), t?.conf ? String(t.conf) : "", { optional: true })}
     <div class="group-label">How you felt</div>
     ${chips("emo", EMOTIONS, EMOTIONS.filter((e) => (t?.emo || "").toLowerCase().includes(e.toLowerCase())), { multi: true })}
     <div class="group-label">Setup</div>
@@ -264,6 +268,8 @@ export function openTradeSheet(existing = null, preset = {}) {
         chart: f("chart").value,
         location: chipValues(body, "location")[0] || "",
         gamble: f("gamble").checked ? "1" : "",
+        adherence: segValue(body, "adherence") || "",
+        grade: segValue(body, "grade") || "",
       };
       // Exact moments with this device's time zone, kept for a later trade replay.
       const timesChanged = !t || t.date !== trade.date || t.entryTime !== trade.entryTime || t.exitTime !== trade.exitTime;

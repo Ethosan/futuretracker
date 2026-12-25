@@ -8,6 +8,6 @@ Open on the monthly calendar with account and stage filters visible. Show actual
 
 ## FutureTracker 2
 
-Light first. A soft blue-white ground with a fine blue grid that fades down the page and slow drifting light in blue and teal, which follows the pointer on desktop. Panels are frosted white with thin lines. Primary actions use a blue to sky to teal gradient; no purple. Mint and coral stay for signed results, always with a sign. Inter for text. Dark is available in Settings but never the default.
+Light first, in the style of the ZiziDesk landing page. A cool grey ground (#f3f4f8) with a fine dot grid and soft drifting light in blue, mint and peach, which follows the pointer on desktop. Headlines are heavy, ink dark and tightly set; small labels are mono capitals with wide spacing. Panels are frosted white with thin lines, and key cards sit in a soft outer frame. Primary buttons are a solid blue (#3b5fe0); the blue to teal gradient marks the selected tab. No purple. Blocks fade up as they scroll into view. Mint and coral stay for signed results, always with a sign. Inter for text. Dark is available in Settings but never the default.
 
 Nothing is wider than the phone: every row can shrink, text wraps or ends in an ellipsis, filters wrap or use segmented controls, and pinch zoom is off. Phones get a floating glass tab bar and a log button; wide screens get a sidebar. The account dashboard is a table on wide screens and two-line rows on phones. Screens fade in; sheets slide up on phones and sit centred on desktop; motion is off under reduced motion.

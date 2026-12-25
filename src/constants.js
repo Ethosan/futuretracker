@@ -37,6 +37,8 @@ export const COLUMNS = [
   "location",
   "entryAt",
   "exitAt",
+  "adherence",
+  "grade",
 ];
 
 export const POINT_VALUE = {
@@ -76,6 +78,10 @@ export const MISTAKES = [
   "Revenge trade",
   "FOMO entry",
   "Overtraded",
+  "Broke rules",
+  "Entered early",
+  "Hesitated",
+  "Ignored daily limit",
   "None",
 ];
 

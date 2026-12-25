@@ -1,12 +1,13 @@
 // Today and Trades screens.
 import { app, setFilters, accountByLabel, syncStatus } from "../store.js";
-import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries } from "../analytics.js";
+import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries, adherenceOf } from "../analytics.js";
 import { accountMetrics, accountName, ACTIVE, STATUS, cashSummary } from "../model.js";
 import { isoDate, duration } from "../../format.js";
 import { minutesBetween, rMultipleOf } from "../../trade.js";
 import { esc, usd, usd0, cls, icon, niceDate, compact, pct, openSheet } from "../ui.js";
 import { openTradeSheet } from "../sheets/trade.js";
 import { openFilterSheet } from "../sheets/filters.js";
+import { openQuickTag } from "../sheets/quicktag.js";
 
 export function filterBar() {
   const f = app.filters;
@@ -47,6 +48,15 @@ export function tradeRow(t) {
   </button>`;
 }
 
+// Each fill of a trade, when it was scaled in or out.
+function legsHtml(t) {
+  const en = t.legs?.entry || [];
+  const ex = t.legs?.exit || [];
+  if (en.length + ex.length < 3) return "";
+  const row = (side, l) => `<div class="item"><div class="grow"><div class="title">${side}</div><div class="meta">${esc(l.time || "")}</div></div><div class="end num">${esc(l.contracts)} @ ${esc(l.price)}</div></div>`;
+  return `<div class="group-label">Executions</div><div class="list">${en.map((l) => row(t.dir === "Short" ? "Sell" : "Buy", l)).join("")}${ex.map((l) => row(t.dir === "Short" ? "Buy" : "Sell", l)).join("")}</div>`;
+}
+
 export function openTradeDetail(id) {
   const t = app.enriched.find((x) => x.id === String(id));
   if (!t) return;
@@ -61,7 +71,11 @@ export function openTradeDetail(id) {
     ["Contracts", t.contracts],
     ["Entry → exit", t.entry && t.exit ? `${t.entry} → ${t.exit}` : ""],
     ["Stop / target", [t.stop, t.target].filter(Boolean).join(" / ")],
-    ["R multiple", r != null && isFinite(r) ? r.toFixed(2) + "R" : ""],
+    ["Planned R:R", t.rr || ""],
+    ["Actual R", r != null && isFinite(r) ? (r >= 0 ? "+" : "") + r.toFixed(2) + "R" : ""],
+    ["Gross / fees", t.commission && Number(t.commission) ? `${usd(Number(String(t.grossPnl).replace(/[$,]/g, "")) || t.netPnl)} / ${usd(-Math.abs(Number(t.commission)))}` : ""],
+    ["Plan", { followed: "Followed", broke: "Broke it" }[adherenceOf(t)] || ""],
+    ["Grade", t.grade],
     ["Location", t.location],
     ["Conditions", t.marketCondition],
     ["Confidence", t.conf ? t.conf + " / 5" : ""],
@@ -81,6 +95,7 @@ export function openTradeDetail(id) {
     <div class="pnl-preview"><div class="v num ${cls(t.netPnl)}">${usd(t.netPnl)}</div>
       <div class="s">${esc(t.instrument)} ${esc(t.dir)}${isGamble(t) ? " · Gamble" : ""}</div></div>
     <div class="card" style="margin-top:12px"><dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+    ${legsHtml(t)}
     ${text.map(([k, v]) => `<div class="group-label">${esc(k)}</div><div class="card" style="white-space:pre-wrap">${esc(v)}</div>`).join("")}
     ${t.chart && /^https:\/\//.test(t.chart) ? `<div class="group-label">Chart</div><a href="${esc(t.chart)}" target="_blank" rel="noopener noreferrer"><img src="${esc(t.chart)}" alt="Chart for this trade" style="width:100%;border-radius:12px" loading="lazy"></a>` : ""}
   `;
@@ -109,6 +124,21 @@ export function renderToday(root) {
   const counts = {};
   for (const a of app.accounts) counts[a.status] = (counts[a.status] || 0) + 1;
   const s = syncStatus();
+  // Small jobs the app can't finish on its own, each a tap away.
+  const chores = [];
+  const toCheck = app.accounts.filter((a) => a.autoCreated && !a.checked && ACTIVE.has(a.status));
+  if (toCheck.length)
+    chores.push(`<a class="item" href="#account/${toCheck[0].id}"><div class="grow"><div class="title">${toCheck.length === 1 ? "1 account was set up for you" : toCheck.length + " accounts were set up for you"}</div><div class="meta">Read from the names TradeSystem shows. Check the plan and the dates.</div></div>${icon("chev", 'class="chev"')}</a>`);
+  const untaggedWeek = week.filter((t) => !t.strat).length;
+  if (untaggedWeek)
+    chores.push(`<a class="item" href="#insights/setups"><div class="grow"><div class="title">${untaggedWeek} trade${untaggedWeek === 1 ? "" : "s"} this week without a setup</div><div class="meta">Tag them in a few taps</div></div>${icon("chev", 'class="chev"')}</a>`);
+  const lastWeek = (() => {
+    const d = new Date(weekStart + "T12:00");
+    d.setDate(d.getDate() - 7);
+    return isoDate(d);
+  })();
+  if (all.some((t) => t.date >= lastWeek && t.date < weekStart) && !app.reviews.some((r) => r.week === lastWeek && r.reviewed))
+    chores.push(`<a class="item" href="#insights/weekly"><div class="grow"><div class="title">Last week is ready to review</div><div class="meta">Its numbers are added up. Note what worked.</div></div>${icon("chev", 'class="chev"')}</a>`);
   const hello = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening";
 
   root.innerHTML = `
@@ -124,9 +154,9 @@ export function renderToday(root) {
       ${stat("Paid out", usd0(cash.received), cash.pending ? `${usd0(cash.pending)} requested` : "")}
       ${stat("Net after fees", `<span class="${cls(cash.net)}">${usd0(cash.net, true)}</span>`, `${usd0(cash.spent)} spent`)}
     </div>
-    ${attention.length ? `<h2 class="section">Needs a look</h2><div class="list">${attention
+    ${attention.length || chores.length ? `<h2 class="section">Needs a look</h2><div class="list">${attention
       .map(({ a, m }) => `<a class="item" href="#account/${a.id}"><div class="grow"><div class="title">${esc(accountName(a))}</div><div class="meta">${esc(m.hints.map((h) => h.text).join(" "))}</div></div>${icon("chev", 'class="chev"')}</a>`)
-      .join("")}</div>` : ""}
+      .join("")}${chores.join("")}</div>` : ""}
     <h2 class="section">Your accounts <a href="#accounts">Manage</a></h2>
     ${metrics.length ? accountsDash(metrics) : `<div class="card empty"><h3>No prop accounts yet</h3><p>Add your Tradeify, Pace or Lucid accounts to track their rules, payouts and costs.</p><a class="btn primary" href="#accounts/new">Add an account</a></div>`}
     <h2 class="section">Recent trades <a href="#trades">See all</a></h2>
@@ -196,32 +226,55 @@ export function accountCard(a, m) {
 
 let tradesMode = "list";
 let calMonth = null;
+let calYear = null;
 export function renderTrades(root) {
-  const list = applyFilters(app.enriched, app.filters).sort((a, b) => (b.date + (b.entryTime || "")).localeCompare(a.date + (a.entryTime || "")));
+  const list = applyFilters(app.enriched, app.filters).sort((a, b) => (b.date + (b.entryTime || b.exitTime || "")).localeCompare(a.date + (a.entryTime || a.exitTime || "")));
   const net = list.reduce((s, t) => s + t.netPnl, 0);
   const wins = list.filter((t) => t.outcome === "W").length;
+  const untagged = list.filter((t) => !t.strat).length;
   root.innerHTML = `
-    <div class="topbar"><div><h1>Trades</h1><div class="sub">${list.length} trades · <span class="${cls(net)}">${usd(net)}</span> · ${pct(list.length ? (wins / list.length) * 100 : null)} wins</div></div>
-      <div class="seg inline" data-mode style="width:auto"><button data-m="list" aria-pressed="${tradesMode === "list"}">List</button><button data-m="cal" aria-pressed="${tradesMode === "cal"}">Calendar</button></div></div>
+    <div class="topbar"><div><h1>Trades</h1><div class="sub">${list.length} trades · <span class="${cls(net)}">${usd(net)}</span> · ${pct(list.length ? (wins / list.length) * 100 : null)} wins</div></div></div>
+    <div class="seg" data-mode style="margin-bottom:10px">${[["list", "List"], ["cal", "Month"], ["year", "Year"]].map(([m, l]) => `<button data-m="${m}" aria-pressed="${tradesMode === m}">${l}</button>`).join("")}</div>
     ${filterBar()}
+    ${untagged && tradesMode === "list" ? `<div class="card nudge" style="margin:4px 0 10px"><div class="grow"><b>${untagged} without a setup</b><div class="small muted">A few taps each.</div></div><button class="btn small" data-quicktag>Tag them</button></div>` : ""}
     <div data-body></div>`;
   const bodyEl = root.querySelector("[data-body]");
   if (tradesMode === "cal") bodyEl.innerHTML = calendar(list);
+  else if (tradesMode === "year") bodyEl.innerHTML = yearView(list);
   else bodyEl.innerHTML = list.length ? groupedList(list) : `<div class="empty"><h3>No trades match</h3><p>Change the filter or log a trade.</p></div>`;
-  root.querySelector("[data-mode]").addEventListener("click", (e) => {
+  root.onclick = (e) => {
     const m = e.target.closest("[data-m]")?.dataset.m;
     if (m) {
       tradesMode = m;
-      renderTrades(root);
+      return renderTrades(root);
     }
-  });
-  root.onclick = (e) => {
+    if (e.target.closest("[data-quicktag]")) return openQuickTag(list);
     const nav = e.target.closest("[data-cal]");
     if (nav) {
       const [y, mo] = calMonth.split("-").map(Number);
       const d = new Date(y, mo - 1 + Number(nav.dataset.cal), 1);
       calMonth = isoDate(d).slice(0, 7);
-      renderTrades(root);
+      return renderTrades(root);
+    }
+    const yr = e.target.closest("[data-yr]");
+    if (yr) {
+      calYear = String(Number(calYear) + Number(yr.dataset.yr));
+      return renderTrades(root);
+    }
+    const mon = e.target.closest("[data-month]");
+    if (mon) {
+      calMonth = mon.dataset.month;
+      tradesMode = "cal";
+      return renderTrades(root);
+    }
+    const wk = e.target.closest("[data-weekof]");
+    if (wk) {
+      const from = wk.dataset.weekof;
+      const end = new Date(from + "T12:00");
+      end.setDate(end.getDate() + 6);
+      const to = isoDate(end);
+      const ts = list.filter((t) => t.date >= from && t.date <= to);
+      return openSheet({ title: "Week of " + niceDate(from), cancelLabel: "Close", body: `<div class="list" style="margin-top:12px">${ts.map(tradeRow).join("")}</div>` });
     }
     const day = e.target.closest("[data-day]");
     if (day) {
@@ -270,5 +323,61 @@ function calendar(list) {
   return `<div class="row between" style="margin:8px 2px 10px"><button class="icon-btn" data-cal="-1" aria-label="Previous month">${icon("back")}</button>
     <div style="text-align:center"><div style="font-weight:600">${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</div><div class="small num ${cls(monthNet)}">${usd(monthNet)}</div></div>
     <button class="icon-btn" data-cal="1" aria-label="Next month">${icon("chev")}</button></div>
-    <div class="cal">${cells}</div><p class="caption">Tap a day to see its trades, or an empty day to log one.</p>`;
+    <div class="cal">${cells}</div>
+    ${weekTotals(list)}
+    <p class="caption">Tap a day to see its trades, or an empty day to log one.</p>`;
+}
+
+// Weeks that touch the shown month, Monday to Sunday, with their totals.
+function weekTotals(list) {
+  const [y, m] = calMonth.split("-").map(Number);
+  const first = new Date(y, m - 1, 1);
+  first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+  const last = new Date(y, m, 0);
+  const rows = [];
+  for (const d = new Date(first); d <= last; d.setDate(d.getDate() + 7)) {
+    const from = isoDate(d);
+    const e = new Date(d);
+    e.setDate(e.getDate() + 6);
+    const to = isoDate(e);
+    const ts = list.filter((t) => t.date >= from && t.date <= to);
+    const net = ts.reduce((s, t) => s + t.netPnl, 0);
+    const days = new Set(ts.map((t) => t.date)).size;
+    rows.push(`<button class="item" data-weekof="${from}" ${ts.length ? "" : "disabled"}><div class="grow"><div class="title">${esc(niceDate(from))} to ${esc(niceDate(to))}</div><div class="meta">${ts.length ? `${ts.length} trades · ${days} days` : "No trades"}</div></div><div class="end num ${cls(net)}" style="font-weight:600">${ts.length ? usd(net, { cents: false }) : ""}</div></button>`);
+  }
+  return `<div class="group-label" style="margin-top:16px">Weeks</div><div class="list">${rows.join("")}</div>`;
+}
+
+// A year at a glance: each month's total and a dot for every trading day.
+function yearView(list) {
+  calYear ||= (list[0]?.date || isoDate()).slice(0, 4);
+  const yearTrades = list.filter((t) => t.date.startsWith(calYear));
+  const totals = new Map(dailySeries(yearTrades));
+  const max = Math.max(1, ...[...totals.values()].map(Math.abs));
+  const yearNet = [...totals.values()].reduce((s, v) => s + v, 0);
+  let months = "";
+  for (let mo = 1; mo <= 12; mo++) {
+    const key = `${calYear}-${String(mo).padStart(2, "0")}`;
+    const first = new Date(Number(calYear), mo - 1, 1);
+    const daysIn = new Date(Number(calYear), mo, 0).getDate();
+    const offset = (first.getDay() + 6) % 7;
+    let dots = "";
+    for (let i = 0; i < offset; i++) dots += "<i></i>";
+    let net = 0, n = 0;
+    for (let d = 1; d <= daysIn; d++) {
+      const iso = `${key}-${String(d).padStart(2, "0")}`;
+      const v = totals.get(iso);
+      if (v == null) dots += `<i class="o"></i>`;
+      else {
+        net += v;
+        n++;
+        dots += `<i class="${v >= 0 ? "p" : "n"}" style="--a:${(0.3 + 0.7 * (Math.abs(v) / max)).toFixed(2)}"></i>`;
+      }
+    }
+    months += `<button class="card ym" data-month="${key}"><div class="row between"><b>${first.toLocaleDateString(undefined, { month: "short" })}</b><span class="num small ${n ? cls(net) : "faint"}">${n ? compact(net) : "—"}</span></div><div class="dots">${dots}</div></button>`;
+  }
+  return `<div class="row between" style="margin:8px 2px 10px"><button class="icon-btn" data-yr="-1" aria-label="Previous year">${icon("back")}</button>
+    <div style="text-align:center"><div style="font-weight:600">${calYear}</div><div class="small num ${cls(yearNet)}">${usd(yearNet)} · ${totals.size} days</div></div>
+    <button class="icon-btn" data-yr="1" aria-label="Next year">${icon("chev")}</button></div>
+    <div class="year">${months}</div><p class="caption">Tap a month to open it.</p>`;
 }
