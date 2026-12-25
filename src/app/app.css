@@ -1226,6 +1226,20 @@ th .acc-firm { font-size: 12px; }
 :root[data-bg]:not(#_) .day-head { margin: 14px 0 6px; padding: 6px 12px; border-radius: 12px; background: var(--glass-shine), var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); text-shadow: none; }
 :root[data-bg]:not(#_) .day-head * { text-shadow: none; }
 :root[data-bg]:not(#_) .day-head { color: var(--text); }
+/* Third pass: chosen chips must look chosen on smoked glass, so a trade never goes to the wrong account. */
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"] {
+  background: var(--text); color: #0a1020; border-color: var(--text); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+:root[data-bg][data-bg-tone="dark"]:not(#_) .chip.big[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) .chip.big[aria-pressed="true"] { background: var(--accent); color: #04121f; border-color: var(--accent); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.wk-d.today, .pd.on, .pd.today), :root[data-bg][data-theme="dark"]:not(#_) :is(.wk-d.today, .pd.on, .pd.today) { border-color: var(--accent); background: rgba(124, 183, 255, 0.22); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .pd.off, :root[data-bg][data-theme="dark"]:not(#_) .pd.off { background: rgba(255, 255, 255, 0.04); color: var(--text3); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .btn.primary, :root[data-bg][data-theme="dark"]:not(#_) .btn.primary { color: #04121f; }
+/* Empty ring tracks stay visible on glass. */
+:root[data-bg]:not(#_) .rings .rt { stroke: rgba(15, 34, 54, 0.16); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .rings .rt, :root[data-bg][data-theme="dark"]:not(#_) .rings .rt { stroke: rgba(255, 255, 255, 0.24); }
+/* Profit and loss figures one step stronger. */
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) { --pos: #05603f; --neg: #a30f33; }
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_) { --pos: #5cf0b8; --neg: #ffa6b6; --warn: #ffd66b; }
 /* No scroll bars anywhere: pages, sheets and side-scrolling tables still scroll by touch, trackpad and mouse wheel. */
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -1233,4 +1247,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg]:not(#_) .f-seg { background: var(--glass); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-edge); }
 :root[data-bg]:not(#_) .f-top .date { color: var(--text); font-weight: 600; text-shadow: 0 0 12px color-mix(in srgb, var(--bg) 90%, transparent), 0 0 2px color-mix(in srgb, var(--bg) 80%, transparent); }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 5; }
+:root { --release: 6; }
