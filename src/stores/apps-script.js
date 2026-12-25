@@ -81,6 +81,10 @@ export function appsScriptStore(scriptUrl, key = "") {
         await send("setup", {
           headers: COLUMNS,
         });
+      } else if (rows[0].length < COLUMNS.length) {
+        // Older scripts don't know this action; the app then asks for the new script.
+        const res = await send("headers", { headers: COLUMNS });
+        if (res?.status !== "ok") this.outdated = true;
       }
     },
     async loadTrades() {

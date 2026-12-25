@@ -1,0 +1,175 @@
+// Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
+import { app, saveRecords, syncStatus, loadAll } from "../store.js";
+import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
+import { tradesToCsv } from "../../csv.js";
+import { tradeToRow } from "../../trade.js";
+import { sheetUrl } from "../../google/sheets.js";
+import { state } from "../../state.js";
+import { esc, toast, icon, confirmSheet, seg, $ } from "../ui.js";
+import scriptSource from "../../apps-script.gs?raw";
+import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
+import { installMode, install, isInstalled } from "../install.js";
+
+function installRow() {
+  if (isInstalled()) return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow title">On your home screen</div></div></div>`;
+  const mode = installMode();
+  if (!mode) return "";
+  return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow"><div class="title">Add to home screen</div>${mode === "ios" ? `<div class="meta">Share, then Add to Home Screen</div>` : ""}</div>${mode === "prompt" ? `<button class="btn small primary" data-install>Install</button>` : ""}</div></div>`;
+}
+
+function receiverText() {
+  if (app.demo) return "Off in the demo";
+  if (!receiver.wanted) return "Off";
+  if (receiver.note) return receiver.note;
+  if (!receiver.installed) return "Extension not found in this browser";
+  const parts = ["Extension " + receiver.installed, receiver.on ? "on" : "waiting"];
+  if (receiver.pending) parts.push(receiver.pending + " waiting to come in");
+  if (receiver.last) parts.push("last at " + new Date(receiver.last).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  return parts.join(" · ");
+}
+let watching = false;
+
+function theme() {
+  try {
+    return localStorage.getItem("tj2_theme") || "light";
+  } catch {
+    return "light";
+  }
+}
+
+const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
+
+export function renderSettings(root) {
+  if (!watching) {
+    watching = true;
+    onReceiver(() => {
+      const el = document.querySelector("[data-receive]")?.closest(".item")?.querySelector(".meta");
+      if (el) el.textContent = receiverText();
+    });
+  }
+  const s = syncStatus();
+  const locs = app.settings.locations || [];
+  root.innerHTML = `
+    <div class="topbar"><div><h1>Settings</h1></div></div>
+    <div class="group-label">Your data</div>
+    <div class="list">
+      <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
+        ${s.mode === "google" && state.cfg?.spreadsheetId ? `<a class="btn small" href="${esc(sheetUrl(state.cfg.spreadsheetId))}" target="_blank" rel="noopener noreferrer">Open sheet</a>` : ""}</div>
+      <div class="item"><div class="grow"><div class="title">Accounts and payouts</div><div class="meta">${esc(
+        { synced: "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
+      )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
+      <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
+    </div>
+    ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
+
+    <div class="group-label">Appearance</div>
+    <div class="card" style="padding:10px">${seg("theme", [{ v: "light", l: "Light" }, { v: "device", l: "Match device" }, { v: "dark", l: "Dark" }], theme())}</div>
+
+    <div class="group-label">Places you trade from</div>
+    <div class="list">${locs
+      .map((l) => `<div class="item"><div class="grow">${esc(l)}${app.settings.defaultLocation === l ? ` <span class="pill">Default</span>` : ""}</div>
+        <button class="link" data-default="${esc(l)}">${app.settings.defaultLocation === l ? "Clear default" : "Make default"}</button>
+        <button class="link" style="color:var(--neg);margin-left:12px" data-remove-loc="${esc(l)}">Remove</button></div>`)
+      .join("")}
+      <form class="item" data-add-loc><input name="loc" class="text-input grow" placeholder="Add a place, e.g. Camp"><button class="btn small">Add</button></form>
+    </div>
+
+    <div class="group-label">Trades in automatically</div>
+    <div class="list">
+      <div class="item"><div class="grow"><div class="title">Take trades from the extension</div><div class="meta">${esc(receiverText())}</div></div>
+        <input type="checkbox" class="toggle" data-receive aria-label="Take trades from the extension" ${receiver.wanted ? "checked" : ""} ${app.demo ? "disabled" : ""}></div>
+      <a class="item" href="/classic.html?connect=extension#trade-log"><div class="grow"><div class="title">Set up the extension or import history</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
+    </div>
+    <p class="caption">With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.</p>
+
+    <details class="fold"><summary><span>Backups</span></summary>
+    <div class="list">
+      <button class="item" data-export-csv><div class="grow"><div class="title">Export trades (CSV)</div></div></button>
+      <button class="item" data-export-json><div class="grow"><div class="title">Export everything (JSON)</div></div></button>
+      <label class="item" style="cursor:pointer"><div class="grow"><div class="title">Restore accounts and payouts</div></div><input type="file" accept="application/json,.json" data-import hidden></label>
+    </div></details>
+
+    ${s.mode === "sheet" ? `<div class="group-label">Apps Script</div><div class="card"><p class="small" style="margin-top:0">To sync accounts and payouts through your Apps Script, open your sheet, go to Extensions, Apps Script, replace the code with this version, then deploy a new version.</p><button class="btn small" data-copy-script>Copy script</button></div>` : ""}
+
+    <details class="fold"><summary><span>Firm rules</span><span class="num">${esc(PRESETS_CHECKED)}</span></summary>
+    <div class="list">${FIRM_PRESETS.map(
+      (f) => `<details class="item" style="display:block"><summary class="row between" style="cursor:pointer;list-style:none"><span class="title">${esc(f.name)}</span><span class="meta">${f.plans.length} plans</span></summary>
+        <div class="small muted" style="margin-top:8px">${f.plans.map((p) => `<div style="margin:6px 0"><b>${esc(p.name)}</b> · ${p.sizes.map((x) => esc(Math.round(x.size / 1000) + "K" + (x.price ? " $" + x.price : ""))).join(", ")}${p.notes ? `<div class="faint">${esc(p.notes)}</div>` : ""}</div>`).join("")}</div></details>`,
+    ).join("")}</div></details>
+
+    ${installRow()}
+    <div class="group-label">About</div>
+    <div class="list">
+      <a class="item" href="/?demo"><div class="grow"><div class="title">Try the demo</div></div>${icon("chev", 'class="chev"')}</a>
+      <div class="item"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
+    </div>
+  `;
+  root.onclick = async (e) => {
+    if (e.target.closest("[data-install]")) {
+      if (await install()) toast("Added to your home screen");
+      return renderSettings(root);
+    }
+    const th = e.target.closest('[data-seg="theme"] button')?.dataset.v;
+    if (th) {
+      try {
+        localStorage.setItem("tj2_theme", th);
+      } catch {}
+      dispatchEvent(new Event("tj2:theme"));
+      renderSettings(root);
+      return;
+    }
+    if (e.target.closest("[data-sync]")) {
+      await loadAll();
+      toast(syncStatus().meta === "synced" ? "Synced" : "Saved on this device");
+    }
+    const def = e.target.closest("[data-default]")?.dataset.default;
+    if (def != null) await saveRecords({ ...app.settings, defaultLocation: app.settings.defaultLocation === def ? "" : def });
+    const rm = e.target.closest("[data-remove-loc]")?.dataset.removeLoc;
+    if (rm != null) await saveRecords({ ...app.settings, locations: locs.filter((l) => l !== rm), defaultLocation: app.settings.defaultLocation === rm ? "" : app.settings.defaultLocation });
+    if (e.target.closest("[data-export-csv]")) download("trades.csv", tradesToCsv(app.trades), "text/csv");
+    if (e.target.closest("[data-export-json]"))
+      download(
+        "futuretracker-backup.json",
+        JSON.stringify({ app: "futuretracker", version: 2, exportedAt: new Date().toISOString(), trades: app.trades.map(tradeToRow), records: app.meta.everything() }, null, 1),
+        "application/json",
+      );
+    if (e.target.closest("[data-copy-script]")) {
+      await navigator.clipboard.writeText(scriptSource);
+      toast("Script copied");
+    }
+  };
+  $("[data-add-loc]", root).onsubmit = async (e) => {
+    e.preventDefault();
+    const v = e.target.loc.value.trim();
+    if (v && !locs.includes(v)) await saveRecords({ ...app.settings, locations: [...locs, v] });
+  };
+  const rx = $("[data-receive]", root);
+  if (rx)
+    rx.onchange = () => {
+      setReceiving(rx.checked);
+      checkExtension();
+      rx.closest(".item").querySelector(".meta").textContent = receiverText();
+    };
+  $("[data-import]", root).onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const recs = (data.records || []).filter((r) => r && r.id && ["account", "txn", "settings"].includes(r.kind));
+      if (!recs.length) throw Error("No accounts or payouts in that file.");
+      if (!(await confirmSheet("Restore from backup?", `Adds or updates ${recs.length} records. Newer edits on this journal are kept.`, "Restore"))) return;
+      await saveRecords(recs.filter((r) => !app.meta.everything().some((x) => x.id === r.id && (x.updatedAt || "") > (r.updatedAt || ""))));
+      toast("Restored");
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -1,0 +1,165 @@
+// Takes closed trades from the FutureTracker extension while this tab is open, so trades log themselves.
+// Same message protocol as the classic page (extension/bridge.js): a batch, then an ack or a partial ack.
+import { fromTradeSystem } from "../closed-trades.js";
+import { getStore } from "../state.js";
+import { tradeToRow, outcomeOf } from "../trade.js";
+import { app, accountByLabel, saveRecords, refreshTrades, ensureHeaders } from "./store.js";
+import { accountFromLabel } from "./model.js";
+import { guessSession } from "./sheets/trade.js";
+
+const OFF_KEY = "tj2_receive";
+const root = document.documentElement;
+export const receiver = { wanted: true, on: false, installed: "", pending: 0, last: "", note: "" };
+const listeners = new Set();
+export const onReceiver = (fn) => listeners.add(fn);
+const tell = () => listeners.forEach((fn) => fn());
+
+let started = false;
+let release = null;
+let ping = null;
+let timer = null;
+
+const ready = () => !app.demo && app.loaded && !!getStore();
+
+export function setReceiving(on) {
+  receiver.wanted = on;
+  if (on) localStorage.removeItem(OFF_KEY);
+  else localStorage.setItem(OFF_KEY, "off");
+  on ? claim() : stop();
+}
+
+function stop() {
+  root.dataset.tradeReceiver = "off";
+  receiver.on = false;
+  release?.();
+  release = null;
+  tell();
+}
+
+function claim() {
+  if (receiver.on || !receiver.wanted || !ready()) return tell();
+  if (!navigator.locks) {
+    receiver.on = true;
+    root.dataset.tradeReceiver = "on";
+    return tell();
+  }
+  navigator.locks
+    .request("futuretracker-receiver", { ifAvailable: true }, (lock) => {
+      if (!lock) {
+        receiver.note = "Another FutureTracker tab is taking trades.";
+        return tell();
+      }
+      if (!receiver.wanted || !ready()) return;
+      receiver.note = "";
+      receiver.on = true;
+      root.dataset.tradeReceiver = "on";
+      tell();
+      return new Promise((resolve) => (release = resolve));
+    })
+    .catch(() => {
+      receiver.note = "This browser can't take trades from the extension.";
+      tell();
+    });
+}
+
+export function checkExtension() {
+  ping = crypto.randomUUID?.() || String(Math.random());
+  clearTimeout(timer);
+  window.postMessage({ journalPing: ping }, location.origin);
+  timer = setTimeout(() => {
+    ping = null;
+    receiver.installed = "";
+    tell();
+  }, 4000);
+}
+
+// Fills what can be worked out, so a delivered trade needs no typing.
+function complete(trade) {
+  const t = { ...trade };
+  t.session = t.session || guessSession(t.date, t.exitTime);
+  t.outcome = t.outcome || outcomeOf(Number(t.netPnl) || 0);
+  if (app.settings.defaultLocation && !t.location) t.location = app.settings.defaultLocation;
+  t.source = "TradeSystem";
+  return t;
+}
+
+export async function receive(batch) {
+  const indices = [];
+  const items = [];
+  batch.forEach((row, index) => {
+    const item = fromTradeSystem(row);
+    if (item) {
+      indices.push(index);
+      items.push({ ...item, row });
+    }
+  });
+  // New account IDs become full accounts, read from the name the platform shows.
+  const fresh = new Map();
+  for (const { trade, row } of items) {
+    if (accountByLabel(trade.account) || fresh.has(trade.account)) continue;
+    const acc = accountFromLabel(row.name, trade.account, { activatedAt: trade.date, purchasedAt: trade.date });
+    if (acc) fresh.set(trade.account, acc);
+  }
+  if (fresh.size) await saveRecords([...fresh.values()]);
+  let count = 0;
+  const store = getStore();
+  const run = async () => {
+    const have = new Set(app.trades.map((t) => t.id));
+    if (store.kind === "local") for (const t of await store.loadTrades()) have.add(t.id);
+    for (const { trade } of items) {
+      if (have.has(trade.id)) continue;
+      await ensureHeaders();
+      await store.append(tradeToRow(complete(trade)));
+      have.add(trade.id);
+      count++;
+    }
+  };
+  if (navigator.locks) await navigator.locks.request("futuretracker-import", run);
+  else await run();
+  if (count) await refreshTrades();
+  receiver.last = new Date().toISOString();
+  return { count, skipped: batch.length - items.length, indices, accounts: fresh.size };
+}
+
+export function startReceiver({ toast } = {}) {
+  if (started || app.demo) return;
+  started = true;
+  receiver.wanted = localStorage.getItem(OFF_KEY) !== "off";
+  window.addEventListener("message", async (event) => {
+    if (event.source !== window || event.origin !== location.origin) return;
+    const data = event.data || {};
+    if (ping && data.journalPong === ping && typeof data.version === "string") {
+      clearTimeout(timer);
+      ping = null;
+      receiver.installed = data.version;
+      receiver.pending = Number.isSafeInteger(data.pending) ? data.pending : 0;
+      claim();
+      return tell();
+    }
+    if (!receiver.on || root.dataset.tradeReceiver !== "on" || !root.dataset.tradeBridge) return;
+    const { token, tradeBatch } = data;
+    if (typeof token !== "string" || !Array.isArray(tradeBatch) || tradeBatch.length > 100) return;
+    try {
+      const r = await receive(tradeBatch);
+      if (r.count) toast?.(r.count === 1 ? "1 trade came in" : r.count + " trades came in");
+      if (r.accounts) toast?.(r.accounts === 1 ? "Added 1 account from its name" : `Added ${r.accounts} accounts from their names`);
+      receiver.note = r.skipped ? r.skipped + " rows weren't futures closes and stay in the extension." : "";
+      tell();
+      if (r.indices.length !== tradeBatch.length) window.postMessage({ partial: token, indices: r.indices }, location.origin);
+      else window.postMessage({ received: token }, location.origin);
+    } catch (e) {
+      receiver.note = e.message || "Couldn't save the trades. They stay in the extension.";
+      tell();
+    }
+  });
+  window.addEventListener("storage", (e) => {
+    if (e.key === "tj_config" || e.key === null) stop();
+  });
+  window.addEventListener("pagehide", stop);
+  claim();
+  checkExtension();
+  setInterval(() => {
+    if (!receiver.on) claim();
+    checkExtension();
+  }, 15000);
+}

@@ -33,6 +33,50 @@ Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth clie
 
 > **About this source.** The original source was only on GitHub, and that account was suspended in October 2026. This code was rebuilt on 19 Oct 2026 from the live site's built files. The account came back on 28 Oct 2026, and the original source is now kept on the tag [`archive/github-main-2026-10-17`](https://gitlab.com/eatentam/futuretracker/-/tree/archive/github-main-2026-10-17) for reference; `main` (this rebuild) is the one to work on. The names, comments and file layout are new, but the behaviour is the same: the rebuilt app was checked against the live one in demo mode, screen by screen (139 screens, including charts pixel for pixel, logging a trade, and the first-run setup screen), with no differences.
 
+## FutureTracker 2 (the new layout at `/`)
+
+The app at `/` is a rebuild for phone and desktop around prop firm accounts. The previous layout is kept at `/classic.html`, unchanged, and still handles the browser extension, **Connect trades** (TradeSystem history, TradingView paper imports), split fills and screenshots. Links with `?connect=` or `?draft=` (from the extension) open the classic view automatically. Both views read and write the same journal.
+
+- **Today:** today and this week, account counts, money in and out, accounts that need a look (near a breach, target reached, payout looks eligible), a dashboard that lists every active account (balance, P&L, today, drawdown left, daily loss left, target or payout progress; a table on wide screens, two-line rows on phones), and recent trades.
+- **Trades:** one list grouped by day, a month calendar with week totals, or a year of small months with a dot for every trading day. One filter for everything: dates, gamble trades (include, leave out, only), firms, accounts, the stage the account was in when traded, current account status, instruments. Trades without a setup can be tagged one after another with **Tag them**.
+- **Accounts:** every account with its firm, plan, size, Account ID (matches the trade's account label), status (not activated, evaluation, passed, funded, live, breached, closed), dates, price paid and how it was paid, resets, fees and payouts. Each account page shows balance, the trailing drawdown floor and room left, daily loss left today, profit target progress, consistency, trading or winning days, payouts, a balance chart and its trades. **Move trades** splits trades logged under one label (like the old "Prop") into the right accounts by date. A firm scorecard shows pass rate, fees, payouts and net per firm.
+- **Insights:** seven tabs. **Overview:** net, win rate, profit factor, average R, plan followed, review coverage, curve in dollars or R, payoff, the best day's share, P&L without the best trade, drawdown and recovery, and a breakdown by any of 23 dimensions. **Time:** a weekday by hour map on this device's clock or New York's, best and worst windows, and day, hour, session and hold time tables with how often the plan was followed. **Setups:** each setup's P&L, win rate, average R and adherence, and grades. **Behavior:** followed versus broke the plan, planned versus gamble, mistakes, feelings and confidence. **Weekly:** every week added up, with a reflection (what worked, what needs work, lesson, focus) saved per week. **Compare:** two to four accounts side by side with their curves on one chart. **Money:** fees and payouts, net cash and the last twelve months.
+- **Log a trade:** account, instrument, side, size, entry and exit (or just the P&L), times, session (suggested from the entry time), gamble switch, whether the plan was followed, a grade, location, conditions, confidence, feelings, setup, mistakes and notes. Editing a trade keeps its recorded P&L unless prices, size or fees change. The trade view shows each fill, hold time, planned and actual R, and gross against fees.
+
+### Home and less text (0.4)
+
+- **Home** sits in the middle of the phone's tab bar: the futures market's status (holiday closures included), a countdown to New York's 9:30 open or its close in your own time, this month's P&L over a soft curve, up to three warnings or jobs, and every active account as a swipeable card with rings for drawdown room, progress to target and progress to payout. Money in against money out, today's trades (folded) and the last three trades follow. On phones that can, it offers to add itself to the home screen, where it opens full screen and works offline.
+- **Warnings** come from each account's rules: close to the drawdown floor (a quarter of the room left), close to the daily loss limit (30% left), or the best day near the consistency cap.
+- **Money** shows money in against money out overall and by firm, by month, and the history.
+- **Less to read:** captions and helper lines are gone, money shows in whole dollars, filters are one row (a date chip and a filter button), New trade puts account, instrument, side, size and prices first with a tap strip for plan, grade, setup and feeling, and everything else sits under More.
+
+### Automatic
+
+- **Trades from the extension:** with the new app open, closed TradeSystem trades save themselves (Settings, Trades in automatically). The session is filled from the exit time and the default place is added. It uses the same messages as the classic page, and only one tab takes trades at a time.
+- **Accounts from their names:** a new account ID that arrives with a name like "vega · Pace Flex C40 50K | 12f45b" becomes a Pace FLEX C40 50K evaluation called Vega, with that plan's rules. The price paid is left blank. Today asks once to check it. Old labels that name a firm, plan and size are read the same way.
+- **Off plan:** a gamble, or the "Broke rules" mistake, counts as breaking the plan without marking it.
+- **Weeks:** each week's numbers, best setup and costliest mistake are added up; Today offers last week's review.
+
+**Firm presets.** `src/app/presets.js` holds Tradeify, Pace Futures and Lucid Trading plans, sizes, prices and rules, read from each firm's own site on 2026-12-25 (Lucid prices from a third-party list). An account copies its rules when added; edit them on the account if they differ. Regenerate the file when firms change their rules.
+
+**Where accounts are kept.** Trades stay where they always were. Accounts, fees, payouts and settings are "meta" records: in Google mode they go in a `Meta` tab of the same spreadsheet; in Apps Script mode the script needs the new version (`metaLoad`, `metaPut` and `headers` actions; copy it from Settings) and until then they stay on the device; in device mode they stay in this browser. Every journal keeps a local copy and syncs when online, newest edit wins. Two new trade columns, `gamble` and `location`, are added to the end of the sheet's header the first time a trade is saved.
+
+**Moving across.** On first open, the app makes an account for every account label found on your trades and for the old Finance page's stage history, and copies the Finance page's fees and payouts to the new accounts. The originals are left untouched. Accounts made this way say so in their notes; add the firm, plan and size to turn on rule tracking, and rename the old "Prop" account or use **Move trades** to split its trades.
+
+**Trade replay later.** New trades also save `entryAt` and `exitAt`, the exact moments with the device's time zone (for example `2026-03-19T10:58:00+08:00`), so a replay can line executions up with price bars. Replay itself needs a source of historical 1-minute or tick data for MES, MNQ and MGC, which is a paid feed from a data vendor.
+
+**Limits.** Drawdown is worked out from closed trades, so an intraday trailing floor ignores dips in open trades. Payout eligibility is a hint from the published rules, not the firm's own check.
+
+| Path | Purpose |
+| --- | --- |
+| `index.html`, `src/app/main.js` | New app shell and navigation |
+| `src/app/views/` | Today and Trades (`journal.js`), Accounts, Insights, Settings, charts |
+| `src/app/sheets/` | Log a trade, add an account or a fee or payout, the filter |
+| `src/app/model.js` | Accounts, statuses, rule engine, migration from the old Finance page |
+| `src/app/analytics.js` | Filters and breakdowns |
+| `src/app/meta.js` | Accounts and payouts storage and sync |
+| `classic.html`, `src/main.js` | The classic layout |
+
 ## Quick entry
 
 Pick an empty day on the calendar to prefill the date, or open **New trade**. Select Long or Short and enter both fill prices. Enter advances from entry to exit. Ctrl+Enter or Cmd+Enter saves. The next trade reuses the account, instrument and quantity for this session. Prices and direction clear. Use **Split** for multiple fills and expand the sections below for timing, notes and review.

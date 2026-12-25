@@ -126,10 +126,9 @@ export function sheetsStore({
   return {
     kind: "google",
     async ensureHeaders() {
-      if (
-        ((await api(valuesUrl(`${SHEET_TAB}!1:1`))).values?.[0] || [])[0] !==
-        "id"
-      ) {
+      const header = (await api(valuesUrl(`${SHEET_TAB}!1:1`))).values?.[0] || [];
+      // New columns only ever go on the end, so an older header is extended in place.
+      if (header[0] !== "id" || header.length < COLUMNS.length) {
         await writeRange(`${SHEET_TAB}!A1`, [COLUMNS]);
       }
     },
