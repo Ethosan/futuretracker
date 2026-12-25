@@ -53,72 +53,81 @@ export function openTradeSheet(existing = null, preset = {}) {
   const strats = splitList(t?.strat);
   const mistakes = splitList(t?.mistake).filter((m) => m !== "None");
   const allStrats = [...new Set([...STRATEGIES, ...strats])];
-  const accOptions = [
-    ...tradable.map((a) => ({ v: a.label, l: accountName(a) + (a.status !== "live" ? " · " + STATUS[a.status].short : "") })),
-  ];
+  // Most used first, so the likely choice is one tap away.
+  const tally = (pick) => {
+    const m = new Map();
+    for (const x of app.trades) for (const v of pick(x)) m.set(v, (m.get(v) || 0) + 1);
+    return m;
+  };
+  const byUse = (list, counts) => [...list].sort((x, y) => (counts.get(y) || 0) - (counts.get(x) || 0));
+  const accUse = tally((x) => [x.account || ""]);
+  const accOptions = byUse(tradable.map((a) => a.label), accUse).map((v) => ({ v, l: accountName(tradable.find((a) => a.label === v)) }));
+  if (recent.account) accOptions.sort((x, y) => (y.v === recent.account) - (x.v === recent.account));
   if (!accOptions.some((o) => o.v === account)) accOptions.unshift({ v: account, l: account });
+  const stratOrder = byUse(allStrats, tally((x) => splitList(x.strat)));
+  const emoOrder = byUse(EMOTIONS, tally((x) => (x.emo || "").split(" + ").map((e) => e.trim())));
+  const emos = EMOTIONS.filter((e) => (t?.emo || "").toLowerCase().includes(e.toLowerCase()));
+  const plan = t ? (isGamble(t) ? "gamble" : t.adherence || "") : "";
+  const instruments = [...new Set([...INSTRUMENTS, instrument])];
 
   const body = document.createElement("form");
   body.noValidate = true;
   body.innerHTML = `
-    <div class="pnl-preview"><div class="v num" data-pnl>$0.00</div><div class="s" data-pnl-sub>Enter entry and exit</div></div>
-    <div class="form-group">
-      <div class="field"><label for="tf-account">Account</label><select id="tf-account" name="account">${accOptions
-        .map((o) => `<option value="${esc(o.v)}" ${o.v === account ? "selected" : ""}>${esc(o.l)}</option>`)
-        .join("")}<option value="__new">New account label…</option></select></div>
-      <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || isoDate())}"></div>
-    </div>
-    <div style="margin-top:12px">${seg("instrument", [...new Set([...INSTRUMENTS, instrument])].map((i) => ({ v: i, l: i })), instrument)}</div>
-    <div style="margin-top:8px">${seg("dir", [{ v: "Long", l: "Long" }, { v: "Short", l: "Short" }], t?.dir || "")}</div>
+    <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
+    ${chips("acct", accOptions, [account], { clearable: false })}
+    <button type="button" class="link small" data-new-acct style="margin:2px 4px 0">+ New account</button>
+    <div style="margin-top:12px">${chips("ins", instruments, [instrument], { clearable: false })}</div>
+    <div class="seg big" data-seg="dir" style="margin-top:12px"><button type="button" data-v="Long" class="long" aria-pressed="${t?.dir === "Long"}">▲ Long</button><button type="button" data-v="Short" class="short" aria-pressed="${t?.dir === "Short"}">▼ Short</button></div>
     <div class="form-group" data-prices ${pnlOnly ? "hidden" : ""}>
-      <div class="field"><label for="tf-qty">Contracts</label><input id="tf-qty" name="contracts" inputmode="numeric" value="${esc(t?.contracts || recent.contracts || 1)}" ${hasLegs ? "readonly" : ""}></div>
+      <div class="field"><label for="tf-qty">Contracts</label><div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">−</button><input id="tf-qty" name="contracts" inputmode="numeric" value="${esc(t?.contracts || recent.contracts || 1)}" ${hasLegs ? "readonly" : ""}><button type="button" data-step="1" aria-label="One more">+</button></div></div>
       <div class="field"><label for="tf-entry">Entry</label><input id="tf-entry" name="entry" inputmode="decimal" placeholder="Price" value="${esc(t?.entry || "")}" ${hasLegs ? "readonly" : ""}></div>
       <div class="field"><label for="tf-exit">Exit</label><input id="tf-exit" name="exit" inputmode="decimal" placeholder="Price" value="${esc(t?.exit || "")}" ${hasLegs ? "readonly" : ""}></div>
-      <div class="field"><label for="tf-stop">Stop</label><input id="tf-stop" name="stop" inputmode="decimal" placeholder="Optional" value="${esc(t?.stop || "")}"></div>
-      <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" placeholder="Optional" value="${esc(t?.target || "")}"></div>
-      <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
     </div>
-    ${hasLegs ? `<p class="form-note">This trade has several fills. Prices stay as they are here; split fills can be edited in the classic view.</p>` : ""}
     <div class="form-group" data-pnlonly ${pnlOnly ? "" : "hidden"}>
-      <div class="field"><label for="tf-pnl">Net P&amp;L</label><input id="tf-pnl" name="netPnl" inputmode="decimal" placeholder="e.g. -125" value="${esc(pnlOnly && t ? t.netPnl : "")}"></div>
+      <div class="field"><label for="tf-pnl">Net P&amp;L</label><input id="tf-pnl" name="netPnl" inputmode="decimal" placeholder="−125" value="${esc(pnlOnly && t ? t.netPnl : "")}"></div>
       <div class="field"><label for="tf-qty2">Contracts</label><input id="tf-qty2" name="contracts2" inputmode="numeric" value="${esc(t?.contracts || "")}"></div>
     </div>
-    <p class="form-note"><button type="button" class="link" data-toggle-pnl>${pnlOnly ? "Use entry and exit prices" : "I only know the P&amp;L"}</button></p>
-    <div class="form-group">
-      <div class="field"><label for="tf-in">Entry time</label><input id="tf-in" name="entryTime" type="time" value="${esc(t?.entryTime || (t ? "" : nowTime()))}"></div>
-      <div class="field"><label for="tf-out">Exit time</label><input id="tf-out" name="exitTime" type="time" value="${esc(t?.exitTime || "")}"></div>
-      <div class="field"><label for="tf-session">Session</label><select id="tf-session" name="session"><option value="">Auto</option>${SESSIONS.map(
-        (s) => `<option ${t?.session === s ? "selected" : ""}>${s}</option>`,
-      ).join("")}</select></div>
+    <div class="strip">
+      ${seg("plan", [{ v: "followed", l: "✓ Plan" }, { v: "broke", l: "✗ Broke" }, { v: "gamble", l: "Gamble" }], plan, { optional: true })}
+      ${seg("grade", ["A", "B", "C", "D"].map((g) => ({ v: g, l: g })), t?.grade || "", { optional: true })}
+      ${chips("strat", stratOrder.slice(0, 4), strats, { multi: true })}
+      ${chips("emo", emoOrder.slice(0, 4), emos, { multi: true })}
     </div>
-    <div class="form-group">
-      <div class="field"><label for="tf-gamble">Gamble</label><span class="small muted grow">Off plan, a punt</span><input id="tf-gamble" name="gamble" type="checkbox" class="toggle" ${isGamble(t || {}) ? "checked" : ""}></div>
-    </div>
-    <div class="group-label">Did you follow your plan?</div>
-    ${seg("adherence", [{ v: "followed", l: "Followed" }, { v: "broke", l: "Broke it" }], t?.adherence || "", { optional: true })}
-    <div class="group-label">Grade the execution</div>
-    ${seg("grade", ["A", "B", "C", "D"].map((g) => ({ v: g, l: g })), t?.grade || "", { optional: true })}
-    <div class="group-label">Location</div>
-    ${chips("location", [...new Set([...locations, ...(loc && !locations.includes(loc) ? [loc] : [])])], loc ? [loc] : [])}
-    <div class="row" style="margin:6px 2px 0"><input name="newLocation" class="text-input grow" placeholder="Add a place"><button type="button" class="btn small" data-add-loc>Add</button></div>
-    <div class="group-label">Conditions</div>
-    ${chips("condition", [...new Set([...CONDITIONS, ...(t?.marketCondition ? [t.marketCondition] : [])])], t?.marketCondition ? [t.marketCondition] : [])}
-    <div class="group-label">Confidence</div>
-    ${seg("conf", [1, 2, 3, 4, 5].map((n) => ({ v: String(n), l: String(n) })), t?.conf ? String(t.conf) : "", { optional: true })}
-    <div class="group-label">How you felt</div>
-    ${chips("emo", EMOTIONS, EMOTIONS.filter((e) => (t?.emo || "").toLowerCase().includes(e.toLowerCase())), { multi: true })}
-    <div class="group-label">Setup</div>
-    ${chips("strat", allStrats, strats, { multi: true })}
-    <div class="group-label">Mistakes</div>
-    ${chips("mistake", MISTAKES.filter((m) => m !== "None"), mistakes, { multi: true })}
-    <div class="form-group">
-      <div class="field stack"><label for="tf-thesis">Why you took it</label><textarea id="tf-thesis" name="thesis" rows="2">${esc(t?.thesis || "")}</textarea></div>
-      <div class="field stack"><label for="tf-lesson">Lesson</label><textarea id="tf-lesson" name="lesson" rows="2">${esc(t?.lesson || "")}</textarea></div>
-      <div class="field stack"><label for="tf-notes">Notes</label><textarea id="tf-notes" name="notes" rows="2">${esc(t?.notes || "")}</textarea></div>
-      <div class="field"><label for="tf-ct">Copy trader</label><input id="tf-ct" name="ct" placeholder="None" value="${esc(t?.ct || "")}"></div>
-      <div class="field"><label for="tf-chart">Chart link</label><input id="tf-chart" name="chart" type="url" placeholder="https://" value="${esc(t?.chart || "")}"></div>
-      ${t?.emo && !EMOTIONS.some((e) => t.emo.toLowerCase() === e.toLowerCase()) ? `<div class="field"><label for="tf-emo">Feeling note</label><input id="tf-emo" name="emoText" value="${esc(t.emo)}"></div>` : ""}
-    </div>
+    <details class="fold" data-more><summary><span>More</span></summary>
+      <div class="form-group">
+        <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || isoDate())}"></div>
+        <div class="field"><label for="tf-in">Entry time</label><input id="tf-in" name="entryTime" type="time" value="${esc(t?.entryTime || (t ? "" : nowTime()))}"></div>
+        <div class="field"><label for="tf-out">Exit time</label><input id="tf-out" name="exitTime" type="time" value="${esc(t?.exitTime || "")}"></div>
+        <div class="field"><label for="tf-session">Session</label><select id="tf-session" name="session"><option value="">Auto</option>${SESSIONS.map((x) => `<option ${t?.session === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+      </div>
+      <div class="form-group" data-prices2 ${pnlOnly ? "hidden" : ""}>
+        <div class="field"><label for="tf-stop">Stop</label><input id="tf-stop" name="stop" inputmode="decimal" value="${esc(t?.stop || "")}"></div>
+        <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" value="${esc(t?.target || "")}"></div>
+        <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
+      </div>
+      <button type="button" class="link small" data-toggle-pnl style="margin:8px 4px 0">${pnlOnly ? "Use prices" : "Only the P&amp;L"}</button>
+      <div class="group-label">Place</div>
+      ${chips("location", [...new Set([...locations, ...(loc && !locations.includes(loc) ? [loc] : [])])], loc ? [loc] : [])}
+      <div class="row" style="margin:6px 2px 0"><input name="newLocation" class="text-input grow" placeholder="Add a place"><button type="button" class="btn small" data-add-loc>Add</button></div>
+      <div class="group-label">Conditions</div>
+      ${chips("condition", [...new Set([...CONDITIONS, ...(t?.marketCondition ? [t.marketCondition] : [])])], t?.marketCondition ? [t.marketCondition] : [])}
+      <div class="group-label">Confidence</div>
+      ${seg("conf", [1, 2, 3, 4, 5].map((n) => ({ v: String(n), l: String(n) })), t?.conf ? String(t.conf) : "", { optional: true })}
+      <div class="group-label">More feelings</div>
+      ${chips("emo", emoOrder.slice(4), emos, { multi: true })}
+      <div class="group-label">More setups</div>
+      ${chips("strat", stratOrder.slice(4), strats, { multi: true })}
+      <div class="group-label">Mistakes</div>
+      ${chips("mistake", MISTAKES.filter((m) => m !== "None"), mistakes, { multi: true })}
+      <div class="form-group">
+        <div class="field stack"><label for="tf-thesis">Why</label><textarea id="tf-thesis" name="thesis" rows="2">${esc(t?.thesis || "")}</textarea></div>
+        <div class="field stack"><label for="tf-lesson">Lesson</label><textarea id="tf-lesson" name="lesson" rows="2">${esc(t?.lesson || "")}</textarea></div>
+        <div class="field stack"><label for="tf-notes">Notes</label><textarea id="tf-notes" name="notes" rows="2">${esc(t?.notes || "")}</textarea></div>
+        <div class="field"><label for="tf-ct">Copy trader</label><input id="tf-ct" name="ct" placeholder="None" value="${esc(t?.ct || "")}"></div>
+        <div class="field"><label for="tf-chart">Chart link</label><input id="tf-chart" name="chart" type="url" placeholder="https://" value="${esc(t?.chart || "")}"></div>
+        ${t?.emo && !EMOTIONS.some((e) => t.emo.toLowerCase() === e.toLowerCase()) ? `<div class="field"><label for="tf-emo">Feeling note</label><input id="tf-emo" name="emoText" value="${esc(t.emo)}"></div>` : ""}
+      </div>
+    </details>
     <p class="form-error" data-error hidden></p>
     ${t ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete trade</button>` : ""}
   `;
@@ -128,7 +137,7 @@ export function openTradeSheet(existing = null, preset = {}) {
   let pnlMode = pnlOnly;
 
   function calc() {
-    const ins = segValue(body, "instrument");
+    const ins = chipValues(body, "ins")[0];
     const dir = segValue(body, "dir");
     if (pnlMode) {
       const net = parseFloat(f("netPnl").value);
@@ -170,33 +179,40 @@ export function openTradeSheet(existing = null, preset = {}) {
   function update() {
     const c = calc();
     const el = $("[data-pnl]", body);
-    el.textContent = c.net == null ? "$0.00" : usd(c.net);
+    el.textContent = c.net == null ? "$0" : usd(c.net);
     el.className = "v num " + cls(c.net);
     const sub = [];
     if (c.r != null && isFinite(c.r)) sub.push((c.r >= 0 ? "+" : "") + c.r.toFixed(2) + "R");
-    if (c.maxRisk) sub.push("Risk " + usd(c.maxRisk, { sign: false }));
-    if (!pnlMode && !segValue(body, "dir")) sub.push("Pick long or short");
-    $("[data-pnl-sub]", body).textContent = sub.join(" · ") || (pnlMode ? "Net result after fees" : "Enter entry and exit");
+    if (c.maxRisk) sub.push("Risk " + usd(c.maxRisk, { sign: false, cents: false }));
+    $("[data-pnl-sub]", body).textContent = sub.join(" · ");
+    // Save waits for a side and prices, or a P&L.
+    const done = sheet?.querySelector('[data-x="done"]');
+    if (done) done.disabled = c.net == null || (!pnlMode && !segValue(body, "dir"));
     if (!f("session").value) f("session").options[0].textContent = "Auto · " + (guessSession(f("date").value, f("entryTime").value) || "—");
   }
   body.addEventListener("input", update);
-  body.addEventListener("change", (e) => {
-    if (e.target.name === "account" && e.target.value === "__new") {
-      const label = prompt("Account label, as it appears on your platform (e.g. a TradeSystem account ID)");
-      if (label?.trim()) {
-        const o = new Option(label.trim(), label.trim(), true, true);
-        e.target.add(o, 0);
-        e.target.value = label.trim();
-      } else e.target.value = account;
-    }
-    update();
-  });
+  body.addEventListener("change", update);
   body.addEventListener("click", async (e) => {
+    const step = e.target.closest("[data-step]");
+    if (step && !hasLegs) {
+      f("contracts").value = Math.max(1, (parseInt(f("contracts").value, 10) || 0) + Number(step.dataset.step));
+      update();
+    }
+    if (e.target.closest("[data-new-acct]")) {
+      const label = prompt("Account ID, as your platform shows it");
+      if (label?.trim()) {
+        const v = label.trim();
+        const group = $('[data-chips="acct"]', body);
+        for (const c of group.querySelectorAll(".chip")) c.setAttribute("aria-pressed", "false");
+        group.insertAdjacentHTML("afterbegin", `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="true">${esc(v)}</button>`);
+      }
+    }
     if (e.target.closest("[data-toggle-pnl]")) {
       pnlMode = !pnlMode;
       $("[data-prices]", body).hidden = pnlMode;
+      $("[data-prices2]", body).hidden = pnlMode;
       $("[data-pnlonly]", body).hidden = !pnlMode;
-      e.target.closest("[data-toggle-pnl]").textContent = pnlMode ? "Use entry and exit prices" : "I only know the P&L";
+      e.target.closest("[data-toggle-pnl]").textContent = pnlMode ? "Use prices" : "Only the P&L";
       update();
     }
     if (e.target.closest("[data-add-loc]")) {
@@ -216,14 +232,15 @@ export function openTradeSheet(existing = null, preset = {}) {
       }
     }
   });
+  let sheet = null;
   update();
 
-  const sheet = openSheet({
+  sheet = openSheet({
     title: t ? "Edit trade" : "New trade",
     body,
     onDone: async () => {
       const err = $("[data-error]", body);
-      const ins = segValue(body, "instrument");
+      const ins = chipValues(body, "ins")[0];
       const dir = segValue(body, "dir");
       const c = calc();
       const problems = [];
@@ -234,7 +251,8 @@ export function openTradeSheet(existing = null, preset = {}) {
         err.hidden = false;
         return false;
       }
-      const emoChips = chipValues(body, "emo");
+      const emoChips = [...new Set(chipValues(body, "emo"))];
+      const planPick = segValue(body, "plan") || "";
       const trade = {
         ...(t || {}),
         id: t?.id || String(Date.now()),
@@ -242,7 +260,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         entryTime: f("entryTime").value,
         exitTime: f("exitTime").value,
         instrument: ins,
-        account: f("account").value,
+        account: chipValues(body, "acct")[0] || account,
         dir: dir || t?.dir || "",
         session: f("session").value || guessSession(f("date").value, f("entryTime").value),
         marketCondition: chipValues(body, "condition")[0] || "",
@@ -259,7 +277,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         outcome: outcomeOf(c.net),
         conf: segValue(body, "conf") || "",
         emo: f("emoText")?.value && !emoChips.length ? f("emoText").value : emoChips.join(" + "),
-        strat: chipValues(body, "strat").join(" | "),
+        strat: [...new Set(chipValues(body, "strat"))].join(" | "),
         mistake: chipValues(body, "mistake").join(" | "),
         thesis: f("thesis").value,
         lesson: f("lesson").value,
@@ -267,8 +285,8 @@ export function openTradeSheet(existing = null, preset = {}) {
         ct: f("ct").value,
         chart: f("chart").value,
         location: chipValues(body, "location")[0] || "",
-        gamble: f("gamble").checked ? "1" : "",
-        adherence: segValue(body, "adherence") || "",
+        gamble: planPick === "gamble" ? "1" : "",
+        adherence: planPick === "gamble" ? "broke" : planPick,
         grade: segValue(body, "grade") || "",
       };
       // Exact moments with this device's time zone, kept for a later trade replay.
@@ -284,5 +302,6 @@ export function openTradeSheet(existing = null, preset = {}) {
       toast(t ? "Trade updated" : "Trade saved · " + usd(trade.netPnl));
     },
   });
+  update();
   return sheet;
 }

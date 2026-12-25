@@ -2,7 +2,6 @@
 import { STRATEGIES, MISTAKES } from "../../constants.js";
 import { splitList } from "../../format.js";
 import { app, saveTrades } from "../store.js";
-import { accountName } from "../model.js";
 import { isGamble } from "../analytics.js";
 import { esc, usd, cls, niceDate, openSheet, toast, chips, bindChips, chipValues, seg, bindSeg, segValue } from "../ui.js";
 import { EMOTIONS } from "./trade.js";
@@ -16,6 +15,10 @@ export function openQuickTag(list) {
   const used = new Map();
   for (const t of app.trades) for (const s of splitList(t.strat)) used.set(s, (used.get(s) || 0) + 1);
   const setups = [...new Set([...[...used].sort((a, b) => b[1] - a[1]).map(([s]) => s), ...STRATEGIES])];
+  const emoUse = new Map();
+  for (const t of app.trades) for (const e of (t.emo || "").split(" + ")) emoUse.set(e.trim(), (emoUse.get(e.trim()) || 0) + 1);
+  const emoTop = [...EMOTIONS].sort((a, b) => (emoUse.get(b) || 0) - (emoUse.get(a) || 0));
+  const emosOf = (t) => EMOTIONS.filter((e) => (t.emo || "").toLowerCase().includes(e.toLowerCase()));
   const edits = new Map();
   let i = 0;
   const body = document.createElement("div");
@@ -24,21 +27,22 @@ export function openQuickTag(list) {
     const t = queue[i];
     const e = edits.get(t.id) || {};
     body.innerHTML = `
-      <div class="row between small muted" style="margin-bottom:8px"><span>${i + 1} of ${queue.length}</span><span>${edits.size} tagged</span></div>
-      <div class="progress"><i style="width:${((i / queue.length) * 100).toFixed(1)}%"></i></div>
+      <div class="progress"><i style="width:${(((i + 1) / queue.length) * 100).toFixed(1)}%"></i></div>
       <div class="card qt-trade">
-        <div class="row between"><div><div class="title">${esc(t.instrument || "—")} ${t.dir ? `<span class="pill ${t.dir === "Long" ? "long" : "short"}">${esc(t.dir)}</span>` : ""}</div>
-          <div class="meta">${niceDate(t.date)} ${esc(t.entryTime || t.exitTime || "")} · ${esc(t._acc ? accountName(t._acc) : t.account || "")}</div></div>
+        <div class="row between"><div><div class="title">${t.dir === "Short" ? "▼" : "▲"} ${esc(t.instrument || "—")}</div>
+          <div class="meta">${niceDate(t.date)} ${esc(t.entryTime || t.exitTime || "")}</div></div>
           <div class="num ${cls(t.netPnl)}" style="font-weight:700;font-size:20px">${usd(t.netPnl)}</div></div>
       </div>
-      <div class="group-label">Setup</div>
-      ${chips("strat", setups, e.strat ?? [], { multi: true })}
-      <div class="group-label">Did you follow your plan?</div>
-      ${seg("adherence", [{ v: "followed", l: "Followed" }, { v: "broke", l: "Broke it" }, { v: "gamble", l: "Gamble" }], e.adherence ?? (isGamble(t) ? "gamble" : t.adherence || ""), { optional: true })}
-      <div class="group-label">How you felt</div>
-      ${chips("emo", EMOTIONS, e.emo ?? splitList((t.emo || "").replace(/ \+ /g, " | ")), { multi: true })}
-      <div class="group-label">Mistakes</div>
-      ${chips("mistake", MISTAKES.filter((m) => m !== "None"), e.mistake ?? splitList(t.mistake), { multi: true })}
+      <div class="strip">
+        ${seg("adherence", [{ v: "followed", l: "✓ Plan" }, { v: "broke", l: "✗ Broke" }, { v: "gamble", l: "Gamble" }], e.adherence ?? (isGamble(t) ? "gamble" : t.adherence || ""), { optional: true })}
+        ${chips("strat", setups.slice(0, 6), e.strat ?? [], { multi: true })}
+        ${chips("emo", emoTop.slice(0, 4), e.emo ?? emosOf(t), { multi: true })}
+      </div>
+      <details class="fold"><summary><span>More</span></summary>
+        ${chips("strat", setups.slice(6), e.strat ?? [], { multi: true })}
+        <div class="group-label">Mistakes</div>
+        ${chips("mistake", MISTAKES.filter((m) => m !== "None"), e.mistake ?? splitList(t.mistake), { multi: true })}
+      </details>
       <div class="row" style="gap:10px;margin-top:22px">
         <button type="button" class="btn grow" data-step="-1" ${i === 0 ? "disabled" : ""}>Back</button>
         <button type="button" class="btn grow" data-step="skip">Skip</button>
@@ -47,7 +51,7 @@ export function openQuickTag(list) {
   }
   function keep() {
     const t = queue[i];
-    const strat = chipValues(body, "strat");
+    const strat = [...new Set(chipValues(body, "strat"))];
     const adherence = segValue(body, "adherence") || "";
     const emo = chipValues(body, "emo");
     const mistake = chipValues(body, "mistake");

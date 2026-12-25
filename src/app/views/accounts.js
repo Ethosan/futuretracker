@@ -1,63 +1,50 @@
 // Accounts list, firm scorecard and the account page.
 import { app, accountById, txnsFor, saveRecords, saveTrades } from "../store.js";
-import { accountMetrics, accountName, STATUSES, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, tradesForAccount } from "../model.js";
+import { accountMetrics, accountName, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, moneyByFirm, ruleWarnings } from "../model.js";
 import { isoDate } from "../../format.js";
-import { esc, usd, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue } from "../ui.js";
-import { accountCard, accountsDash, tradeRow } from "./journal.js";
+import { esc, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue, money, rings, info } from "../ui.js";
+import { tradeRow } from "./journal.js";
+import { accountRow, accountRings, roomTone, metricsFor, sortAccounts } from "./parts.js";
 import { openAccountSheet, openTxnSheet } from "../sheets/account.js";
 import { lineChart } from "./charts.js";
 
 let tab = "active";
-let layout = "list";
 const TABS = [
   { v: "active", l: "Active" },
   { v: "evals", l: "Evals" },
   { v: "funded", l: "Funded" },
   { v: "closed", l: "Closed" },
-  { v: "all", l: "All" },
 ];
 const inTab = (a) =>
-  tab === "all" ||
   (tab === "active" && ACTIVE.has(a.status)) ||
   (tab === "evals" && ["pending", "eval", "passed"].includes(a.status)) ||
   (tab === "funded" && ["funded", "live"].includes(a.status)) ||
   (tab === "closed" && ["breached", "closed"].includes(a.status));
-const ORDER = Object.fromEntries(STATUSES.map((s, i) => [s.id, i]));
 
 export function renderAccounts(root) {
-  const cash = cashSummary(app.txns);
-  const list = app.accounts
-    .filter(inTab)
-    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.purchasedAt || "").localeCompare(a.purchasedAt || ""));
+  const cash = moneyByFirm(app.accounts, app.txns).total;
+  const rows = sortAccounts(metricsFor(app.accounts.filter(inTab)));
   const firms = scorecard();
   root.innerHTML = `
-    <div class="topbar"><div><h1>Accounts</h1><div class="sub">${app.accounts.filter((a) => ACTIVE.has(a.status)).length} active · ${app.accounts.length} in total</div></div>
+    <div class="topbar"><div><h1>Accounts</h1></div>
       <a class="btn primary small" href="#accounts/new">${icon("plus", 'style="width:16px;height:16px"')} Add</a></div>
-    <div class="grid four">
-      ${stat("Spent on fees", usd0(cash.spent))}
-      ${stat("Paid out", usd0(cash.received), cash.pending ? usd0(cash.pending) + " requested" : "")}
-      ${stat("Net", `<span class="${cls(cash.net)}">${usd0(cash.net, true)}</span>`)}
-      ${stat("Return on fees", cash.spent ? pct((cash.net / cash.spent) * 100) : "—")}
-    </div>
-    <div class="row" style="margin:18px 0 12px">${seg("acctab", TABS, tab)}</div>
-    <div class="row between" style="margin:0 2px 10px"><span class="small muted">${list.length} shown</span>${seg("layout", [{ v: "list", l: "List" }, { v: "cards", l: "Cards" }], layout).replace('class="seg"', 'class="seg inline"')}</div>
-    ${!list.length ? `<div class="empty"><h3>Nothing here</h3><p>Accounts you add show up by status.</p></div>` : layout === "list" ? accountsDash(list.map((a) => ({ a, m: accountMetrics(a, app.trades, app.txns) }))) : `<div class="grid cards">${list.map((a) => accountCard(a, accountMetrics(a, app.trades, app.txns))).join("")}</div>`}
+    ${cash.in || cash.out ? `<div class="card net-line"><div class="row between" style="align-items:baseline"><span class="label">Net</span><span class="small muted">${cash.out ? pct((cash.net / cash.out) * 100) + " on fees" : ""}</span></div>
+      <div class="nl-v num ${cls(cash.net)}">${money(cash.net, { sign: true })}</div>
+      <div class="io-bar"><i class="in" style="flex:${Math.max(cash.in, 1)}"></i><i class="out" style="flex:${Math.max(cash.out, 1)}"></i></div>
+      <div class="row between small"><span class="pos">In ${money(cash.in)}</span><span class="neg">Out ${money(cash.out)}</span></div></div>` : ""}
+    <div class="row" style="margin:16px 0 10px;gap:8px">${seg("acctab", TABS, tab)}<a class="chip-btn" href="#insights/compare" aria-label="Compare accounts">⇆</a></div>
+    ${rows.length ? `<div class="list accs">${rows.map(({ a, m }) => accountRow(a, m)).join("")}</div>` : `<div class="empty"><h3>Nothing here</h3></div>`}
     ${firms.length ? `<h2 class="section">By firm</h2><div class="list">${firms
       .map(
-        (f) => `<div class="item"><div class="grow"><div class="title">${esc(f.name)}</div><div class="meta">${f.n} account${f.n === 1 ? "" : "s"} · ${f.passed}/${f.decided || 0} passed${f.breached ? ` · ${f.breached} breached` : ""} · trading ${usd(f.pnl, { cents: false })}</div></div>
-        <div class="end"><div class="num ${cls(f.net)}" style="font-weight:600">${usd0(f.net, true)}</div><div class="meta">${usd0(f.spent)} in · ${usd0(f.received)} out</div></div></div>`,
+        (f) => `<div class="item firm">${rings([{ v: f.decided ? f.passed / f.decided : null, tone: "blue" }], 36)}<div class="grow"><div class="title">${esc(f.name)}</div><div class="meta">${f.decided ? `${f.passed} of ${f.decided} passed` : `${f.n} open`}</div></div>
+        <div class="end num ${cls(f.net)}" style="font-weight:650">${money(f.net, { sign: true })}</div></div>`,
       )
-      .join("")}</div><p class="caption">Net is payouts and refunds minus fees. Passed counts evaluations that reached funded or passed, out of those that finished.</p>` : ""}
+      .join("")}</div>` : ""}
   `;
   root.onclick = (e) => {
     const b = e.target.closest('[data-seg="acctab"] button');
     if (b) {
       tab = b.dataset.v;
-      renderAccounts(root);
-    }
-    const l = e.target.closest('[data-seg="layout"] button');
-    if (l) {
-      layout = l.dataset.v;
       renderAccounts(root);
     }
   };
@@ -66,16 +53,15 @@ export function renderAccounts(root) {
 function scorecard() {
   const by = new Map();
   for (const a of app.accounts) {
-    if (a.firm === "personal") continue;
+    if (a.firm === "personal" || a.firm === "paper") continue;
     const k = a.firmName || a.firm || "Other";
-    const f = by.get(k) || { name: k, n: 0, passed: 0, decided: 0, breached: 0, spent: 0, received: 0, net: 0, pnl: 0, ids: [] };
+    const f = by.get(k) || { name: k, n: 0, passed: 0, decided: 0, breached: 0, spent: 0, received: 0, net: 0, ids: [] };
     f.n++;
     f.ids.push(a.id);
     const reached = a.passedAt || a.fundedAt || ["passed", "funded", "live"].includes(a.status);
     if (reached) f.passed++;
     if (reached || a.status === "breached" || a.status === "closed") f.decided++;
     if (a.status === "breached") f.breached++;
-    f.pnl += tradesForAccount(a, app.trades).reduce((s, t) => s + t.netPnl, 0);
     by.set(k, f);
   }
   for (const f of by.values()) {
@@ -84,9 +70,6 @@ function scorecard() {
   }
   return [...by.values()].sort((a, b) => b.n - a.n);
 }
-
-const stat = (label, value, hint = "") =>
-  `<div class="card stat"><div class="label">${esc(label)}</div><div class="value">${value}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ""}</div>`;
 
 const NEXT = {
   pending: [["eval", "Activate"]],
@@ -110,14 +93,23 @@ export function renderAccount(root, id) {
   const txns = txnsFor(a.id);
   const allTrades = app.enriched.filter((t) => t.account === a.label).sort((x, y) => (y.date + (y.entryTime || "")).localeCompare(x.date + (x.entryTime || "")));
   const cash = cashSummary(app.txns, [a]);
-  const meterRows = [];
-  if (m.roomPct != null)
-    meterRows.push(meter("Drawdown room", `${usd0(m.room)} above ${usd0(m.floor)}`, m.roomPct, m.roomPct < 0.25 ? "neg" : m.roomPct < 0.5 ? "warn" : "pos", `${labelDd(r.ddType)} ${usd0(r.dd)}${r.lockFloor ? `, stops trailing at ${usd0(r.lockFloor)}` : ""}${r.ddType === "intraday" ? ". Worked out from closed trades, so open-trade dips aren't included." : ""}`));
-  if (m.phase === "eval" && m.target) meterRows.push(meter("Profit target", `${usd0(Math.max(0, m.pnl))} of ${usd0(m.target)}`, Math.min(1, m.targetPct), "pos"));
-  if (m.dll) meterRows.push(meter("Daily loss left today", `${usd0(m.dllRoom)} of ${usd0(m.dll)}`, Math.max(0, m.dllRoom / m.dll), m.dllRoom / m.dll < 0.3 ? "neg" : "pos"));
-  if (m.consistencyLimit)
-    meterRows.push(meter("Consistency", m.consistency == null ? "No profit yet" : `Best day is ${pct(m.consistency)} of profit, limit ${m.consistencyLimit}%`, m.consistency == null ? 0 : Math.min(1, m.consistency / m.consistencyLimit), m.consistencyOk ? "pos" : "neg"));
-  if (m.minDays) meterRows.push(meter(m.phase === "eval" ? "Trading days" : "Winning days this payout cycle", m.phase === "eval" ? `${m.tradingDays} of ${m.minDays}` : `${m.winDays ?? 0} of ${m.minDays}${r.winningDayMin ? ` (days ≥ ${usd0(r.winningDayMin)})` : ""}`, Math.min(1, (m.phase === "eval" ? m.tradingDays : m.winDays || 0) / m.minDays), "pos"));
+  const rg = accountRings(a, m);
+  const ringItems = [];
+  if (m.roomPct != null) ringItems.push({ label: "Drawdown", v: m.roomPct, tone: roomTone(m.roomPct), text: money(m.room), note: `${labelDd(r.ddType)} ${usd0(r.dd)}. Floor ${usd0(m.floor)}${r.lockFloor ? `, stops trailing at ${usd0(r.lockFloor)}` : ""}.` });
+  if (m.dll) ringItems.push({ label: "Daily", v: Math.max(0, m.dllRoom / m.dll), tone: m.dllRoom / m.dll < 0.3 ? "neg" : "pos", text: money(m.dllRoom), note: `Daily loss limit ${usd0(m.dll)}.` });
+  if (rg.target != null) ringItems.push({ label: "Target", v: rg.target, tone: "blue", text: Math.round(rg.target * 100) + "%", note: `${usd0(Math.max(0, m.pnl))} of ${usd0(m.target)}${m.minDays ? `, ${m.tradingDays} of ${m.minDays} days` : ""}.` });
+  if (rg.payout != null) ringItems.push({ label: "Payout", v: rg.payout, tone: "teal", text: Math.round(rg.payout * 100) + "%", note: `${m.winDays ?? m.tradingDays} of ${m.minDays || "?"} days${r.minPayout ? `, min payout ${usd0(r.minPayout)}` : ""}.` });
+  if (m.consistencyLimit) ringItems.push({ label: "Consistency", v: m.consistency == null ? 0 : Math.min(1, m.consistency / m.consistencyLimit), tone: m.consistencyOk ? "pos" : "neg", text: m.consistency == null ? "—" : Math.round(m.consistency) + "%", note: `Best day as a share of profit. Limit ${m.consistencyLimit}%.` });
+  const warn = ruleWarnings(a, m)[0];
+  const banner = warn
+    ? `<div class="banner ${warn.level >= 2 ? "warn" : ""}"><div class="grow">${esc(warn.text[0].toUpperCase() + warn.text.slice(1))}</div></div>`
+    : m.hints.find((h) => h.kind === "passed" || h.kind === "payout")
+      ? `<div class="banner good"><div class="grow">${m.hints.find((h) => h.kind === "passed") ? "Target reached" : "Payout looks ready"}</div></div>`
+      : a.autoCreated && !a.checked
+        ? `<div class="banner"><div class="grow">Read as ${esc([a.firmName, a.planName, a.size ? shortSize(a.size) : ""].filter(Boolean).join(" "))}${info(a.sourceLabel ? "From the name: " + a.sourceLabel : "Set up from its name")}</div><button class="btn small primary" data-looks-right>Looks right</button></div>`
+        : "";
+  const next = (NEXT[a.status] || [])[0];
+  const more = (NEXT[a.status] || []).slice(1);
 
   const dates = [
     ["Bought", a.purchasedAt],
@@ -134,42 +126,36 @@ export function renderAccount(root, id) {
 
   root.innerHTML = `
     <a class="back" href="#accounts">${icon("back", 'style="width:18px;height:18px"')} Accounts</a>
-    <div class="topbar"><div class="grow"><h1 class="ellipsis">${esc(accountName(a))}</h1><div class="sub">${esc(a.label)}${a.platform ? " · " + esc(a.platform) : ""} · <span class="pill s-${a.status}">${STATUS[a.status].label}</span></div></div>
-      <button class="btn small" data-edit>${icon("edit", 'style="width:16px;height:16px"')} Edit</button></div>
-    ${a.autoCreated && !a.checked ? `<div class="card nudge" style="margin-top:10px"><div class="grow"><b>Set up from its name</b><div class="small muted">${a.sourceLabel ? `"${esc(a.sourceLabel)}" read as ` : ""}${esc([a.firmName, a.planName, a.size ? shortSize(a.size) : ""].filter(Boolean).join(" "))}. Is that right?</div></div><button class="btn small primary" data-looks-right>Looks right</button></div>` : ""}
-    ${m.hints.map((h) => `<div class="hint-line ${h.kind}">${esc(h.text)}</div>`).join("")}
-    <div class="row wrap" style="margin-top:12px">${(NEXT[a.status] || []).map(([s, l]) => `<button class="btn small ${s === "breached" ? "danger" : ""}" data-status="${s}">${esc(l)}</button>`).join("")}</div>
-    <div class="grid four" style="margin-top:14px">
-      ${stat(a.size ? "Balance" : "Net P&L", a.size ? usd0(m.balance) : `<span class="${cls(m.pnl)}">${usd(m.pnl)}</span>`, m.from ? "Since " + niceDate(m.from) : "")}
-      ${stat(m.phase === "eval" ? "Profit" : "Profit this stage", `<span class="${cls(m.pnl)}">${usd(m.pnl, { cents: false })}</span>`, `${m.trades} trades · ${m.tradingDays} days`)}
-      ${stat("Today", `<span class="${cls(m.todayPnl)}">${usd(m.todayPnl, { cents: false })}</span>`)}
-      ${stat("Paid out", usd0(cash.received), cash.pending ? usd0(cash.pending) + " requested" : m.payouts ? m.payouts + " payouts" : "")}
-    </div>
-    ${meterRows.length ? `<div class="card" style="margin-top:12px"><div class="meters" style="margin-top:0">${meterRows.join("")}</div></div>` : a.firm !== "personal" ? `<div class="banner" style="margin-top:12px"><div class="grow">Add the plan, size and rules to see drawdown, target and payout tracking.</div><button class="btn small" data-edit>Add rules</button></div>` : ""}
-    ${m.daily.length > 1 ? `<div class="card" style="margin-top:12px"><div class="small muted" style="margin-bottom:8px">Balance by day</div><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
-    <h2 class="section">Money <span class="row"><button class="link" data-add-txn="Payout">Add payout</button><button class="link" data-add-txn="Reset fee" style="margin-left:14px">Add fee</button></span></h2>
-    <div class="card"><dl class="kv">
-      <dt>Price paid</dt><dd>${a.cost != null ? usd0(a.cost) : "—"}${a.fundedBy ? ` · ${esc(a.fundedBy)}` : ""}</dd>
-      <dt>All fees</dt><dd>${usd0(cash.spent)}</dd>
-      <dt>Payouts received</dt><dd>${usd0(cash.received)}</dd>
-      <dt>Net</dt><dd class="${cls(cash.net)}">${usd0(cash.net, true)}</dd>
-      ${r.split ? `<dt>Profit split</dt><dd>${esc(r.split)}</dd>` : ""}
-      ${r.minPayout || r.payoutCap ? `<dt>Payouts</dt><dd>${[r.minPayout ? "min " + usd0(r.minPayout) : "", r.payoutCap ? "cap " + usd0(r.payoutCap) : ""].filter(Boolean).join(", ")}</dd>` : ""}
-    </dl></div>
-    ${txns.length ? `<div class="list" style="margin-top:12px">${txns
-      .map((t) => `<button class="item" data-txn="${t.id}"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Requested</span>` : ""}</div><div class="meta">${esc(niceDate(t.date))}${t.note ? " · " + esc(t.note) : ""}</div></div><div class="end num ${INCOME.has(t.type) ? "pos" : ""}">${INCOME.has(t.type) ? "+" : "−"}${usd0(t.amount)}</div></button>`)
-      .join("")}</div>` : ""}
-    <h2 class="section">Timeline</h2>
-    <div class="card"><dl class="kv">${dates.map(([k, d]) => `<dt>${esc(k)}</dt><dd>${esc(niceDate(d))}</dd>`).join("")}${lifeDays != null ? `<dt>Duration</dt><dd>${lifeDays} days</dd>` : ""}</dl></div>
-    ${a.firm !== "personal" ? `<h2 class="section">Rules</h2><div class="card"><dl class="kv">
-      <dt>Stage</dt><dd>${{ eval: "Evaluation", funded: "Funded", live: "Live" }[currentPhase(a)]}</dd>
-      ${row("Start balance", r.start && usd0(r.start))}${row("Profit target", r.target && usd0(r.target))}${row("Max drawdown", r.dd && `${usd0(r.dd)} ${labelDd(r.ddType).toLowerCase()}`)}
-      ${row("Stops trailing at", r.lockFloor && usd0(r.lockFloor))}${row("Daily loss limit", r.dll && usd0(r.dll))}${row("Consistency", r.consistency && r.consistency + "%")}
-      ${row("Minimum days", r.minDays)}${row("Max size", r.maxContracts)}
-    </dl><p class="caption" style="margin:10px 0 0">${a.plan ? "From the firm's published rules when you added it. Edit to match your account." : "Entered by you."}</p></div>` : ""}
-    ${a.notes ? `<h2 class="section">Notes</h2><div class="card" style="white-space:pre-wrap">${esc(a.notes)}</div>` : ""}
-    <h2 class="section">Trades <span class="row">${allTrades.length ? `<button class="link" data-move>Move trades</button>` : ""}</span></h2>
-    ${allTrades.length ? `<div class="list">${allTrades.slice(0, 200).map(tradeRow).join("")}</div>` : `<div class="empty"><p>No trades with Account ID “${esc(a.label)}” yet.</p></div>`}
+    <div class="topbar"><div class="grow"><h1 class="ellipsis">${esc(accountName(a))}</h1><div class="sub"><span class="pill s-${a.status}">${STATUS[a.status].label}</span></div></div>
+      <button class="icon-btn" data-edit aria-label="Edit">${icon("edit")}</button></div>
+    ${banner}
+    <div class="acc-head"><div><div class="label">${a.size ? "Balance" : "Net"}</div><div class="ah-v num">${a.size ? money(m.balance) : `<span class="${cls(m.pnl)}">${money(m.pnl, { sign: true })}</span>`}</div></div>
+      <div class="end"><div class="label">Today</div><div class="num ${cls(m.todayPnl)}" style="font-weight:650;font-size:19px">${money(m.todayPnl, { sign: true })}</div></div></div>
+    ${next || more.length ? `<div class="row" style="gap:8px;margin-top:10px">${next ? `<button class="btn small ${next[0] === "breached" ? "danger" : "primary"}" data-status="${next[0]}">${esc(next[1])}</button>` : ""}${more.length ? `<button class="icon-btn" data-more-status aria-label="More">${icon("more")}</button>` : ""}</div>` : ""}
+    ${ringItems.length ? `<div class="ring-row">${ringItems.map((x) => `<div class="rr">${rings([{ v: x.v, tone: x.tone }], 64)}<b class="num">${esc(x.text)}</b><span>${esc(x.label)}${info(x.note)}</span></div>`).join("")}</div>` : a.firm !== "personal" ? `<div class="banner" style="margin-top:12px"><div class="grow">No rules yet</div><button class="btn small" data-edit>Add rules</button></div>` : ""}
+    ${m.daily.length > 1 ? `<div class="card chart-card" style="margin-top:14px"><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
+    <details class="fold"><summary><span>Money</span><span class="num">In ${money(cash.received)} · Out ${money(cash.spent)} · <b class="${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></summary>
+      <div class="row" style="gap:8px;margin:4px 2px 10px"><button class="btn small" data-add-txn="Payout">Add payout</button><button class="btn small" data-add-txn="Reset fee">Add fee</button></div>
+      ${txns.length ? `<div class="list">${txns
+        .map((t) => `<button class="item" data-txn="${t.id}"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Requested</span>` : ""}</div><div class="meta">${esc(niceDate(t.date))}</div></div><div class="end num ${INCOME.has(t.type) ? "pos" : ""}">${INCOME.has(t.type) ? "+" : "−"}${money(t.amount)}</div></button>`)
+        .join("")}</div>` : ""}
+    </details>
+    <details class="fold"><summary><span>Details</span></summary>
+      <div class="card"><dl class="kv">
+        <dt>Account ID</dt><dd>${esc(a.label)}</dd>${a.platform ? `<dt>Platform</dt><dd>${esc(a.platform)}</dd>` : ""}
+        <dt>Price paid</dt><dd>${a.cost != null ? usd0(a.cost) : "—"}${a.fundedBy ? ` · ${esc(a.fundedBy)}` : ""}</dd>
+        ${dates.map(([k, d]) => `<dt>${esc(k)}</dt><dd>${esc(niceDate(d))}</dd>`).join("")}${lifeDays != null ? `<dt>Duration</dt><dd>${lifeDays} days</dd>` : ""}
+      </dl></div>
+      ${a.firm !== "personal" ? `<div class="card"><dl class="kv">
+        <dt>Stage</dt><dd>${{ eval: "Evaluation", funded: "Funded", live: "Live" }[currentPhase(a)]}</dd>
+        ${row("Start balance", r.start && usd0(r.start))}${row("Profit target", r.target && usd0(r.target))}${row("Max drawdown", r.dd && `${usd0(r.dd)} ${labelDd(r.ddType).toLowerCase()}`)}
+        ${row("Stops trailing at", r.lockFloor && usd0(r.lockFloor))}${row("Daily loss limit", r.dll && usd0(r.dll))}${row("Consistency", r.consistency && r.consistency + "%")}
+        ${row("Minimum days", r.minDays)}${row("Max size", r.maxContracts)}${row("Profit split", r.split)}${row("Min payout", r.minPayout && usd0(r.minPayout))}${row("Payout cap", r.payoutCap && usd0(r.payoutCap))}
+      </dl></div>` : ""}
+      ${a.notes ? `<div class="card" style="white-space:pre-wrap">${esc(a.notes)}</div>` : ""}
+    </details>
+    <div class="h-head"><h2>Trades</h2><span class="row" style="gap:14px">${allTrades.length > 1 ? `<button class="link" data-move>Move</button>` : ""}${allTrades.length > 5 ? `<button class="link" data-all-trades>All ${allTrades.length}</button>` : ""}</span></div>
+    ${allTrades.length ? `<div class="list" data-trade-list>${allTrades.slice(0, 5).map(tradeRow).join("")}</div>` : `<div class="empty"><p>No trades yet</p></div>`}
   `;
   const canvas = root.querySelector("[data-chart]");
   if (canvas) {
@@ -183,7 +169,11 @@ export function renderAccount(root, id) {
       toast("Thanks, noted");
     }
     const st = e.target.closest("[data-status]")?.dataset.status;
-    if (st) {
+    if (st) await setStatus(st);
+    clickMore(e);
+  };
+  async function setStatus(st) {
+    {
       const upd = { ...a, status: st };
       const k = DATE_FOR[st];
       if (st === "eval" && a.status === "breached") upd.resets = [...(a.resets || []), isoDate()];
@@ -196,11 +186,28 @@ export function renderAccount(root, id) {
       toast(STATUS[st].label);
       if (st === "eval" && a.status === "breached") openTxnSheet(a, null, "Reset fee");
     }
+  }
+  function clickMore(e) {
     const add = e.target.closest("[data-add-txn]")?.dataset.addTxn;
     if (add) openTxnSheet(a, null, add);
     const tx = e.target.closest("[data-txn]")?.dataset.txn;
     if (tx) openTxnSheet(a, app.txns.find((t) => t.id === tx));
     if (e.target.closest("[data-move]")) openMoveSheet(a, allTrades);
+    if (e.target.closest("[data-all-trades]")) {
+      root.querySelector("[data-trade-list]").innerHTML = allTrades.slice(0, 300).map(tradeRow).join("");
+      e.target.closest("[data-all-trades]").remove();
+    }
+    if (e.target.closest("[data-more-status]")) {
+      const body = document.createElement("div");
+      body.innerHTML = `<div class="list" style="margin-top:12px">${more.map(([s2, l]) => `<button class="item" data-pick="${s2}"><div class="grow title ${s2 === "breached" ? "neg" : ""}">${esc(l)}</div></button>`).join("")}</div>`;
+      const d = openSheet({ title: "Change status", body, cancelLabel: "Close" });
+      body.onclick = (ev) => {
+        const p2 = ev.target.closest("[data-pick]")?.dataset.pick;
+        if (!p2) return;
+        d.close();
+        setStatus(p2);
+      };
+    }
   };
 }
 

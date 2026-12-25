@@ -6,7 +6,8 @@ import { saveConfig, getStore } from "../state.js";
 import { getToken, tokenExpired } from "../google/auth.js";
 import { findOrCreateSpreadsheet } from "../google/sheets.js";
 import { icon, toast } from "./ui.js";
-import { renderToday, renderTrades, openTradeDetail } from "./views/journal.js";
+import { renderTrades, openTradeDetail } from "./views/journal.js";
+import { renderHome } from "./views/home.js";
 import { renderAccounts, renderAccount } from "./views/accounts.js";
 import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
@@ -22,13 +23,15 @@ if (params.has("connect") || params.has("draft")) location.replace("/classic.htm
 const OLD_HASH = { "#heatmap": "#today", "#log-trade": "#today", "#trade-log": "#trades", "#stats": "#insights", "#charts": "#insights", "#review": "#insights", "#finance": "#accounts" };
 if (OLD_HASH[location.hash]) history.replaceState(null, "", location.pathname + location.search + OLD_HASH[location.hash]);
 
+// Home sits in the middle of the phone's tab bar; the sidebar lists it first.
 const TABS = [
-  { id: "today", label: "Today", icon: "today" },
   { id: "trades", label: "Trades", icon: "trades" },
   { id: "accounts", label: "Accounts", icon: "accounts" },
+  { id: "today", label: "Home", icon: "home" },
   { id: "insights", label: "Insights", icon: "insights" },
   { id: "settings", label: "Settings", icon: "settings" },
 ];
+const SIDE = [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]];
 
 initApp();
 const root = document.getElementById("app");
@@ -70,13 +73,13 @@ function shell() {
     <div class="shell">
       <nav class="sidebar" aria-label="Main">
         <div class="brand"><img src="icon-192.png" alt=""> FutureTracker</div>
-        ${TABS.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}${t.label}</a>`).join("")}
+        ${SIDE.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}${t.label}</a>`).join("")}
         <div class="spacer"></div>
         <button class="btn primary block" data-new-trade>${icon("plus", 'style="width:18px;height:18px"')} Log trade</button>
         ${app.demo ? `<a class="btn block" style="margin-top:8px" href="/">Leave demo</a>` : ""}
       </nav>
       <main class="main" id="view" tabindex="-1"></main>
-      <nav class="tabbar" aria-label="Main">${TABS.map((t) => `<a class="tab" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span></a>`).join("")}</nav>
+      <nav class="tabbar" aria-label="Main">${TABS.map((t) => `<a class="tab${t.id === "today" ? " home" : ""}" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span></a>`).join("")}</nav>
       <button class="fab" data-new-trade aria-label="Log a trade">${icon("plus")}</button>
     </div>
     <div class="banner update-banner" id="update-banner" hidden><span class="grow">A new version is ready.</span><button class="btn small primary" id="update-btn">Reload</button></div>`;
@@ -85,7 +88,8 @@ function shell() {
 let stillRender = false;
 function route() {
   const hash = location.hash.slice(1) || "today";
-  const [name, arg] = hash.split("/");
+  let [name, arg] = hash.split("/");
+  if (name === "home") name = "today";
   const view = document.getElementById("view");
   if (!view) return;
   const tab = name === "account" ? "accounts" : name;
@@ -111,9 +115,9 @@ function route() {
   } else if (name === "account") renderAccount(section, arg);
   else if (name === "insights") renderInsights(section, arg);
   else if (name === "settings") renderSettings(section);
-  else renderToday(section);
+  else renderHome(section);
   const fab = document.querySelector(".fab");
-  if (fab) fab.hidden = name === "settings";
+  if (fab) fab.hidden = false;
   if (!stillRender) reveal(section);
 }
 
@@ -176,6 +180,24 @@ document.addEventListener("click", (e) => {
       .catch(() => toast("Sign-in didn't finish.", true));
 });
 
+addEventListener("tj2:redraw", () => {
+  stillRender = true;
+  route();
+  stillRender = false;
+});
+
+// A small (i) shows its note; the date chip sets the range.
+document.addEventListener("click", (e) => {
+  const i = e.target.closest("[data-info]");
+  if (i) toast(i.dataset.info);
+});
+document.addEventListener("change", (e) => {
+  if (e.target.matches("[data-range-select]")) {
+    if (e.target.value === "custom") openFilterSheet();
+    else setFilters({ range: e.target.value });
+  }
+});
+
 // Keyboard: N for a new trade on desktop.
 addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector("dialog[open]") && !/input|textarea|select/i.test(document.activeElement?.tagName)) {
@@ -188,12 +210,12 @@ function onboarding() {
   root.innerHTML = `<div class="onboard main">
     <img src="icon-192.png" alt="">
     <h1>FutureTracker</h1>
-    <p class="muted">Every prop account, every trade and what it all adds up to. Choose where your journal lives.</p>
+    <p class="muted">Where should your journal live?</p>
     <div class="list">
-      <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">A private sheet in your Drive. Same journal on phone and computer.</div></div>${icon("chev", 'class="chev"')}</button>
-      <button class="item" data-setup="local"><div class="grow"><div class="title">This device only</div><div class="meta">Nothing leaves this browser.</div></div>${icon("chev", 'class="chev"')}</button>
-      <a class="item" href="/classic.html"><div class="grow"><div class="title">Apps Script sheet</div><div class="meta">Set up in the classic view</div></div>${icon("chev", 'class="chev"')}</a>
-      <a class="item" href="/?demo"><div class="grow"><div class="title">Look around first</div><div class="meta">Demo with made-up accounts</div></div>${icon("chev", 'class="chev"')}</a>
+      <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Phone + computer</div></div>${icon("chev", 'class="chev"')}</button>
+      <button class="item" data-setup="local"><div class="grow"><div class="title">This device only</div><div class="meta">Private</div></div>${icon("chev", 'class="chev"')}</button>
+      <a class="item" href="/classic.html"><div class="grow"><div class="title">Apps Script sheet</div><div class="meta">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/?demo"><div class="grow"><div class="title">Look around first</div><div class="meta">Demo</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     <p class="form-error" id="setup-error" hidden></p>
   </div>`;

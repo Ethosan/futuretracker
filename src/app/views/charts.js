@@ -22,7 +22,7 @@ function base() {
   };
 }
 
-export function lineChart(canvas, labels, values, floor = null, { r = false } = {}) {
+export function lineChart(canvas, labels, values, floor = null, { r = false, bare = false } = {}) {
   charts.get(canvas)?.destroy();
   const up = (values.at(-1) ?? 0) >= (values[0] ?? 0);
   const color = css(up ? "--pos" : "--neg");
@@ -34,6 +34,17 @@ export function lineChart(canvas, labels, values, floor = null, { r = false } = 
   try {
     const options = base();
     if (r) options.scales.y.ticks.callback = (v) => Number(v).toFixed(1) + "R";
+    // A quiet backdrop curve: no axes, no tooltips, nothing to tap.
+    if (bare) {
+      options.scales.x.display = false;
+      options.scales.y.display = false;
+      options.plugins.tooltip = { enabled: false };
+      options.events = [];
+      options.layout = { padding: { top: 6, bottom: 0 } };
+      datasets[0].backgroundColor = color + "1f";
+      datasets[0].borderWidth = 2.5;
+      datasets[0].tension = 0.35;
+    }
     c = new Chart(canvas, { type: "line", data: { labels, datasets }, options });
   } catch {
     return null;

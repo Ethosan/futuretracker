@@ -19,7 +19,7 @@
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Today", "short_name": "Today", "url": "/#today", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Home", "short_name": "Home", "url": "/#today", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Trade log", "short_name": "Trades", "url": "/#trades", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Accounts", "short_name": "Accounts", "url": "/#accounts", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ],

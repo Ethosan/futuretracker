@@ -7,9 +7,9 @@ import {
 } from "../analytics.js";
 import { summarize, mistakeCost } from "../../stats.js";
 import { isoDate } from "../../format.js";
-import { accountMetrics, accountName, ACTIVE, INCOME, cashSummary } from "../model.js";
-import { esc, usd, usd0, cls, pct, niceDate, openSheet, toast, chips, bindChips, chipValues } from "../ui.js";
-import { filterBar } from "./journal.js";
+import { accountMetrics, accountName, ACTIVE, INCOME, moneyByFirm } from "../model.js";
+import { esc, usd, usd0, cls, pct, niceDate, openSheet, toast, chips, bindChips, chipValues, money, info, icon } from "../ui.js";
+import { filterBar, tradeRow } from "./journal.js";
 import { lineChart, barChart, multiLine, inOutChart, rLine } from "./charts.js";
 import { openQuickTag } from "../sheets/quicktag.js";
 import { openTxnSheet } from "../sheets/account.js";
@@ -18,23 +18,23 @@ export const TABS = [
   ["overview", "Overview"],
   ["time", "Time"],
   ["setups", "Setups"],
-  ["behavior", "Behavior"],
-  ["weekly", "Weekly"],
-  ["compare", "Compare"],
+  ["behavior", "Behaviour"],
   ["money", "Money"],
 ];
+// Opened from elsewhere: Weekly from Home, Compare from Accounts.
+const HIDDEN = { weekly: "Weekly review", compare: "Compare" };
 
 const ui = { tab: "overview", dim: "hour", view: "curve", unit: "usd", tz: "local", timeDim: "weekday", compare: null };
 
 export function renderInsights(root, tab) {
-  if (tab && TABS.some(([id]) => id === tab)) ui.tab = tab;
+  if (tab && (TABS.some(([id]) => id === tab) || HIDDEN[tab])) ui.tab = tab;
   const list = applyFilters(app.enriched, app.filters);
   const k = kpis(list);
-  const body = { overview, time, setups, behavior, weekly, compare, money }[ui.tab](list, k);
+  const body = { overview, time, setups, behavior, weekly, compare, money: moneyTab }[ui.tab](list, k);
 
   root.innerHTML = `
-    <div class="topbar"><div><h1>Insights</h1><div class="sub">${ui.tab === "money" ? `${app.txns.length} fees and payouts` : `${list.length} trades over ${k.days} days`}</div></div></div>
-    <nav class="tabs" aria-label="Insights">${TABS.map(([id, l]) => `<button data-tab="${id}" aria-pressed="${ui.tab === id}">${l}</button>`).join("")}</nav>
+    ${HIDDEN[ui.tab] ? `<a class="back" href="${ui.tab === "compare" ? "#accounts" : "#today"}">${icon("back", 'style="width:18px;height:18px"')} ${ui.tab === "compare" ? "Accounts" : "Home"}</a><div class="topbar"><div><h1>${HIDDEN[ui.tab]}</h1></div></div>` : `<div class="topbar"><div><h1>Insights</h1></div></div>
+    <nav class="tabs" aria-label="Insights">${TABS.map(([id, l]) => `<button data-tab="${id}" aria-pressed="${ui.tab === id}">${l}</button>`).join("")}</nav>`}
     ${ui.tab === "money" || ui.tab === "compare" ? "" : filterBar()}
     ${body.html}`;
   body.after?.(root, list);
@@ -71,62 +71,68 @@ export function renderInsights(root, tab) {
   };
 }
 
-const stat = (label, value, hint = "") =>
-  `<div class="card stat"><div class="label">${esc(label)}</div><div class="value">${value}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ""}</div>`;
-const empty = { html: `<div class="empty"><h3>No trades match</h3><p>Change the filter to see your numbers.</p></div>` };
+const stat = (label, value) => `<div class="card stat"><div class="label">${esc(label)}</div><div class="value">${value}</div></div>`;
+const empty = { html: `<div class="empty"><h3>No trades</h3></div>` };
 const ratio = (x, d = 2) => (x == null ? "—" : isFinite(x) ? x.toFixed(d) : "∞");
 const rText = (r) => (r == null ? "—" : (r >= 0 ? "+" : "") + r.toFixed(2) + "R");
 
+// Bar and dollars only; a tap shows trades, win rate and anything extra.
 function bars(rows, { extra = () => "" } = {}) {
-  if (!rows.length) return `<p class="caption" style="margin:0 4px">Nothing to show yet.</p>`;
+  if (!rows.length) return "";
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.net)));
   return `<div class="list bk">${rows
     .map(
-      (r) => `<div class="bk-row"><span class="k" title="${esc(r.key)}">${esc(r.key)}</span>
+      (r) => `<button class="bk-row" data-info="${esc(`${r.key}: ${r.n} trades, ${pct(r.winRate)} wins, ${usd(r.avg, { cents: false })} each${extra(r)}`)}"><span class="k">${esc(r.key)}</span>
       <span class="bk-track"><span class="mid"></span><i class="${r.net >= 0 ? "p" : "n"}" style="width:${((Math.abs(r.net) / max) * 50).toFixed(1)}%"></i></span>
-      <span class="v"><span class="${cls(r.net)}">${usd(r.net, { cents: false })}</span><small>${r.n} · ${pct(r.winRate)} W${extra(r)}</small></span></div>`,
+      <span class="v num ${cls(r.net)}">${money(r.net, { sign: true })}</span></button>`,
     )
     .join("")}</div>`;
 }
 
-// Overview: the headline, the curve and what sits behind the result.
+// Overview: three numbers, the curve, the best and worst group. The rest under More stats.
 function overview(list, k) {
   if (!list.length) return empty;
   const b = beyond(list);
   const rows = breakdown(list, ui.dim);
-  const best = rows.filter((r) => r.n >= 3).sort((a, c) => c.avg - a.avg)[0];
-  const worst = rows.filter((r) => r.n >= 3).sort((a, c) => a.avg - c.avg)[0];
+  const ranked = rows.filter((r) => r.n >= 3 && r.key !== "Not set");
+  const best = [...ranked].sort((a, c) => c.avg - a.avg)[0];
+  const worst = [...ranked].sort((a, c) => a.avg - c.avg)[0];
+  const sess = breakdown(list, "session").filter((r) => r.n >= 3 && r.key !== "Not set");
+  const sBest = [...sess].sort((a, c) => c.avg - a.avg)[0];
+  const day = breakdown(list, "weekday").filter((r) => r.n >= 3);
+  const dWorst = [...day].sort((a, c) => a.avg - c.avg)[0];
   return {
     html: `
-    <div class="grid four" style="margin-top:6px">
-      ${stat("Net P&L", `<span class="${cls(k.net)}">${usd(k.net, { cents: false })}</span>`, `${usd(k.avg)} per trade`)}
-      ${stat("Win rate", pct(k.winRate), `${k.wins} W · ${k.losses} L`)}
-      ${stat("Profit factor", ratio(k.profitFactor), `Expectancy ${usd(k.expectancy)}`)}
-      ${stat("Avg R", rText(k.avgR), k.rCount ? `${k.rCount} trades with a stop` : "Add a stop to see R")}
-      ${stat("Plan followed", b.adherence == null ? "—" : pct(b.adherence * 100), b.adherenceKnown ? `${b.adherenceKnown} trades marked` : "Mark trades to see this")}
-      ${stat("Reviewed", b.reviewed == null ? "—" : pct(b.reviewed * 100), "Trades with tags or notes")}
-      ${stat("Avg win / loss", `<span class="pos">${usd0(k.avgWin)}</span> / <span class="neg">${usd0(Math.abs(k.avgLoss))}</span>`, `Green days ${k.greenDays} of ${k.days}`)}
-      ${stat("Max drawdown", `<span class="neg">${usd0(k.maxDrawdown)}</span>`, "Peak to low, closed trades")}
+    <div class="grid three" style="margin-top:6px">
+      ${stat("Net", `<span class="${cls(k.net)}">${money(k.net, { sign: true })}</span>`)}
+      ${stat("Win rate", pct(k.winRate))}
+      ${stat("Profit factor", ratio(k.profitFactor))}
     </div>
-    <div class="card" style="margin-top:12px">
+    <div class="card chart-card" style="margin-top:12px">
       <div class="row between" style="margin-bottom:10px;gap:8px">
         <div class="seg inline" data-view><button data-v="curve" aria-pressed="${ui.view === "curve"}">Curve</button><button data-v="daily" aria-pressed="${ui.view === "daily"}">Daily</button></div>
         ${ui.view === "curve" ? `<div class="seg inline" data-unit><button data-v="usd" aria-pressed="${ui.unit === "usd"}">$</button><button data-v="r" aria-pressed="${ui.unit === "r"}">R</button></div>` : ""}
       </div>
       <div class="chart-box"><canvas data-chart></canvas></div>
-      ${ui.unit === "r" && ui.view === "curve" && !k.rCount ? `<p class="caption">R needs a stop on the trade. None of these trades have one.</p>` : ""}
     </div>
-    <h2 class="section">Behind the result</h2>
-    <div class="grid two">
-      ${stat("Payoff", ratio(b.payoff), "Average win against average loss")}
-      ${stat("Best day's share", b.bestDayShare == null ? "—" : pct(b.bestDayShare * 100), b.bestDay[0] ? `${usd0(b.bestDay[1])} on ${niceDate(b.bestDay[0])}` : "")}
-      ${stat("Without the best trade", `<span class="${cls(b.withoutBest)}">${usd(b.withoutBest, { cents: false })}</span>`, b.bestTrade ? `Best trade ${usd0(b.bestTrade.netPnl)}` : "")}
-      ${stat("Drawdown", b.inDrawdown ? `<span class="neg">${usd0(b.drawdownNow)} down</span>` : `<span class="pos">At the high</span>`, b.maxDd ? `Worst ${usd0(b.maxDd)}${b.longestDdDays ? ` · ${b.longestDdDays} days to recover` : ""}` : "No drawdown yet")}
-    </div>
-    <h2 class="section">Break it down</h2>
-    <label class="picker" style="margin-bottom:10px"><span class="muted" style="font-weight:500">By</span><select data-dims aria-label="Break down by">${DIMENSIONS.map((d) => `<option value="${d.id}" ${d.id === ui.dim ? "selected" : ""}>${esc(d.label)}</option>`).join("")}</select><span class="faint">▾</span></label>
-    <div class="chips" style="margin-bottom:6px">${["hour", "weekday", "session", "location", "confidence", "gamble"].map((id) => `<button class="chip" data-dim="${id}" aria-pressed="${id === ui.dim}">${esc(DIMENSIONS.find((d) => d.id === id).label)}</button>`).join("")}</div>
-    ${best && worst && best !== worst ? `<p class="caption" style="margin:2px 4px 10px">Best: <b>${esc(best.key)}</b> at ${usd(best.avg)} a trade. Weakest: <b>${esc(worst.key)}</b> at ${usd(worst.avg)} a trade (groups with 3 or more trades).</p>` : ""}
+    ${sBest || dWorst ? `<div class="chips wrap" style="margin-top:12px">${sBest ? `<span class="chip static pos">Best: ${esc(sBest.key)} ${money(sBest.avg, { sign: true })}/trade</span>` : ""}${dWorst && dWorst.avg < 0 ? `<span class="chip static neg">Worst: ${esc(dWorst.key)} ${money(dWorst.avg, { sign: true })}/trade</span>` : ""}</div>` : ""}
+    <details class="fold"><summary><span>More stats</span></summary>
+      <div class="grid two">
+        ${stat("Avg R", rText(k.avgR))}
+        ${stat("Plan followed", b.adherence == null ? "—" : pct(b.adherence * 100))}
+        ${stat("Reviewed", b.reviewed == null ? "—" : pct(b.reviewed * 100))}
+        ${stat("Expectancy", money(k.expectancy, { sign: true }))}
+        ${stat("Avg win / loss", `<span class="pos">${money(k.avgWin)}</span> / <span class="neg">${money(Math.abs(k.avgLoss))}</span>`)}
+        ${stat("Payoff", ratio(b.payoff))}
+        ${stat("Max drawdown", `<span class="neg">${money(k.maxDrawdown)}</span>`)}
+        ${stat("Best day's share", b.bestDayShare == null ? "—" : pct(b.bestDayShare * 100))}
+        ${stat("Without best trade", `<span class="${cls(b.withoutBest)}">${money(b.withoutBest, { sign: true })}</span>`)}
+        ${stat("Drawdown now", b.inDrawdown ? `<span class="neg">${money(b.drawdownNow)}</span>` : `<span class="pos">At the high</span>`)}
+      </div>
+    </details>
+    <div class="h-head"><h2>Break it down</h2></div>
+    <div class="chips scroll-x" style="margin-bottom:8px">${DIMENSIONS.filter((d) => !["copy", "status"].includes(d.id)).map((d) => `<button class="chip" data-dim="${d.id}" aria-pressed="${d.id === ui.dim}">${esc(d.label)}</button>`).join("")}</div>
+    ${best && worst && best !== worst ? `<div class="chips wrap" style="margin-bottom:8px"><span class="chip static pos">${esc(best.key)} ${money(best.avg, { sign: true })}</span><span class="chip static neg">${esc(worst.key)} ${money(worst.avg, { sign: true })}</span></div>` : ""}
     ${bars(rows)}`,
     after(root) {
       const canvas = root.querySelector("[data-chart]");
@@ -150,12 +156,12 @@ function time(list) {
   if (!list.length) return empty;
   const h = heatmap(list, ui.tz);
   const rows = breakdown(list, ui.timeDim);
-  const win = (c) => `<li><b>${c.day} ${two(c.hour)}:00</b><span class="num ${cls(c.net)}">${usd(c.net, { cents: false })}</span><small>${c.n} trades · ${pct((c.wins / c.n) * 100)} W</small></li>`;
+  const win = (c, tone) => `<span class="chip static ${tone}">${c.day} ${two(c.hour)}:00 ${money(c.net, { sign: true })}</span>`;
   return {
     html: `
     <div class="card" style="margin-top:6px">
       <div class="row between" style="gap:8px;margin-bottom:10px">
-        <span class="small muted">By weekday and hour</span>
+        <span class="label">Weekday × hour</span>
         <div class="seg inline" data-tz><button data-v="local" aria-pressed="${ui.tz === "local"}">My time</button><button data-v="et" aria-pressed="${ui.tz === "et"}">New York</button></div>
       </div>
       ${h.days.length ? `<div class="heat" style="--cols:${h.hours.length}">
@@ -173,13 +179,10 @@ function time(list) {
           )
           .join("")}
       </div>
-      <p class="caption">Green made money, red lost it. Darker is bigger. ${ui.tz === "et" ? "New York's clock." : "This device's clock."}</p>` : `<p class="caption">Add entry or exit times to see this.</p>`}
+` : `<div class="empty"><p>No times yet</p></div>`}
     </div>
-    ${h.best.length || h.worst.length ? `<div class="grid two" style="margin-top:12px">
-      <div class="card"><div class="small muted">Best windows</div><ul class="windows">${h.best.map(win).join("") || "<li>Not enough trades yet</li>"}</ul></div>
-      <div class="card"><div class="small muted">Worst windows</div><ul class="windows">${h.worst.map(win).join("") || "<li>No losing hour with 2 or more trades</li>"}</ul></div>
-    </div>` : ""}
-    <h2 class="section">By</h2>
+    ${h.best.length || h.worst.length ? `<div class="chips wrap" style="margin-top:12px">${h.best.map((c) => win(c, "pos")).join("")}${h.worst.map((c) => win(c, "neg")).join("")}</div>` : ""}
+    <div class="h-head"><h2>By</h2></div>
     <div class="seg" data-timedim style="margin-bottom:10px">${[["weekday", "Day"], ["hour", "Hour"], ["session", "Session"], ["hold", "Hold"]].map(([v, l]) => `<button data-v="${v}" aria-pressed="${ui.timeDim === v}">${l}</button>`).join("")}</div>
     ${bars(rows, { extra: (r) => adherenceText(list, ui.timeDim, r.key) })}`,
   };
@@ -204,15 +207,19 @@ function setups(list) {
   };
   return {
     html: `
-    ${b.untagged ? `<div class="card nudge" style="margin-top:6px"><div class="grow"><b>${b.untagged === 1 ? "1 trade has" : b.untagged + " trades have"} no setup</b><div class="small muted">Tag them one after another, a tap each.</div></div><button class="btn small primary" data-quicktag>Tag them</button></div>` : ""}
-    <h2 class="section">Setups</h2>
+    ${b.untagged ? `<button class="chip tag-chip" style="margin-top:6px" data-quicktag>${b.untagged} to tag</button>` : ""}
+    <div class="h-head"><h2>Setups</h2></div>
     ${bars(rows, { extra: (r) => withR(r.key) + adherenceText(list, "strategy", r.key) })}
-    <h2 class="section">Grade</h2>
+    <div class="h-head"><h2>Grade</h2></div>
     ${bars(breakdown(list, "grade"))}`,
   };
 }
 
-// Behavior: plan adherence, gambles, mistakes and feelings.
+const pair2 = (mc) => `<div class="grid two" style="margin-bottom:10px">
+  <div class="card stat"><div class="label">With a mistake</div><div class="value ${cls(mc.slipped.pnl)}">${money(mc.slipped.pnl, { sign: true })}</div></div>
+  <div class="card stat"><div class="label">Clean</div><div class="value ${cls(mc.clean.pnl)}">${money(mc.clean.pnl, { sign: true })}</div></div></div>`;
+
+// Behaviour: plan adherence, gambles, mistakes and feelings.
 function behavior(list) {
   if (!list.length) return empty;
   const mc = mistakeCost(list.map((t) => ({ ...t, mistake: (t.mistake || "").split(" | ")[0] })));
@@ -224,22 +231,22 @@ function behavior(list) {
     const sa = summarize(a);
     const sb = summarize(b);
     return `<div class="grid two">
-      <div class="card stat"><div class="label">${la}</div><div class="value ${cls(sa.net)}">${usd(sa.net, { cents: false })}</div><div class="hint">${a.length} trades · ${pct(sa.winRate)} wins · ${usd(sa.avg)} each</div></div>
-      <div class="card stat"><div class="label">${lb}</div><div class="value ${cls(sb.net)}">${usd(sb.net, { cents: false })}</div><div class="hint">${b.length} trades · ${pct(sb.winRate)} wins · ${usd(sb.avg)} each</div></div>
+      <div class="card stat"><div class="label">${la} ${info(`${a.length} trades, ${pct(sa.winRate)} wins, ${usd(sa.avg, { cents: false })} each`)}</div><div class="value ${cls(sa.net)}">${money(sa.net, { sign: true })}</div></div>
+      <div class="card stat"><div class="label">${lb} ${info(`${b.length} trades, ${pct(sb.winRate)} wins, ${usd(sb.avg, { cents: false })} each`)}</div><div class="value ${cls(sb.net)}">${money(sb.net, { sign: true })}</div></div>
     </div>`;
   };
   return {
     html: `
-    <h2 class="section" style="margin-top:6px">Following the plan</h2>
+    <div class="h-head"><h2>Plan</h2></div>
     ${pair(fol, brk, "Followed", "Broke it")}
-    ${!fol.length && !brk.length ? `<p class="caption">Mark a trade as followed or broken when you log it. Gambles count as broken.</p>` : ""}
-    ${g.length ? `<h2 class="section">Gambles</h2>${pair(ng, g, "Planned trades", "Gambles")}` : ""}
-    <h2 class="section">Mistakes</h2>
-    ${mc.slipped.n ? `<p class="caption" style="margin:0 4px 10px">Trades with a mistake made ${usd(mc.slipped.pnl, { cents: false })} over ${mc.slipped.n} trades. Clean trades made ${usd(mc.clean.pnl, { cents: false })} over ${mc.clean.n}.</p>` : ""}
+
+    ${g.length ? `<div class="h-head"><h2>Gambles</h2></div>${pair(ng, g, "Planned", "Gambles")}` : ""}
+    <div class="h-head"><h2>Mistakes</h2></div>
+    ${mc.slipped.n ? pair2(mc) : ""}
     ${bars(breakdown(list, "mistake"))}
-    <h2 class="section">How you felt</h2>
+    <div class="h-head"><h2>Feelings</h2></div>
     ${bars(breakdown(list, "emotion"))}
-    <h2 class="section">Confidence</h2>
+    <div class="h-head"><h2>Confidence</h2></div>
     ${bars(breakdown(list, "confidence"))}`,
   };
 }
@@ -257,14 +264,12 @@ function weekly(list) {
   };
   return {
     html: `
-    <p class="caption" style="margin:6px 4px 12px">Each week is added up for you. Open one to note what worked and what to focus on next.</p>
     <div class="list">${ws
       .map((w) => {
         const r = done.get(w.week);
         return `<button class="item" data-week="${w.week}">
-          <div class="grow"><div class="row"><span class="title">${niceDate(w.week)} to ${niceDate(endOf(w.week))}</span>${r?.reviewed ? `<span class="pill s-funded">Reviewed</span>` : w.week === thisWeek ? `<span class="pill">This week</span>` : ""}</div>
-          <div class="meta ellipsis">${w.n} trades · ${w.days} days · ${pct(w.winRate)} W${w.topMistake ? " · " + esc(w.topMistake.key) : ""}${w.gambles ? ` · ${w.gambles} gambles` : ""}</div></div>
-          <div class="end"><div class="num ${cls(w.net)}" style="font-weight:600">${usd(w.net, { cents: false })}</div></div></button>`;
+          <div class="grow row"><span class="title">${niceDate(w.week)} – ${niceDate(endOf(w.week))}</span>${r?.reviewed ? `<i class="sdot s-funded" title="Reviewed"></i>` : w.week === thisWeek ? `<span class="pill">Now</span>` : ""}</div>
+          <div class="end num ${cls(w.net)}" style="font-weight:650">${money(w.net, { sign: true })}</div></button>`;
       })
       .join("")}</div>`,
   };
@@ -277,31 +282,25 @@ function openWeek(week, list) {
   const body = document.createElement("form");
   body.innerHTML = `
     <div class="grid two">
-      ${stat("Net", `<span class="${cls(w.net)}">${usd(w.net, { cents: false })}</span>`, `${w.n} trades · ${w.days} days`)}
-      ${stat("Win rate", pct(w.winRate), w.broke ? `${w.broke} trades off plan` : "None marked off plan")}
-      ${stat("Best setup", w.bestSetup ? esc(w.bestSetup.key) : "—", w.bestSetup ? usd(w.bestSetup.net, { cents: false }) : "Tag setups to see this")}
-      ${stat("Costliest mistake", w.topMistake ? esc(w.topMistake.key) : "None", w.topMistake ? usd(w.topMistake.net, { cents: false }) : "")}
+      ${stat("Net", `<span class="${cls(w.net)}">${money(w.net, { sign: true })}</span>`)}
+      ${stat("Top mistake", w.topMistake ? esc(w.topMistake.key) : "None")}
     </div>
-    ${w.gambles ? `<p class="caption">${w.gambles} gambles made ${usd(w.gambleNet, { cents: false })}.</p>` : ""}
     <div class="form-group">
       <div class="field stack"><label for="wr-a">What worked</label><textarea id="wr-a" name="worked" rows="2">${esc(r.worked || "")}</textarea></div>
-      <div class="field stack"><label for="wr-b">What needs work</label><textarea id="wr-b" name="needsWork" rows="2">${esc(r.needsWork || "")}</textarea></div>
-      <div class="field stack"><label for="wr-c">Biggest lesson</label><textarea id="wr-c" name="lesson" rows="2">${esc(r.lesson || "")}</textarea></div>
       <div class="field stack"><label for="wr-d">Focus next week</label><textarea id="wr-d" name="focus" rows="2">${esc(r.focus || "")}</textarea></div>
       <div class="field"><label for="wr-e">Week reviewed</label><span class="grow"></span><input id="wr-e" name="reviewed" type="checkbox" class="toggle" ${r.reviewed || !r.updatedAt ? "checked" : ""}></div>
     </div>
-    <h2 class="section">Trades</h2>
-    <div class="list">${w.trades
+    <div class="list" style="margin-top:14px">${w.trades
       .slice()
       .sort((a, b) => (b.date + (b.entryTime || b.exitTime || "")).localeCompare(a.date + (a.entryTime || a.exitTime || "")))
-      .map((t) => `<button type="button" class="item" data-trade="${esc(t.id)}"><div class="grow"><div class="title">${esc(t.instrument || "—")} ${esc(t.dir || "")}</div><div class="meta">${niceDate(t.date)} ${esc(t.entryTime || t.exitTime || "")}</div></div><div class="end num ${cls(t.netPnl)}">${usd(t.netPnl)}</div></button>`)
+      .map(tradeRow)
       .join("")}</div>`;
   openSheet({
     title: "Week of " + niceDate(week),
     body,
     onDone: async () => {
       const el = body.elements;
-      await saveRecords([{ ...r, worked: el.worked.value, needsWork: el.needsWork.value, lesson: el.lesson.value, focus: el.focus.value, reviewed: el.reviewed.checked }]);
+      await saveRecords([{ ...r, worked: el.worked.value, focus: el.focus.value, reviewed: el.reviewed.checked }]);
       toast("Week saved");
     },
   });
@@ -352,7 +351,7 @@ function compare() {
 function pickCompare(done) {
   const all = app.accounts.filter((a) => a.status !== "closed");
   const body = document.createElement("div");
-  body.innerHTML = `<p class="caption" style="margin-top:0">Pick two to four.</p>${chips(
+  body.innerHTML = `${chips(
     "cmp",
     all.map((a) => ({ v: a.id, l: accountName(a) })),
     ui.compare || [],
@@ -376,34 +375,42 @@ function pickCompare(done) {
   });
 }
 
-// Money: fees, payouts and the net, by month, across every account.
-function money() {
-  const c = cashSummary(app.txns);
+// Money: money in against money out, overall and by firm, by month, and the history.
+let allTxns = false;
+function moneyTab() {
+  const { rows, total } = moneyByFirm(app.accounts, app.txns);
   const months = cashByMonth(app.txns, INCOME);
-  const recent = app.txns.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40);
+  const sorted = app.txns.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const recent = allTxns ? sorted : sorted.slice(0, 10);
   const name = (id) => {
     const a = app.accounts.find((x) => x.id === id);
     return a ? accountName(a) : "General";
   };
+  const bar = (f) => `<div class="io-bar slim"><i class="in" style="flex:${Math.max(f.in, 0.001)}"></i><i class="out" style="flex:${Math.max(f.out, 0.001)}"></i></div>`;
   return {
     html: `
-    <div class="grid four" style="margin-top:6px">
-      ${stat("Net cash", `<span class="${cls(c.net)}">${usd(c.net, { cents: false })}</span>`, "Payouts and refunds minus costs")}
-      ${stat("Money in", `<span class="pos">${usd0(c.received)}</span>`, c.pending ? `${usd0(c.pending)} payout pending` : "Payouts and refunds")}
-      ${stat("Money out", `<span class="neg">${usd0(c.spent)}</span>`, "Fees, resets and data")}
-      ${stat("Accounts bought", String(app.accounts.filter((a) => a.firm && a.firm !== "personal" && a.firm !== "paper").length), "Prop accounts")}
-    </div>
-    <div class="card" style="margin-top:12px"><div class="small muted" style="margin-bottom:10px">Last 12 months</div><div class="chart-box"><canvas data-money-chart></canvas></div></div>
-    <div class="row between" style="margin:22px 2px 8px"><h2 class="section" style="margin:0">History</h2><button class="btn small" data-add-txn>Add</button></div>
+    <div class="card net-line" style="margin-top:6px"><div class="row between" style="align-items:baseline"><span class="label">Net</span>${total.pending ? `<span class="small muted">${fmt(total.pending)} pending</span>` : ""}</div>
+      <div class="nl-v num ${cls(total.net)}">${fmt(total.net, true)}</div>${bar(total)}
+      <div class="row between small"><span class="pos">In ${fmt(total.in)}</span><span class="neg">Out ${fmt(total.out)}</span></div></div>
+    <div class="card chart-card" style="margin-top:12px"><div class="chart-box"><canvas data-money-chart></canvas></div></div>
+    ${rows.length ? `<div class="h-head"><h2>By firm</h2></div><div class="list">${rows
+      .map((f) => `<div class="item firm-io"><div class="grow"><div class="title">${esc(f.firm)}</div>${bar(f)}</div><div class="end num ${cls(f.net)}" style="font-weight:650">${fmt(f.net, true)}</div></div>`)
+      .join("")}</div>` : ""}
+    <div class="h-head"><h2>History</h2><button class="link" data-add-txn>Add</button></div>
     ${recent.length ? `<div class="list">${recent
       .map(
-        (t) => `<div class="item"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Pending</span>` : ""}</div><div class="meta ellipsis">${niceDate(t.date)} · ${esc(name(t.accountId))}${t.note ? " · " + esc(t.note) : ""}</div></div>
-        <div class="end num ${INCOME.has(t.type) ? "pos" : "neg"}" style="font-weight:600">${INCOME.has(t.type) ? "+" : "−"}${usd(t.amount, { sign: false })}</div></div>`,
+        (t) => `<div class="item"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Pending</span>` : ""}</div><div class="meta ellipsis">${niceDate(t.date)} · ${esc(name(t.accountId))}</div></div>
+        <div class="end num ${INCOME.has(t.type) ? "pos" : "neg"}" style="font-weight:600">${INCOME.has(t.type) ? "+" : "−"}${fmt(t.amount)}</div></div>`,
       )
-      .join("")}</div>` : `<div class="empty"><p>No fees or payouts logged yet.</p></div>`}`,
+      .join("")}</div>${!allTxns && sorted.length > 10 ? `<button class="btn block" style="margin-top:10px" data-all-txns>All ${sorted.length}</button>` : ""}` : `<div class="empty"><p>No fees or payouts yet</p></div>`}`,
     after(root) {
       const canvas = root.querySelector("[data-money-chart]");
       if (canvas) inOutChart(canvas, months.map((r) => r.month.slice(2).replace("-", "/")), months.map((r) => +r.income.toFixed(2)), months.map((r) => +r.spend.toFixed(2)));
+      root.querySelector("[data-all-txns]")?.addEventListener("click", () => {
+        allTxns = true;
+        renderInsights(root);
+      });
     },
   };
 }
+const fmt = (v, sign = false) => money(v, { sign });

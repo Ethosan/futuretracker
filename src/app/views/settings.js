@@ -8,6 +8,14 @@ import { state } from "../../state.js";
 import { esc, toast, icon, confirmSheet, seg, $ } from "../ui.js";
 import scriptSource from "../../apps-script.gs?raw";
 import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
+import { installMode, install, isInstalled } from "../install.js";
+
+function installRow() {
+  if (isInstalled()) return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow title">On your home screen</div></div></div>`;
+  const mode = installMode();
+  if (!mode) return "";
+  return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow"><div class="title">Add to home screen</div>${mode === "ios" ? `<div class="meta">Share, then Add to Home Screen</div>` : ""}</div>${mode === "prompt" ? `<button class="btn small primary" data-install>Install</button>` : ""}</div></div>`;
+}
 
 function receiverText() {
   if (app.demo) return "Off in the demo";
@@ -50,7 +58,7 @@ export function renderSettings(root) {
       <div class="item"><div class="grow"><div class="title">Accounts and payouts</div><div class="meta">${esc(
         { synced: "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
       )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
-      <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div><div class="meta">Google, Apps Script or this device, in the classic view</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
 
@@ -70,34 +78,38 @@ export function renderSettings(root) {
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Take trades from the extension</div><div class="meta">${esc(receiverText())}</div></div>
         <input type="checkbox" class="toggle" data-receive aria-label="Take trades from the extension" ${receiver.wanted ? "checked" : ""} ${app.demo ? "disabled" : ""}></div>
-      <a class="item" href="/classic.html?connect=extension#trade-log"><div class="grow"><div class="title">Set up the extension or import history</div><div class="meta">TradeSystem history and TradingView paper imports, in the classic view</div></div>${icon("chev", 'class="chev"')}</a>
-      <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div><div class="meta">The previous layout, with split fills and screenshots</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/classic.html?connect=extension#trade-log"><div class="grow"><div class="title">Set up the extension or import history</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     <p class="caption">With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.</p>
 
-    <div class="group-label">Backups</div>
+    <details class="fold"><summary><span>Backups</span></summary>
     <div class="list">
-      <button class="item" data-export-csv><div class="grow"><div class="title">Export trades (CSV)</div><div class="meta">${app.trades.length} trades</div></div></button>
-      <button class="item" data-export-json><div class="grow"><div class="title">Export everything (JSON)</div><div class="meta">Trades, ${app.accounts.length} accounts, ${app.txns.length} fees and payouts</div></div></button>
-      <label class="item" style="cursor:pointer"><div class="grow"><div class="title">Restore accounts and payouts</div><div class="meta">From an exported JSON file. Trades are left alone.</div></div><input type="file" accept="application/json,.json" data-import hidden></label>
-    </div>
+      <button class="item" data-export-csv><div class="grow"><div class="title">Export trades (CSV)</div></div></button>
+      <button class="item" data-export-json><div class="grow"><div class="title">Export everything (JSON)</div></div></button>
+      <label class="item" style="cursor:pointer"><div class="grow"><div class="title">Restore accounts and payouts</div></div><input type="file" accept="application/json,.json" data-import hidden></label>
+    </div></details>
 
     ${s.mode === "sheet" ? `<div class="group-label">Apps Script</div><div class="card"><p class="small" style="margin-top:0">To sync accounts and payouts through your Apps Script, open your sheet, go to Extensions, Apps Script, replace the code with this version, then deploy a new version.</p><button class="btn small" data-copy-script>Copy script</button></div>` : ""}
 
-    <div class="group-label">Firm rules</div>
+    <details class="fold"><summary><span>Firm rules</span><span class="num">${esc(PRESETS_CHECKED)}</span></summary>
     <div class="list">${FIRM_PRESETS.map(
       (f) => `<details class="item" style="display:block"><summary class="row between" style="cursor:pointer;list-style:none"><span class="title">${esc(f.name)}</span><span class="meta">${f.plans.length} plans</span></summary>
         <div class="small muted" style="margin-top:8px">${f.plans.map((p) => `<div style="margin:6px 0"><b>${esc(p.name)}</b> · ${p.sizes.map((x) => esc(Math.round(x.size / 1000) + "K" + (x.price ? " $" + x.price : ""))).join(", ")}${p.notes ? `<div class="faint">${esc(p.notes)}</div>` : ""}</div>`).join("")}</div></details>`,
-    ).join("")}</div>
-    <p class="caption">Plans and prices were read from each firm's own site on ${esc(PRESETS_CHECKED)}; Lucid prices came from a third-party list. Firms change rules often, so every account keeps its own editable copy.</p>
+    ).join("")}</div></details>
 
+    ${installRow()}
     <div class="group-label">About</div>
     <div class="list">
-      <a class="item" href="/?demo"><div class="grow"><div class="title">Try the demo</div><div class="meta">Made-up accounts and trades; nothing is saved</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/?demo"><div class="grow"><div class="title">Try the demo</div></div>${icon("chev", 'class="chev"')}</a>
       <div class="item"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
     </div>
   `;
   root.onclick = async (e) => {
+    if (e.target.closest("[data-install]")) {
+      if (await install()) toast("Added to your home screen");
+      return renderSettings(root);
+    }
     const th = e.target.closest('[data-seg="theme"] button')?.dataset.v;
     if (th) {
       try {

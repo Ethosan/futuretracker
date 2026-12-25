@@ -32,7 +32,12 @@ export function niceDate(iso, opts = { weekday: "short", day: "numeric", month: 
 
 const P = {
   today: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 9h16M8 2.5v3M16 2.5v3"/><path d="M8 13.5h3"/>',
+  home: '<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z"/>',
   trades: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  month: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01"/>',
+  year: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   accounts: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
   insights: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -157,3 +162,31 @@ export function bindSeg(root, onChange) {
   });
 }
 export const segValue = (root, name) => $(`[data-seg="${name}"] button[aria-pressed="true"]`, root)?.dataset.v;
+
+// Whole dollars, short when large: $840, $4,210, $52.1k, +$2.2k.
+export function money(v, { sign = false } = {}) {
+  const n = Number(v) || 0;
+  const a = Math.abs(n);
+  const s = a >= 10000 ? (a / 1000).toFixed(a >= 100000 ? 0 : 1).replace(/\.0$/, "") + "k" : Math.round(a).toLocaleString("en-US");
+  return (n < 0 ? "−" : sign && n > 0 ? "+" : "") + "$" + s;
+}
+
+// Concentric progress rings, like Activity rings. Each ring: { v: 0 to 1 or null, tone }.
+export function rings(list, size = 64) {
+  const stroke = size >= 60 ? 7 : 5;
+  const gap = 2;
+  let r = size / 2 - stroke / 2;
+  const out = list.map((x) => {
+    const c = 2 * Math.PI * r;
+    const v = x.v == null ? 0 : Math.max(0, Math.min(1, x.v));
+    const s = `<circle class="rt" cx="${size / 2}" cy="${size / 2}" r="${r.toFixed(2)}" stroke-width="${stroke}"/>${
+      x.v == null ? "" : `<circle class="rv-${x.tone}" cx="${size / 2}" cy="${size / 2}" r="${r.toFixed(2)}" stroke-width="${stroke}" stroke-dasharray="${(c * Math.max(v, 0.001)).toFixed(2)} ${c.toFixed(2)}"/>`
+    }`;
+    r -= stroke + gap;
+    return s;
+  });
+  return `<svg class="rings" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${out.join("")}</svg>`;
+}
+
+// A small (i) that shows its note when tapped.
+export const info = (text) => `<button type="button" class="info" data-info="${esc(text)}" aria-label="More about this">i</button>`;

@@ -1,0 +1,73 @@
+// Pieces shared by Home, Accounts and the account page: rings, account cards and rows, warning pills.
+import { app } from "../store.js";
+import { accountMetrics, accountName, payoutProgress, ruleWarnings, ACTIVE, STATUS } from "../model.js";
+import { esc, money, cls, rings } from "../ui.js";
+
+export const roomTone = (p) => (p == null ? "pos" : p >= 0.5 ? "pos" : p >= 0.25 ? "warn" : "neg");
+
+// Outer ring: drawdown room. Middle: progress to target (evaluations). Inner: progress to payout (funded).
+export function accountRings(a, m) {
+  const target = m.phase === "eval" && m.target ? Math.min(1, Math.max(0, m.targetPct)) : null;
+  const payout = payoutProgress(m);
+  return {
+    list: [
+      { v: m.roomPct, tone: roomTone(m.roomPct) },
+      { v: target, tone: "blue" },
+      { v: payout, tone: "teal" },
+    ],
+    room: m.roomPct,
+    target,
+    payout,
+  };
+}
+
+const ORDER = { funded: 0, live: 1, eval: 2, passed: 3, pending: 4, breached: 5, closed: 6 };
+export const sortAccounts = (rows) => [...rows].sort((x, y) => (ORDER[x.a.status] ?? 9) - (ORDER[y.a.status] ?? 9));
+
+export const statusDot = (s) => `<i class="sdot s-${s}" title="${esc(STATUS[s]?.label || s)}"></i>`;
+const pctText = (v) => Math.round(v * 100) + "%";
+
+// A swipeable card: rings beside the balance, three short legends under them.
+export function ringCard(a, m) {
+  const r = accountRings(a, m);
+  const legend = [
+    r.room != null ? `<span class="lg ${roomTone(r.room)}">Room ${money(m.room)}</span>` : "",
+    r.target != null ? `<span class="lg blue">Target ${pctText(r.target)}</span>` : "",
+    r.payout != null ? `<span class="lg teal">Payout ${pctText(r.payout)}</span>` : "",
+  ].join("");
+  return `<a class="ring-card" href="#account/${a.id}">
+    <div class="rc-top">${rings(r.list, 76)}
+      <div class="rc-main"><div class="rc-name ellipsis">${statusDot(a.status)}${esc(accountName(a))}</div>
+        <div class="rc-bal num">${a.size ? money(m.balance) : `<span class="${cls(m.pnl)}">${money(m.pnl, { sign: true })}</span>`}</div>
+        <div class="rc-today num ${cls(m.todayPnl)}">${m.todayPnl ? money(m.todayPnl, { sign: true }) + " today" : "Flat today"}</div></div></div>
+    ${legend ? `<div class="rc-legend">${legend}</div>` : ""}
+  </a>`;
+}
+
+// One row per account: drawdown ring, short name, status dot, balance, today.
+export function accountRow(a, m) {
+  const r = accountRings(a, m);
+  return `<a class="acc-row" href="#account/${a.id}">
+    ${rings([{ v: r.room, tone: roomTone(r.room) }, { v: r.target ?? r.payout, tone: r.target != null ? "blue" : "teal" }], 40)}
+    <span class="ar-name"><b class="ellipsis">${esc(accountName(a))}</b><span>${statusDot(a.status)}${esc(STATUS[a.status].short)}${r.target != null ? ` · ${pctText(r.target)}` : r.payout != null ? ` · payout ${pctText(r.payout)}` : ""}</span></span>
+    <span class="ar-money num"><b>${a.size ? money(m.balance) : money(m.pnl, { sign: true })}</b><span class="${cls(m.todayPnl)}">${m.todayPnl ? money(m.todayPnl, { sign: true }) : "—"}</span></span>
+  </a>`;
+}
+
+export const metricsFor = (accounts) => accounts.map((a) => ({ a, m: accountMetrics(a, app.trades, app.txns) }));
+
+// Up to three one-line pills: rule warnings first, then small jobs.
+export function attentionPills(metrics, chores = [], max = 3) {
+  const items = [];
+  for (const { a, m } of metrics) {
+    if (!ACTIVE.has(a.status)) continue;
+    for (const w of ruleWarnings(a, m)) items.push({ level: w.level, tone: w.level >= 2 ? "neg" : "warn", text: `${shortName(a)} · ${w.text}`, href: `#account/${a.id}` });
+    for (const h of m.hints) if (h.kind === "passed" || h.kind === "payout") items.push({ level: 1, tone: "pos", text: `${shortName(a)} · ${h.kind === "passed" ? "target reached" : "payout ready"}`, href: `#account/${a.id}` });
+  }
+  items.sort((x, y) => y.level - x.level);
+  const all = [...items, ...chores].slice(0, max);
+  if (!all.length) return "";
+  return `<div class="pills">${all.map((p) => `<a class="pill-line ${p.tone || ""}" href="${p.href}"><i></i><span class="ellipsis">${esc(p.text)}</span></a>`).join("")}</div>`;
+}
+
+export const shortName = (a) => a.nickname || [a.firmName?.split(" ")[0], a.size ? Math.round(a.size / 1000) + "K" : ""].filter(Boolean).join(" ") || a.label;

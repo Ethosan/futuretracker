@@ -419,3 +419,54 @@ export function accountFromLabel(text, label, extra = {}) {
     ...extra,
   });
 }
+
+// How close a funded account is to its next payout, from winning days and profit since the last one.
+export function payoutProgress(m) {
+  if (m.phase !== "funded") return null;
+  const parts = [];
+  if (m.minDays && m.winDays != null) parts.push(m.winDays / m.minDays);
+  else if (m.minDays) parts.push(m.tradingDays / m.minDays);
+  if (m.rules?.minPayout) parts.push(Math.max(0, m.cyclePnl) / Number(m.rules.minPayout));
+  if (!parts.length) return null;
+  return Math.max(0, Math.min(1, Math.min(...parts)));
+}
+
+// Rules an active account is close to breaking, worst first.
+export function ruleWarnings(a, m) {
+  if (!ACTIVE.has(a.status) || a.status === "pending") return [];
+  const out = [];
+  if (m.room != null && m.trades && m.roomPct <= 0.25)
+    out.push({ kind: m.room <= 0 ? "breach" : "floor", level: m.room <= 0 ? 3 : 2, text: m.room <= 0 ? "at the drawdown floor" : `$${Math.round(m.room).toLocaleString("en-US")} above the floor`, value: m.room });
+  if (m.dll && m.todayPnl < 0 && m.dllRoom <= m.dll * 0.3)
+    out.push({ kind: "dll", level: m.dllRoom <= 0 ? 3 : 2, text: m.dllRoom <= 0 ? "daily loss limit hit" : `$${Math.round(m.dllRoom).toLocaleString("en-US")} daily loss left`, value: m.dllRoom });
+  if (m.consistencyLimit && m.consistency != null && m.tradingDays > 1 && m.consistency >= m.consistencyLimit * 0.85)
+    out.push({ kind: "consistency", level: m.consistency > m.consistencyLimit ? 2 : 1, text: `best day ${Math.round(m.consistency)}% of profit, cap ${m.consistencyLimit}%`, value: m.consistency });
+  return out.sort((x, y) => y.level - x.level);
+}
+
+// Money in and out by firm, plus the total. Fees with no account count under "Other".
+export function moneyByFirm(accounts, txns) {
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const firms = new Map();
+  const total = { firm: "All firms", in: 0, out: 0, pending: 0, accounts: 0 };
+  for (const a of accounts) {
+    if (a.firm === "personal" || a.firm === "paper") continue;
+    const k = a.firmName || "Other";
+    const f = firms.get(k) || firms.set(k, { firm: k, in: 0, out: 0, pending: 0, accounts: 0 }).get(k);
+    f.accounts++;
+    total.accounts++;
+  }
+  for (const t of txns) {
+    const a = byId.get(t.accountId);
+    const k = a?.firmName || "Other";
+    const f = firms.get(k) || firms.set(k, { firm: k, in: 0, out: 0, pending: 0, accounts: 0 }).get(k);
+    const amt = Number(t.amount) || 0;
+    if (t.pending) {
+      if (t.type === "Payout") (f.pending += amt), (total.pending += amt);
+    } else if (INCOME.has(t.type)) (f.in += amt), (total.in += amt);
+    else (f.out += amt), (total.out += amt);
+  }
+  const rows = [...firms.values()].filter((f) => f.in || f.out || f.pending || f.accounts).map((f) => ({ ...f, net: f.in - f.out }));
+  rows.sort((x, y) => y.out + y.in - (x.out + x.in));
+  return { rows, total: { ...total, net: total.in - total.out } };
+}
