@@ -1209,6 +1209,23 @@ th .acc-firm { font-size: 12px; }
 :root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date) {
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.95), 0 0 6px rgba(255, 255, 255, 0.85), 0 0 14px rgba(255, 255, 255, 0.6);
 }
+/* Second readability pass, from contrast measured on a phone over all four pictures. */
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_) {
+  --link: #8cc4ff; --text2: #d0d9e7; --text3: #aab5c8;
+  --fill: rgba(226, 232, 240, 0.16); --fill2: rgba(226, 232, 240, 0.26);
+}
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) { --warn: #7a3603; --link: #0a4aa6; --text3: #4a5569; }
+/* The at-risk tile keeps its count readable on glass. */
+:root[data-bg]:not(#_) .tile.t-care b { color: var(--warn); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .tile :is(b, span, small), :root[data-bg][data-theme="dark"]:not(#_) .tile :is(b, span, small) { color: var(--text); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .tile.t-care b, :root[data-bg][data-theme="dark"]:not(#_) .tile.t-care b { color: var(--warn); }
+/* The selected view chip (Days, Months...) on its gradient: deeper colours on light pictures, dark text on the bright ones. */
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) .tabs button[aria-pressed="true"] { background: linear-gradient(135deg, #1d4ed8 0%, #0369a1 55%, #0f766e 100%); color: #fff; }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .tabs button[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) .tabs button[aria-pressed="true"] { color: #04121f; }
+/* Day headings and their totals sit on a small glass strip, so they read on any part of any picture. */
+:root[data-bg]:not(#_) .day-head { margin: 14px 0 6px; padding: 6px 12px; border-radius: 12px; background: var(--glass-shine), var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); text-shadow: none; }
+:root[data-bg]:not(#_) .day-head * { text-shadow: none; }
+:root[data-bg]:not(#_) .day-head { color: var(--text); }
 /* No scroll bars anywhere: pages, sheets and side-scrolling tables still scroll by touch, trackpad and mouse wheel. */
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -1216,4 +1233,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg]:not(#_) .f-seg { background: var(--glass); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-edge); }
 :root[data-bg]:not(#_) .f-top .date { color: var(--text); font-weight: 600; text-shadow: 0 0 12px color-mix(in srgb, var(--bg) 90%, transparent), 0 0 2px color-mix(in srgb, var(--bg) 80%, transparent); }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 4; }
+:root { --release: 5; }
