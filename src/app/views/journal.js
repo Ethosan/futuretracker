@@ -10,6 +10,7 @@ import { openTradeSheet } from "../sheets/trade.js";
 import { openFilterSheet } from "../sheets/filters.js";
 import { openQuickTag } from "../sheets/quicktag.js";
 import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
+import { formatDate } from "../../intl.js";
 
 // One row: a date chip and a filter button with a count. Gambles live in the filter sheet.
 export function filterBar(extra = "") {
@@ -373,7 +374,7 @@ function yearView(list) {
         dots += `<i class="${v >= 0 ? "p" : "n"}" style="--a:${(0.3 + 0.7 * (Math.abs(v) / max)).toFixed(2)}"></i>`;
       }
     }
-    months += `<button class="card ym" data-month="${key}"><div class="row between"><b>${first.toLocaleDateString(undefined, { month: "short" })}</b><span class="num small ${n ? cls(net) : "faint"}">${n ? compact(net) : "—"}</span></div><div class="dots">${dots}</div></button>`;
+    months += `<button class="card ym" data-month="${key}"><div class="row between"><b>${formatDate(first, undefined, { month: "short" })}</b><span class="num small ${n ? cls(net) : "faint"}">${n ? compact(net) : "—"}</span></div><div class="dots">${dots}</div></button>`;
   }
   return `<div class="row between" style="margin:8px 2px 10px"><button class="icon-btn" data-yr="-1" aria-label="Previous year">${icon("back")}</button>
     <div style="text-align:center"><div style="font-weight:600">${calYear}</div><div class="small num ${cls(yearNet)}">${money(yearNet, { sign: true })}</div></div>
@@ -421,7 +422,7 @@ function monthRows(list) {
     const net = ts.reduce((x, t) => x + t.netPnl, 0);
     const wins = ts.filter((t) => t.netPnl > 0).length;
     const days = new Set(ts.map((t) => t.date)).size;
-    const label = new Date(mo + "-15T12:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const label = formatDate(new Date(mo + "-15T12:00"), "en-US", { month: "long", year: "numeric" });
     return `<button class="item agg-row" data-month="${mo}"><span class="grow"><b>${esc(label)}</b><span class="meta">${ts.length} trades over ${days} days, ${Math.round((wins / ts.length) * 100)}% won</span><span class="agg-bar ${cls(net)}" style="--w:${Math.max(4, (Math.abs(net) / max) * 100)}%"></span></span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></button>`;
   }).join("")}</div>`;
 }
