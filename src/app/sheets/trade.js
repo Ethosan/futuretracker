@@ -8,6 +8,7 @@ import { ACTIVE, STATUS } from "../model.js";
 import { isGamble } from "../analytics.js";
 import { accountPicker, bindAccountPicker, setValue as setAccount } from "./acct-picker.js";
 import { openSheet, esc, chips, chipValues, bindChips, seg, segValue, bindSeg, usd, cls, toast, confirmSheet, $ } from "../ui.js";
+import { formatDate } from "../../intl.js";
 
 const CONDITIONS = ["Trending", "Ranging", "Choppy", "Volatile", "News"];
 export const EMOTIONS = ["Calm", "Focused", "Confident", "Patient", "FOMO", "Revenge", "Fearful", "Anxious", "Greedy", "Impatient", "Frustrated", "Overconfident", "Hesitant", "Tired", "Bored"];
@@ -17,7 +18,7 @@ export function guessSession(date, time) {
   if (!date || !time) return "";
   const local = momentIn(date, time);
   if (!local) return "";
-  const ny = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(local));
+  const ny = Number(formatDate(local, "en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }));
   if (ny >= 18 || ny < 3) return "Asia";
   if (ny < 8) return "London";
   if (ny < 12) return "NY AM";

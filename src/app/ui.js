@@ -1,16 +1,16 @@
 // Small DOM helpers: escaping, money, icons, sheets and toasts.
 import { esc } from "../format.js";
+import { formatNumber, formatDate } from "../intl.js";
 export { esc };
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+const CENTS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+const DOLLARS = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
 export function usd(v, { sign = true, cents = true } = {}) {
   const n = Number(v) || 0;
-  const s = Math.abs(n).toLocaleString("en-US", {
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  });
+  const s = formatNumber(Math.abs(n), "en-US", cents ? CENTS : DOLLARS);
   // Anything that rounds to $0 shows as $0, never −$0 or +$0.
   const r = cents ? Math.round(n * 100) : Math.round(n);
   return (r < 0 ? "−" : sign && r > 0 ? "+" : "") + "$" + s;
@@ -29,7 +29,7 @@ export function niceDate(iso, opts = { weekday: "short", day: "numeric", month: 
   if (!iso) return "";
   const d = new Date(iso + "T12:00");
   const y = new Date().getFullYear();
-  return d.toLocaleDateString(undefined, d.getFullYear() === y ? opts : { ...opts, year: "numeric" });
+  return formatDate(d, undefined, d.getFullYear() === y ? opts : { ...opts, year: "numeric" });
 }
 
 const P = {
