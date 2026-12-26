@@ -82,6 +82,7 @@ let group = null;
 let todayOpen = false;
 
 export function renderHome(root) {
+  root.dataset.screen = "home";
   const today = tradingToday();
   const all = app.enriched;
   const monthStart = today.slice(0, 8) + "01";

@@ -32,3 +32,11 @@ test("account tiles over a picture keep room inside their glass", () => {
   assert.match(css, /:root\[data-bg\]:not\(#_\) \.tiles \.tile \{ padding: 10px 12px; border-radius: 14px;/);
   assert.match(css, /:root\[data-bg\]\[data-look="editorial"\]:not\(#_\) \{ --radius: 18px;/);
 });
+
+test("Home groups get air and the hero is centred, without overriding each look", () => {
+  const css = readFileSync(new URL("../src/app/app.css", import.meta.url), "utf8");
+  assert.match(css, /:where\(section\[data-screen="home"\]\) > \.panel[^{]*\{ margin-top: 28px; \}/);
+  assert.match(css, /:not\(\[data-look="desk"\]\):not\(\[data-look="editorial"\]\):not\(\[data-look="ticker"\]\) :where\(section\[data-screen="home"\]\) \.f-hero \{ text-align: center;/);
+  const js = readFileSync(new URL("../src/app/views/home.js", import.meta.url), "utf8");
+  assert.match(js, /root\.dataset\.screen = "home"/);
+});

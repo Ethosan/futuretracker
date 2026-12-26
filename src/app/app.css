@@ -1312,4 +1312,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg]:not(#_) .day-chip.neg { background: color-mix(in srgb, var(--neg) 18%, color-mix(in srgb, var(--panel-solid) 55%, transparent)); }
 @media (max-width: 359px) { .day-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); } .day-chip:first-child { display: none; } }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 11; }
+:root { --release: 12; }
+/* Home layout, learned from Orbita's app: what belongs together sits close, each group gets air,
+   headings are small with their action on the same line, and the big figure is centred.
+   :where() keeps these weaker than each look's own rules, so Desk, Editorial and Ticker keep their layout. */
+:where(section[data-screen="home"]) > .panel, :where(section[data-screen="home"]) > .card.install { margin-top: 28px; }
+:where(section[data-screen="home"]) .p-head { align-items: center; margin-bottom: 14px; }
+:where(section[data-screen="home"]) .p-head h2, :where(section[data-screen="home"]) .t-head .h2 { font-size: 17px; }
+:where(section[data-screen="home"]) .p-head a { font-size: 14px; }
+:where(section[data-screen="home"]) .tiles { gap: 10px; }
+:where(section[data-screen="home"]) > .f-seg { margin-top: 14px; }
+:where(section[data-screen="home"]) > .day-chips { margin-top: 12px; }
+:root:not([data-look="desk"]):not([data-look="editorial"]):not([data-look="ticker"]) :where(section[data-screen="home"]) .f-hero { text-align: center; padding-top: 24px; }
+:root:not([data-look="desk"]):not([data-look="editorial"]):not([data-look="ticker"]) :where(section[data-screen="home"]) .hero-v { margin-top: 6px; }
+:root:not([data-look="desk"]):not([data-look="editorial"]):not([data-look="ticker"]) :where(section[data-screen="home"]) .hero-s { margin-top: 6px; }
