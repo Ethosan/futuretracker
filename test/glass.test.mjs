@@ -16,3 +16,14 @@ test("smoked-glass control lists hold no attribute selectors", () => {
 test("chosen chips have their own style on smoked glass", () => {
   assert.match(css, /:is\(\.chip, \.chip-btn\)\[aria-pressed="true"\][^{]*\{[^}]*background: var\(--text\)/);
 });
+
+test("over a picture the month total sits inside the glass with room on both sides", () => {
+  assert.match(css, /:root\[data-bg\]:not\(#_\) \.f-hero \{ padding: 20px 20px 0;/);
+  assert.match(css, /:root\[data-bg\]\[data-look="editorial"\]:not\(#_\) :is\(\.panel, \.money-strip, \.t-head\) \{ padding-left: 16px; padding-right: 16px; \}/);
+});
+
+test("the Midnight look over a picture uses smoked glass, like the night picture", () => {
+  const smoked = css.match(/:root\[data-bg\]\[data-bg-tone="dark"\]:not\(#_\), :root\[data-bg\]\[data-theme="dark"\]:not\(#_\)([^{]*)\{/g) || [];
+  assert.ok(smoked.length >= 3);
+  for (const s of smoked) assert.match(s, /data-look="midnight"/, s);
+});
