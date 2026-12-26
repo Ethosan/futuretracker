@@ -6,6 +6,7 @@ import { isoDate, splitList } from "../../format.js";
 import { app, saveTrade, deleteTrade, saveRecords } from "../store.js";
 import { ACTIVE, accountName, STATUS } from "../model.js";
 import { isGamble } from "../analytics.js";
+import { accountTag } from "../status.js";
 import { openSheet, esc, chips, chipValues, bindChips, seg, segValue, bindSeg, usd, cls, toast, confirmSheet, $ } from "../ui.js";
 
 const CONDITIONS = ["Trending", "Ranging", "Choppy", "Volatile", "News"];
@@ -85,7 +86,15 @@ export function openTradeSheet(existing = null, preset = {}) {
   };
   const byUse = (list, counts) => [...list].sort((x, y) => (counts.get(y) || 0) - (counts.get(x) || 0));
   const accUse = tally((x) => [x.account || ""]);
-  const accOptions = byUse(tradable.map((a) => a.label), accUse).map((v) => ({ v, l: accountName(tradable.find((a) => a.label === v)) }));
+  // Two accounts with the same name (say two Tradeify 50K Select) also show their number, as the Accounts screen does.
+  const nameCount = new Map();
+  for (const a of tradable) nameCount.set(accountName(a), (nameCount.get(accountName(a)) || 0) + 1);
+  const accLabel = (a) => {
+    const name = accountName(a);
+    const tag = nameCount.get(name) > 1 ? accountTag(a) : "";
+    return tag ? `${name} ${tag}` : name;
+  };
+  const accOptions = byUse(tradable.map((a) => a.label), accUse).map((v) => ({ v, l: accLabel(tradable.find((a) => a.label === v)) }));
   if (recent.account) accOptions.sort((x, y) => (y.v === recent.account) - (x.v === recent.account));
   if (!accOptions.some((o) => o.v === account)) accOptions.unshift({ v: account, l: account });
   const stratOrder = byUse(allStrats, tally((x) => splitList(x.strat)));
