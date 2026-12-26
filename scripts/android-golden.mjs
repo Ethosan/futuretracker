@@ -65,7 +65,8 @@ function journal(k) {
 
 export function buildGolden() {
 seed = 20261226;
-const thisYear = new Date().getFullYear();
+// Dates are worded as if read in 2026, so the file stays valid in later years.
+const thisYear = 2026;
 const cases = [];
 for (let k = 0; k < 90; k++) {
   const j = journal(k);
@@ -78,14 +79,14 @@ for (let k = 0; k < 90; k++) {
       id: a.id,
       m: { ...rest, hints: m.hints.map((h) => h.kind) },
       state: accountState(a, m),
-      plan: payoutPlan(a, m, today),
+      plan: payoutPlan(a, m, today, thisYear),
       warnings: ruleWarnings(a, m).map((w) => ({ kind: w.kind, level: w.level, text: w.text })),
       progress: payoutProgress(m),
       tag: accountTag(a),
       name: shortName(a),
     };
   });
-  cases.push({ now: now.getTime(), today, journal: j, accounts: per, cash: cashSummary(j.txns), snapshot: widgetSnapshot(j, now) });
+  cases.push({ now: now.getTime(), today, journal: j, accounts: per, cash: cashSummary(j.txns), snapshot: widgetSnapshot(j, now, thisYear) });
 }
 
 const market = [];

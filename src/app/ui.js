@@ -25,10 +25,11 @@ export function compact(v) {
   return (v < 0 ? "−" : v > 0 ? "+" : "") + s;
 }
 
-export function niceDate(iso, opts = { weekday: "short", day: "numeric", month: "short" }) {
+// thisYear is only passed in by tests, so the year a date is read in can be held fixed.
+export function niceDate(iso, opts = { weekday: "short", day: "numeric", month: "short" }, thisYear = new Date().getFullYear()) {
   if (!iso) return "";
   const d = new Date(iso + "T12:00");
-  const y = new Date().getFullYear();
+  const y = thisYear;
   return d.toLocaleDateString(undefined, d.getFullYear() === y ? opts : { ...opts, year: "numeric" });
 }
 

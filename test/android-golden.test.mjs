@@ -12,8 +12,5 @@ test("Android plan library matches the website's", () => {
 });
 
 test("Android golden file matches the website's engine", () => {
-  const { thisYear, ...want } = JSON.parse(readFileSync(GOLDEN_FILE, "utf8"));
-  const { thisYear: now, ...got } = JSON.parse(JSON.stringify(buildGolden()));
-  if (thisYear !== now) return; // dates read differently in a new year; regenerate then
-  assert.deepEqual(got, want);
+  assert.deepEqual(JSON.parse(JSON.stringify(buildGolden())), JSON.parse(readFileSync(GOLDEN_FILE, "utf8")));
 });
