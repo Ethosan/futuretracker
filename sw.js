@@ -23,7 +23,9 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(PRECACHE.map(path =>
     fetch(path, { cache: "reload" }).then(res => {
       if (!res.ok || ((path.endsWith(".js") || path.endsWith(".css")) && isPage(res))) throw new Error("bad copy of " + path);
-      return c.put(path, res);
+      // Cloudflare answers /privacy.html with a redirect to /privacy. A page saved from a redirect
+      // can't be shown for a visit, so save a plain copy of it instead.
+      return c.put(path, res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
     })
   ))));
 });
@@ -57,7 +59,10 @@ self.addEventListener("fetch", e => {
           if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(app ? "/" : url.pathname, copy)); }
           return res;
         })
-        .catch(() => caches.match(app ? "/" : url.pathname).then(hit => hit || caches.match("/")))
+        // Offline: the page itself, then its saved .html copy (links use clean addresses like /terms), then the app.
+        .catch(() => caches.match(app ? "/" : url.pathname)
+          .then(hit => hit || (app || url.pathname.endsWith(".html") ? undefined : caches.match(url.pathname + ".html")))
+          .then(hit => hit || caches.match("/")))
     );
     return;
   }

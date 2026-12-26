@@ -147,7 +147,9 @@ if (q) {
     const words = norm(q.value).split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const it of items) {
-      const ok = words.every((w) => norm(it.textContent).includes(w));
+      // Match the answer and its group's title, so "widget" also finds the answers under Android widgets.
+      const text = norm(it.textContent + " " + (it.closest(".group")?.querySelector("h2")?.textContent || ""));
+      const ok = words.every((w) => text.includes(w));
       it.hidden = !ok;
       it.open = words.length > 0 && ok;
       if (ok) shown++;
