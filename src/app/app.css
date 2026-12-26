@@ -552,6 +552,31 @@ details.fold[open] > :not(summary) { margin-top: 10px; }
 .stepper input { width: 3.5em; text-align: center; }
 .stepper button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-solid); font-size: 18px; line-height: 1; flex: none; }
 .strip { display: grid; gap: 8px; margin-top: 14px; }
+
+/* Signal tags: what triggered a trade, and which signals pay */
+.sig-block { margin-top: 18px; }
+.sig-block .group-label { margin: 0 6px 8px; }
+.sig-new { margin: 8px 4px 0; }
+.sig-add { margin: 8px 2px 0; gap: 8px; }
+.sig-source { margin-top: 8px; }
+.sig-bar { margin-top: 10px; }
+.sig-bar:empty { display: none; }
+.sig-list { display: grid; gap: 10px; }
+.sig-card { padding: 16px 18px; }
+.sig-top { gap: 12px; align-items: baseline; }
+.sig-top .title { font-weight: 650; overflow-wrap: anywhere; min-width: 0; }
+.sig-top .meta { flex: none; color: var(--text2); font-size: 13px; }
+.sig-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.sig-figs > div { display: grid; gap: 2px; min-width: 0; }
+.sig-figs .label { font-size: 12px; color: var(--text2); }
+.sig-figs .v { font-size: 19px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sig-card.thin .sig-figs .v { color: var(--text2); font-size: 17px; }
+.sig-thin { margin-top: 12px; display: grid; gap: 6px; font-size: 13px; color: var(--text2); }
+.sig-thin .progress { margin: 0; }
+.sig-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 4px 0; flex-wrap: wrap; }
+.sig-edit { margin: 14px 4px 0; }
+.sig-empty .btn { margin-top: 14px; }
+.chip.static.sig::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: 1px; }
 .btn[disabled], .link[disabled], button[data-x="done"][disabled] { opacity: 0.4; pointer-events: none; }
 button.bk-row { border: 0; background: none; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
 .bk-row .v { font-weight: 650; }

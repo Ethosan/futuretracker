@@ -85,6 +85,7 @@ export function openTradeDetail(id) {
       <div class="td-sub"><span class="dir ${t.dir === "Short" ? "short" : "long"}">${t.dir === "Short" ? "▼" : "▲"}</span> ${esc(t.instrument || "")}${r != null && isFinite(r) ? ` · <b>${(r >= 0 ? "+" : "") + r.toFixed(2)}R</b>` : ""}${hold != null ? ` · ${esc(duration(hold))}` : ""}</div>
     </div>
     ${tags.length ? `<div class="chips wrap tags">${tags.map((x) => `<span class="chip static">${esc(x)}</span>`).join("")}</div>` : ""}
+    ${splitList(t.signals).length ? `<div class="chips wrap tags sig-tags" aria-label="Signals">${splitList(t.signals).map((x) => `<span class="chip static sig">${esc(x)}</span>`).join("")}</div>` : ""}
     ${t.chart && /^https:\/\//.test(t.chart) ? `<a href="${esc(t.chart)}" target="_blank" rel="noopener noreferrer"><img src="${esc(t.chart)}" alt="Chart for this trade" class="td-chart" loading="lazy"></a>` : ""}
     <details class="fold"><summary><span>More</span></summary>
       <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
@@ -116,6 +117,7 @@ export const LOG_COLUMNS = [
   ["size", "Size", (t) => t.contracts || ""],
   ["session", "Session", (t) => t.session || ""],
   ["setup", "Setup", (t) => splitList(t.strat).join(", ")],
+  ["signals", "Signals", (t) => splitList(t.signals).join(", ")],
   ["r", "R", (t) => {
     const r = rMultipleOf(t);
     return r == null || !isFinite(r) ? "" : (r > 0 ? "+" : "") + r.toFixed(1) + "R";
@@ -152,7 +154,7 @@ let calYear = null;
 const log = { q: "", sort: "date", result: "all" };
 const SORTS = [["date", "Date"], ["pnl", "P&L"], ["r", "R"]];
 const RESULTS = [["all", "All"], ["win", "Wins"], ["loss", "Losses"], ["be", "Even"]];
-const matches = (t, q) => [t.instrument, t.strat, t.notes, t.thesis, t.lesson, t.mistake, t.account, t._acc ? accountName(t._acc) : "", t.session].join(" ").toLowerCase().includes(q);
+const matches = (t, q) => [t.instrument, t.strat, t.signals, t.notes, t.thesis, t.lesson, t.mistake, t.account, t._acc ? accountName(t._acc) : "", t.session].join(" ").toLowerCase().includes(q);
 function refine(list) {
   const q = log.q.trim().toLowerCase();
   let out = q ? list.filter((t) => matches(t, q)) : list;
@@ -177,7 +179,7 @@ export function renderTrades(root) {
     <nav class="tabs log-tabs" aria-label="Trade log views">${VIEWS.map(([v, l]) => `<button data-m="${v}" aria-pressed="${tradesMode === v}">${l}</button>`).join("")}</nav>
     ${filterBar(sources)}
     ${source !== "live" ? liveVsBacktest() : ""}
-    ${listTools ? `<div class="log-tools"><label class="log-search">${icon("search")}<input type="search" data-log-q placeholder="Search symbol, setup, notes" value="${esc(log.q)}" aria-label="Search trades"></label>
+    ${listTools ? `<div class="log-tools"><label class="log-search">${icon("search")}<input type="search" data-log-q placeholder="Search symbol, setup, signal, notes" value="${esc(log.q)}" aria-label="Search trades"></label>
       <div class="log-tool-row"><div class="seg inline" data-sort aria-label="Sort">${SORTS.map(([v, l]) => `<button type="button" data-sortby="${v}" aria-pressed="${log.sort === v}">${l}</button>`).join("")}</div><div class="seg inline" data-result aria-label="Result">${RESULTS.map(([v, l]) => `<button type="button" data-res="${v}" aria-pressed="${log.result === v}">${l}</button>`).join("")}</div></div></div>` : ""}
     ${list.length && listTools ? statStrip(list) : ""}
     <div data-body></div>`;

@@ -14,7 +14,8 @@ function firmIcons() {
 }
 
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
-import { app, saveRecords, removeRecord, syncStatus, loadAll } from "../store.js";
+import { app, saveRecords, removeRecord, syncStatus, loadAll, saveTrades } from "../store.js";
+import { signalNames, cleanSignal, renameOnTrades } from "../signals.js";
 import { smartConfig } from "../smart.js";
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { tradesToCsv } from "../../csv.js";
@@ -62,7 +63,7 @@ let watching = false;
 
 const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
-export function renderSettings(root) {
+export function renderSettings(root, arg) {
   const smart = smartConfig(app.settings);
   if (!watching) {
     watching = true;
@@ -73,6 +74,7 @@ export function renderSettings(root) {
   }
   const s = syncStatus();
   const locs = app.settings.locations || [];
+  const sigs = signalNames(app.settings);
   root.innerHTML = `
     <div class="topbar"><div><h1>Settings</h1></div></div>
     ${lookPicker()}
@@ -114,6 +116,15 @@ export function renderSettings(root) {
         <button class="link" style="color:var(--neg);margin-left:12px" data-remove-loc="${esc(l)}">Remove</button></div>`)
       .join("")}
       <form class="item" data-add-loc><input name="loc" class="text-input grow" placeholder="Add a place, e.g. Camp"><button class="btn small">Add</button></form>
+    </div>
+
+    <div class="group-label" id="signals">Your signals${info("What can trigger a trade. Pick one or more when you log it, then see which ones pay under Insights, Signals. Removing a signal keeps it on trades already tagged.")}</div>
+    <div class="list">${sigs
+      .map((n) => `<div class="item"><div class="grow">${esc(n)}</div>
+        <button class="link" data-sig-rename="${esc(n)}">Rename</button>
+        <button class="link" style="color:var(--neg);margin-left:12px" data-sig-remove="${esc(n)}">Remove</button></div>`)
+      .join("")}
+      <form class="item" data-add-sig><input name="sig" class="text-input grow" maxlength="40" placeholder="Add a signal, e.g. VWAP reclaim"><button class="btn small">Add</button></form>
     </div>
 
     <div class="group-label">Trades in automatically${info("With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.")}</div>
@@ -226,6 +237,19 @@ export function renderSettings(root) {
     if (def != null) await saveRecords({ ...app.settings, defaultLocation: app.settings.defaultLocation === def ? "" : def });
     const rm = e.target.closest("[data-remove-loc]")?.dataset.removeLoc;
     if (rm != null) await saveRecords({ ...app.settings, locations: locs.filter((l) => l !== rm), defaultLocation: app.settings.defaultLocation === rm ? "" : app.settings.defaultLocation });
+    const sigRm = e.target.closest("[data-sig-remove]")?.dataset.sigRemove;
+    if (sigRm != null) await saveRecords({ ...app.settings, signals: sigs.filter((n) => n !== sigRm) });
+    const sigRn = e.target.closest("[data-sig-rename]")?.dataset.sigRename;
+    if (sigRn != null) {
+      const to = cleanSignal(prompt("New name for this signal", sigRn));
+      if (to && to !== sigRn) {
+        if (sigs.some((n) => n !== sigRn && n.toLowerCase() === to.toLowerCase())) return toast("You already have a signal with that name", true);
+        const changed = renameOnTrades(app.trades, sigRn, to);
+        await saveRecords({ ...app.settings, signals: sigs.map((n) => (n === sigRn ? to : n)) });
+        if (changed.length) await saveTrades(changed);
+        toast(changed.length ? `Renamed on ${changed.length} ${changed.length === 1 ? "trade" : "trades"}` : "Renamed");
+      }
+    }
     if (e.target.closest("[data-export-csv]")) download("trades.csv", tradesToCsv(app.trades), "text/csv");
     if (e.target.closest("[data-export-json]"))
       download(
@@ -238,6 +262,14 @@ export function renderSettings(root) {
       toast("Script copied");
     }
   };
+  $("[data-add-sig]", root).onsubmit = async (e) => {
+    e.preventDefault();
+    const v = cleanSignal(e.target.sig.value);
+    if (!v) return;
+    if (sigs.some((n) => n.toLowerCase() === v.toLowerCase())) return toast("That signal is already on your list");
+    await saveRecords({ ...app.settings, signals: [...sigs, v] });
+  };
+  if (arg === "signals") requestAnimationFrame(() => root.querySelector("#signals")?.scrollIntoView({ block: "start" }));
   $("[data-add-loc]", root).onsubmit = async (e) => {
     e.preventDefault();
     const v = e.target.loc.value.trim();
