@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The art fills the whole 108dp layer, so the launcher's own mask is the only edge you see.
+     The iceberg sits inside the 66dp safe zone; sky and sea carry on past it to every edge. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/icon_bg" />
-    <foreground>
-        <inset android:drawable="@drawable/ic_launcher_art" android:inset="18dp" />
-    </foreground>
+    <foreground android:drawable="@drawable/ic_launcher_full" />
 </adaptive-icon>

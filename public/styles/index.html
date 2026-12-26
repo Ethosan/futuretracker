@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Floe styles to pick from</title>
+<link rel="icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="/styles/styles.css">
+  <meta name="app-version" content="0.12.12">
+</head>
+<body>
+<header class="top">
+  <h1>Pick a style</h1>
+  <p>Each one shows your month and the new account picker. Swipe, or use the arrows. Tap a firm to see its accounts.</p>
+</header>
+<main class="deck" data-deck aria-roledescription="carousel"></main>
+<nav class="bar" aria-label="Styles">
+  <button type="button" class="arrow" data-prev aria-label="Previous style">&larr;</button>
+  <div class="now"><b data-name></b><span data-count></span></div>
+  <button type="button" class="arrow" data-next aria-label="Next style">&rarr;</button>
+</nav>
+<script type="module" src="/styles/styles.js"></script>
+</body>
+</html>

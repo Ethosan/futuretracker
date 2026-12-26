@@ -1,6 +1,9 @@
 // Account and firm marks: a small rounded tile that tells firms and accounts apart at a glance.
 // Order: the account's own logo, the account's own icon and colour, the firm's logo, the firm's icon and colour, the built-in default.
-// Logos are pictures you add yourself, shrunk on the device and kept as "logo" records next to accounts, so they sync and never load from the web.
+// Logos are pictures you add yourself, shrunk on the device and kept as "logo" records next to accounts, so they sync.
+// When the site is built with a Brandfetch client ID, known firms without a logo or design of your own show their
+// brand icon from Brandfetch's logo CDN, loaded straight into the page as Brandfetch asks (never stored or cached).
+// If it fails to load, the built-in design underneath shows instead.
 import { esc } from "./ui.js";
 
 // Icons drawn on a 24 grid with a 2px stroke, white on the tile.
@@ -59,6 +62,30 @@ export const FIRM_DESIGNS = {
   paper: D([["flask", "slate", "solid"], ["flask", "sky", "soft"], ["target", "coral", "solid"], ["chart", "ink", "dark"], ["leaf", "green", "soft"], ["flask", "ink", "line"]]),
 };
 
+// Firm websites for Brandfetch, by firm key: preset firms by id, others by the name you typed ("n-" + name).
+export const BRAND_DOMAINS = {
+  tradeify: "tradeify.co", "n-tradeify": "tradeify.co",
+  pace: "pacefutures.com", "n-pace": "pacefutures.com", "n-pace-futures": "pacefutures.com",
+  lucid: "lucidtrading.com", "n-lucid": "lucidtrading.com", "n-lucid-trading": "lucidtrading.com",
+  "n-topstep": "topstep.com", "n-topstepx": "topstep.com",
+  "n-fundednext": "fundednext.com", "n-funded-next": "fundednext.com", "n-fundednext-futures": "fundednext.com",
+  "n-the5ers": "the5ers.com", "n-the-5ers": "the5ers.com", "n-5ers": "the5ers.com", "n-the-5-ers": "the5ers.com",
+  "n-fundingpips": "fundingpips.com", "n-funding-pips": "fundingpips.com", "n-fundingpips-futures": "fundingpips.com",
+  "n-my-funded-futures": "myfundedfutures.com", "n-myfundedfutures": "myfundedfutures.com", "n-mffu": "myfundedfutures.com",
+  "n-vest-markets": "vestmarkets.com", "n-vestmarkets": "vestmarkets.com", "n-vest": "vestmarkets.com",
+  "n-take-profit-trader": "takeprofittrader.com", "n-takeprofittrader": "takeprofittrader.com", "n-tpt": "takeprofittrader.com",
+};
+
+// Public client ID from Brandfetch's developer dashboard, set as VITE_BRANDFETCH_CLIENT_ID when the site is built.
+const BRANDFETCH_ID = (typeof import.meta !== "undefined" && import.meta.env?.VITE_BRANDFETCH_CLIENT_ID) || "";
+
+// The firm's square brand icon, twice the largest tile size; a 404 when Brandfetch has none, so the design shows.
+export function brandLogo(key, id = BRANDFETCH_ID) {
+  const d = BRAND_DOMAINS[key];
+  if (!d || !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return "";
+  return `https://cdn.brandfetch.io/domain/${d}/w/128/h/128/fallback/404/icon?c=${encodeURIComponent(id)}`;
+}
+
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 // One key per firm, so every account of a firm shares its look. Preset firms by id, others by name.
@@ -97,6 +124,8 @@ export function markFor(a, logos = []) {
     color: COLORS[pick("color")] ? pick("color") : base.color,
     style: STYLES.includes(pick("style")) ? pick("style") : "solid",
     custom: !!(own || a?.mark),
+    // Only when nothing of yours is set for this account or its firm.
+    web: own || a?.mark || firm ? "" : brandLogo(fk),
     firmKey: fk,
   };
 }
@@ -104,7 +133,7 @@ export function markFor(a, logos = []) {
 export function firmMark(key, logos = []) {
   const r = logos.find((x) => x.id === logoId("firm", key));
   const base = firmDefault(key);
-  return { image: safeImage(r?.image), glyph: GLYPHS[r?.glyph] ? r.glyph : base.glyph, color: COLORS[r?.color] ? r.color : base.color, style: STYLES.includes(r?.style) ? r.style : "solid", firmKey: key };
+  return { image: safeImage(r?.image), web: r ? "" : brandLogo(key), glyph: GLYPHS[r?.glyph] ? r.glyph : base.glyph, color: COLORS[r?.color] ? r.color : base.color, style: STYLES.includes(r?.style) ? r.style : "solid", firmKey: key };
 }
 
 // The tile. size in px; label for screen readers when the mark stands alone.
@@ -113,7 +142,9 @@ export function markTile(m, size = 28, label = "") {
   const style = `--mk:${COLORS[m.color] || COLORS.slate};--ms:${size}px`;
   if (m.image) return `<span class="mark img" style="${style}" ${aria}><img src="${esc(m.image)}" alt="" draggable="false"></span>`;
   const look = STYLES.includes(m.style) && m.style !== "solid" ? " " + m.style : "";
-  return `<span class="mark${look}" style="${style}" ${aria}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[m.glyph] || GLYPHS.firm}</svg></span>`;
+  // The brand icon sits over the built-in design; if it can't load, dropBrokenBrand() removes it and the design shows.
+  const web = m.web ? `<img class="mark-web" src="${esc(m.web)}" alt="" draggable="false" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" data-brand>` : "";
+  return `<span class="mark${look}${web ? " has-web" : ""}" style="${style}" ${aria}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[m.glyph] || GLYPHS.firm}</svg>${web}</span>`;
 }
 
 // What the logo upload takes. Shown next to the upload so you know before you pick.
@@ -155,3 +186,18 @@ export async function shrinkImage(file, px = 128) {
 
 // Only pictures made by shrinkImage are shown, so nothing from a synced record can load from elsewhere.
 export const safeImage = (s) => (typeof s === "string" && /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(s) ? s : "");
+
+// One listener for the whole app: a brand icon that fails (offline, unknown firm) is taken off its tile.
+export function dropBrokenBrand(doc = globalThis.document) {
+  doc?.addEventListener(
+    "error",
+    (e) => {
+      const t = e.target;
+      if (t?.matches?.("img[data-brand]")) {
+        t.parentElement?.classList.remove("has-web");
+        t.remove();
+      }
+    },
+    true,
+  );
+}

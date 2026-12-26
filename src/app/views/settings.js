@@ -6,7 +6,7 @@ function firmIcons() {
   return `<div class="group-label">Firm icons</div><div class="list">${[...firms]
     .map(([k, a]) => {
       const m = firmMark(k, app.logos);
-      return `<div class="item firm-icon-row">${markTile(m, 34)}<div class="grow" style="margin-left:12px"><div class="title">${esc(firmOf(a))}</div><div class="meta">${m.image ? "Your logo" : "Built-in design"}</div></div>
+      return `<div class="item firm-icon-row">${markTile(m, 34)}<div class="grow" style="margin-left:12px"><div class="title">${esc(firmOf(a))}</div><div class="meta">${m.image ? "Your logo" : m.web ? "Brand logo" : "Built-in design"}</div></div>
         <label class="btn small">${m.image ? "Change logo" : "Upload logo"}<input type="file" accept="${LOGO_TYPES}" data-firm-logo="${esc(k)}" hidden></label>
         <button class="link" style="margin-left:12px" data-firm-icon="${esc(k)}">Designs</button></div>`;
     })

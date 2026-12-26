@@ -1093,7 +1093,7 @@ th .acc-firm { font-size: 12px; }
 /* Words that sit straight on the picture get a soft halo so they stay readable on any photo. */
 :root[data-bg]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .f-empty, .log-head, .faint) { text-shadow: 0 0 14px color-mix(in srgb, var(--bg) 85%, transparent), 0 0 3px color-mix(in srgb, var(--bg) 75%, transparent); }
 /* A dark picture, or the dark theme: smoked glass with light text, instead of light boxes. */
-:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_) {
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_), :root[data-bg][data-look="midnight"]:not(#_) {
   --bg: #0a1020;
   --panel: rgba(17, 25, 44, 0.6);
   --panel-solid: #111a2e;
@@ -1115,11 +1115,10 @@ th .acc-firm { font-size: 12px; }
   --glass-blur: blur(26px) saturate(160%) brightness(0.92);
   color-scheme: dark;
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group),
-:root[data-bg][data-theme="dark"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group) {
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group), :root[data-bg][data-theme="dark"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group), :root[data-bg][data-look="midnight"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group) {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 40px -24px rgba(0, 0, 0, 0.7);
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.tabbar, .sidebar, .sticky-bar), :root[data-bg][data-theme="dark"]:not(#_) :is(.tabbar, .sidebar, .sticky-bar) { background: var(--glass-shine), rgba(10, 20, 40, 0.5); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.tabbar, .sidebar, .sticky-bar), :root[data-bg][data-theme="dark"]:not(#_) :is(.tabbar, .sidebar, .sticky-bar), :root[data-bg][data-look="midnight"]:not(#_) :is(.tabbar, .sidebar, .sticky-bar) { background: var(--glass-shine), rgba(10, 20, 40, 0.5); }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-bg]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner, .pill-line, .acc-card, .ring-card, .tile, .folder, .log-wrap, .firm-tile, .smart-line, .f-hero, .form-group, .tabbar, .sidebar) { background: var(--panel-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
@@ -1177,76 +1176,161 @@ th .acc-firm { font-size: 12px; }
 .more-details { margin-top: 16px; }
 :root .log-head .chip-btn { display: inline-flex; flex-direction: row; align-items: center; height: 34px; white-space: nowrap; }
 :root .log-head .chip-btn svg { width: 16px; height: 16px; }
-/* Smoked glass (night picture or dark theme): controls that are white elsewhere turn to light glass with light text,
-   and every accent colour switches to its bright version so it reads on the dark glass. */
-:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_) {
+/* Smoked glass (night picture or dark theme): controls that are white elsewhere turn to light glass with light text, and every accent colour switches to its bright version so it reads on the dark glass. */
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_), :root[data-bg][data-look="midnight"]:not(#_) {
   --blue: #7cb7ff; --button: #7cb7ff; --teal: #4fe3d8; --sky: #7dd3fc; --amber: #fcc94a;
   --grad: linear-gradient(135deg, #5b9cff 0%, #38bdf8 55%, #2dd4bf 100%);
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .pin-card, .banner, .pill-line, .smart-line),
-:root[data-bg][data-theme="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .pin-card, .banner, .pill-line, .smart-line) {
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .pin-card, .banner, .pill-line, .smart-line), :root[data-bg][data-theme="dark"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .pin-card, .banner, .pill-line, .smart-line), :root[data-bg][data-look="midnight"]:not(#_) :is(.icon-btn, .chip, .chip-btn, .chip-select, .seg, .f-seg, .tab.home, .fab, .ny-chip, .tile, .search, .sync-line, .wk-d, .pd, .plan-card, .rs, .pin-card, .banner, .pill-line, .smart-line) {
   background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: var(--text);
   backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.seg button[aria-pressed="true"], .f-seg .thumb, .tile[aria-pressed="true"], .plan-card[aria-pressed="true"]),
-:root[data-bg][data-theme="dark"]:not(#_) :is(.seg button[aria-pressed="true"], .f-seg .thumb, .tile[aria-pressed="true"], .plan-card[aria-pressed="true"]) {
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.seg button[aria-pressed="true"], .f-seg .thumb, .tile[aria-pressed="true"], .plan-card[aria-pressed="true"]), :root[data-bg][data-theme="dark"]:not(#_) :is(.seg button[aria-pressed="true"], .f-seg .thumb, .tile[aria-pressed="true"], .plan-card[aria-pressed="true"]), :root[data-bg][data-look="midnight"]:not(#_) :is(.seg button[aria-pressed="true"], .f-seg .thumb, .tile[aria-pressed="true"], .plan-card[aria-pressed="true"]) {
   background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.34); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.f-seg button, .seg button), :root[data-bg][data-theme="dark"]:not(#_) :is(.f-seg button, .seg button) { color: var(--text); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(input, select, textarea)::placeholder, :root[data-bg][data-theme="dark"]:not(#_) :is(input, select, textarea)::placeholder { color: var(--text3); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.f-seg button, .seg button), :root[data-bg][data-theme="dark"]:not(#_) :is(.f-seg button, .seg button), :root[data-bg][data-look="midnight"]:not(#_) :is(.f-seg button, .seg button) { color: var(--text); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(input, select, textarea)::placeholder, :root[data-bg][data-theme="dark"]:not(#_) :is(input, select, textarea)::placeholder, :root[data-bg][data-look="midnight"]:not(#_) :is(input, select, textarea)::placeholder { color: var(--text3); }
 /* Words straight on a dark picture: full-strength light text with a close dark shadow, not a wide pale glow. */
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date, .hello),
-:root[data-bg][data-theme="dark"]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date, .hello) {
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date, .hello), :root[data-bg][data-theme="dark"]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date, .hello), :root[data-bg][data-look="midnight"]:not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date, .hello) {
   color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65), 0 0 12px rgba(0, 0, 0, 0.45);
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .day-head :is(.pos, .neg), :root[data-bg][data-theme="dark"]:not(#_) .day-head :is(.pos, .neg) { color: inherit; }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .day-head .pos, :root[data-bg][data-theme="dark"]:not(#_) .day-head .pos { color: var(--pos); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .day-head .neg, :root[data-bg][data-theme="dark"]:not(#_) .day-head .neg { color: var(--neg); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .day-head :is(.pos, .neg), :root[data-bg][data-theme="dark"]:not(#_) .day-head :is(.pos, .neg), :root[data-bg][data-look="midnight"]:not(#_) .day-head :is(.pos, .neg) { color: inherit; }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .day-head .pos, :root[data-bg][data-theme="dark"]:not(#_) .day-head .pos, :root[data-bg][data-look="midnight"]:not(#_) .day-head .pos { color: var(--pos); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .day-head .neg, :root[data-bg][data-theme="dark"]:not(#_) .day-head .neg, :root[data-bg][data-look="midnight"]:not(#_) .day-head .neg { color: var(--neg); }
 /* The dark theme over a bright picture: a dark veil, so light text has something to stand on. */
-:root[data-bg][data-bg-tone="light"][data-theme="dark"]:not(#_) .photo-bg::after { background: linear-gradient(180deg, rgba(8, 14, 28, 0.62), rgba(8, 14, 28, 0.48) 40%, rgba(8, 14, 28, 0.58)); }
+:root[data-bg][data-bg-tone="light"][data-theme="dark"]:not(#_) .photo-bg::after, :root[data-bg][data-bg-tone="light"][data-look="midnight"]:not(#_) .photo-bg::after { background: linear-gradient(180deg, rgba(8, 14, 28, 0.62), rgba(8, 14, 28, 0.48) 40%, rgba(8, 14, 28, 0.58)); }
 /* Light pictures: deeper warning, profit and loss colours, and a crisper halo for words that sit on the scene. */
-:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) { --warn: #a14a04; --pos: #08754f; --neg: #be123c; }
-:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date) {
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not([data-look="midnight"]):not(#_) { --warn: #a14a04; --pos: #08754f; --neg: #be123c; }
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not([data-look="midnight"]):not(#_) :is(.topbar h1, .topbar .sub, .group-label, .day-head, .day-head *, .f-empty, .log-head, .faint, .f-top .date) {
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.95), 0 0 6px rgba(255, 255, 255, 0.85), 0 0 14px rgba(255, 255, 255, 0.6);
 }
 /* Second readability pass, from contrast measured on a phone over all four pictures. */
-:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_) {
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_), :root[data-bg][data-look="midnight"]:not(#_) {
   --link: #8cc4ff; --text2: #d0d9e7; --text3: #aab5c8;
   --fill: rgba(226, 232, 240, 0.16); --fill2: rgba(226, 232, 240, 0.26);
 }
-:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) { --warn: #7a3603; --link: #0a4aa6; --text3: #4a5569; }
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not([data-look="midnight"]):not(#_) { --warn: #7a3603; --link: #0a4aa6; --text3: #4a5569; }
 /* The at-risk tile keeps its count readable on glass. */
 :root[data-bg]:not(#_) .tile.t-care b { color: var(--warn); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .tile :is(b, span, small), :root[data-bg][data-theme="dark"]:not(#_) .tile :is(b, span, small) { color: var(--text); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .tile.t-care b, :root[data-bg][data-theme="dark"]:not(#_) .tile.t-care b { color: var(--warn); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .tile :is(b, span, small), :root[data-bg][data-theme="dark"]:not(#_) .tile :is(b, span, small), :root[data-bg][data-look="midnight"]:not(#_) .tile :is(b, span, small) { color: var(--text); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .tile.t-care b, :root[data-bg][data-theme="dark"]:not(#_) .tile.t-care b, :root[data-bg][data-look="midnight"]:not(#_) .tile.t-care b { color: var(--warn); }
 /* The selected view chip (Days, Months...) on its gradient: deeper colours on light pictures, dark text on the bright ones. */
-:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) .tabs button[aria-pressed="true"] { background: linear-gradient(135deg, #1d4ed8 0%, #0369a1 55%, #0f766e 100%); color: #fff; }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .tabs button[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) .tabs button[aria-pressed="true"] { color: #04121f; }
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not([data-look="midnight"]):not(#_) .tabs button[aria-pressed="true"] { background: linear-gradient(135deg, #1d4ed8 0%, #0369a1 55%, #0f766e 100%); color: #fff; }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .tabs button[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) .tabs button[aria-pressed="true"], :root[data-bg][data-look="midnight"]:not(#_) .tabs button[aria-pressed="true"] { color: #04121f; }
 /* Day headings and their totals sit on a small glass strip, so they read on any part of any picture. */
 :root[data-bg]:not(#_) .day-head { margin: 14px 0 6px; padding: 6px 12px; border-radius: 12px; background: var(--glass-shine), var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); text-shadow: none; }
 :root[data-bg]:not(#_) .day-head * { text-shadow: none; }
 :root[data-bg]:not(#_) .day-head { color: var(--text); }
 /* The alarm time field on its own: inside the list above, its attribute would raise the whole list's weight and hide chosen states. */
-:root[data-bg][data-bg-tone="dark"]:not(#_) .al-row input[type="time"], :root[data-bg][data-theme="dark"]:not(#_) .al-row input[type="time"] { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: var(--text); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .al-row input[type="time"], :root[data-bg][data-theme="dark"]:not(#_) .al-row input[type="time"], :root[data-bg][data-look="midnight"]:not(#_) .al-row input[type="time"] { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: var(--text); }
 /* Third pass: chosen chips must look chosen on smoked glass, so a trade never goes to the wrong account. */
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"] {
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"], :root[data-bg][data-look="midnight"]:not(#_) :is(.chip, .chip-btn)[aria-pressed="true"] {
   background: var(--text); color: #0a1020; border-color: var(--text); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
 }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .chip.big[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) .chip.big[aria-pressed="true"] { background: var(--accent); color: #04121f; border-color: var(--accent); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.wk-d.today, .pd.on, .pd.today), :root[data-bg][data-theme="dark"]:not(#_) :is(.wk-d.today, .pd.on, .pd.today) { border-color: var(--accent); background: rgba(124, 183, 255, 0.22); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .pd.off, :root[data-bg][data-theme="dark"]:not(#_) .pd.off { background: rgba(255, 255, 255, 0.04); color: var(--text3); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .btn.primary, :root[data-bg][data-theme="dark"]:not(#_) .btn.primary { color: #04121f; }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .chip.big[aria-pressed="true"], :root[data-bg][data-theme="dark"]:not(#_) .chip.big[aria-pressed="true"], :root[data-bg][data-look="midnight"]:not(#_) .chip.big[aria-pressed="true"] { background: var(--accent); color: #04121f; border-color: var(--accent); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.wk-d.today, .pd.on, .pd.today), :root[data-bg][data-theme="dark"]:not(#_) :is(.wk-d.today, .pd.on, .pd.today), :root[data-bg][data-look="midnight"]:not(#_) :is(.wk-d.today, .pd.on, .pd.today) { border-color: var(--accent); background: rgba(124, 183, 255, 0.22); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .pd.off, :root[data-bg][data-theme="dark"]:not(#_) .pd.off, :root[data-bg][data-look="midnight"]:not(#_) .pd.off { background: rgba(255, 255, 255, 0.04); color: var(--text3); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .btn.primary, :root[data-bg][data-theme="dark"]:not(#_) .btn.primary, :root[data-bg][data-look="midnight"]:not(#_) .btn.primary { color: #04121f; }
 /* Empty ring tracks stay visible on glass. */
 :root[data-bg]:not(#_) .rings .rt { stroke: rgba(15, 34, 54, 0.16); }
-:root[data-bg][data-bg-tone="dark"]:not(#_) .rings .rt, :root[data-bg][data-theme="dark"]:not(#_) .rings .rt { stroke: rgba(255, 255, 255, 0.24); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) .rings .rt, :root[data-bg][data-theme="dark"]:not(#_) .rings .rt, :root[data-bg][data-look="midnight"]:not(#_) .rings .rt { stroke: rgba(255, 255, 255, 0.24); }
 /* Profit and loss figures one step stronger. */
-:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not(#_) { --pos: #05603f; --neg: #a30f33; }
-:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_) { --pos: #5cf0b8; --neg: #ffa6b6; --warn: #ffd66b; }
+:root[data-bg][data-bg-tone="light"]:not([data-theme="dark"]):not([data-look="midnight"]):not(#_) { --pos: #05603f; --neg: #a30f33; }
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_), :root[data-bg][data-look="midnight"]:not(#_) { --pos: #5cf0b8; --neg: #ffa6b6; --warn: #ffd66b; }
 /* No scroll bars anywhere: pages, sheets and side-scrolling tables still scroll by touch, trackpad and mouse wheel. */
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* Over a picture, the period switch gets its own glass and the date under the greeting gets the same soft halo as headings. */
 :root[data-bg]:not(#_) .f-seg { background: var(--glass); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 0 0 1px var(--glass-edge); }
 :root[data-bg]:not(#_) .f-top .date { color: var(--text); font-weight: 600; text-shadow: 0 0 12px color-mix(in srgb, var(--bg) 90%, transparent), 0 0 2px color-mix(in srgb, var(--bg) 80%, transparent); }
+/* Over a picture every look's boxes turn to glass, so looks that drop the side padding (Aurora, Editorial) get it back:
+   no figure or label touches the glass edge. The month total keeps one solid colour, and sizes so it always fits. */
+:root[data-bg]:not(#_) .f-hero { padding: 20px 20px 0; overflow: hidden; }
+:root[data-bg]:not(#_) .f-hero .hero-c { margin: 12px -20px 0; height: 72px; }
+:root[data-bg]:not(#_) .f-hero .hero-v { font-size: clamp(32px, 11vw, 44px); line-height: 1.1; margin: 4px 0 0; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--text); }
+:root[data-bg]:not(#_) .f-hero .hero-v.pos { color: var(--pos); }
+:root[data-bg]:not(#_) .f-hero .hero-v.neg { color: var(--neg); }
+:root[data-bg]:not(#_) .f-hero .hero-v[data-len="m"] { font-size: clamp(30px, 9.6vw, 38px); }
+:root[data-bg]:not(#_) .f-hero .hero-v[data-len="l"] { font-size: clamp(26px, 8.2vw, 32px); }
+:root[data-bg]:not(#_) .f-hero :is(.hero-l, .hero-s) { color: var(--text2); font-weight: 500; }
+:root[data-bg][data-look="aurora"]:not(#_) .f-hero, :root[data-bg][data-look="editorial"]:not(#_) .f-hero { border: 1px solid var(--glass-edge); border-radius: var(--radius); }
+:root[data-bg][data-look="editorial"]:not(#_) :is(.card, .list, .panel, .money-strip, .pin-card, .banner) { border: 1px solid var(--glass-edge); border-radius: var(--radius); }
+:root[data-bg][data-look="editorial"]:not(#_) :is(.panel, .money-strip, .t-head) { padding-left: 16px; padding-right: 16px; }
+:root[data-bg][data-look="editorial"]:not(#_) :is(.list > .item, .folder .collapse-in, .panel.today .collapse-in, .folder > .f-list) { padding-left: 14px; padding-right: 14px; }
+:root[data-bg][data-look="editorial"]:not(#_) :is(.pill-line, .smart-line, .ny-chip) { padding-left: 14px; padding-right: 14px; border: 1px solid var(--glass-edge); border-radius: 999px; }
+:root[data-bg][data-look="titanium"]:not(#_) :is(.hero-v, .ah-v, .hello, .topbar h1) { text-shadow: none; }
+:root[data-bg][data-look="desk"]:not(#_) .hero-l::after { border-top-color: var(--line); }
+/* Account tiles over a picture: the plainer looks strip a tile to bare text, but over a picture it is a glass tile again, so it gets its padding and corners back. */
+:root[data-bg]:not(#_) .tiles .tile { padding: 10px 12px; border-radius: 14px; min-height: 64px; }
+:root:root[data-look="aurora"] .tiles .tile { padding: 10px 12px; border-radius: 16px; }
+/* Editorial has square corners on paper; over a picture its glass boxes are rounded like the other looks. */
+:root[data-bg][data-look="editorial"]:not(#_) { --radius: 18px; --radius-sm: 12px; }
+/* Desk draws its chart, level bars and solid buttons in near-black, which vanish on smoked glass. */
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) :is(.hc-line), :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) :is(.hc-line) { stroke: var(--text); }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) #ftArea stop, :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) #ftArea stop { stop-color: var(--text); }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) .lvl:not(.low) i, :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) .lvl:not(.low) i { background: var(--text); }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) :is(.btn.primary, .icon-btn.solid, .tabs button[aria-pressed="true"], .toggle:checked, .seg button[aria-pressed="true"]), :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) :is(.btn.primary, .icon-btn.solid, .tabs button[aria-pressed="true"], .toggle:checked, .seg button[aria-pressed="true"]) { background: var(--accent); color: #04121f; }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) .tile[aria-pressed="true"], :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) .tile[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+/* A long loss on the night picture can reach the bright part of the scene, so the loss colour is a touch lighter there. */
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_), :root[data-bg][data-look="midnight"]:not(#_) { --neg: #ffbccb; }
+/* Account picker in New trade: the chosen account on one line; tap it to pick the firm, then the account. */
+.acc-pick { margin-top: 12px; }
+.ap-now { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--fill); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.ap-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ap-firm { font-size: 13px; color: var(--text2); }
+.ap-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-change { font-size: 14px; font-weight: 600; color: var(--link, var(--accent)); }
+.ap-now[aria-expanded="true"] .ap-change { visibility: hidden; }
+.ap-steps { margin-top: 10px; padding: 12px 14px 6px; border-radius: 16px; border: 1px solid var(--line); background: var(--fill); }
+.ap-label { font-size: 13px; font-weight: 600; color: var(--text2); margin: 2px 0 6px; }
+.ap-steps .chips.scroll-x { margin: 0 -14px; padding: 2px 14px 8px; }
+.ap-firm-chip { display: inline-flex; align-items: center; gap: 6px; }
+.ap-firm-chip small { font-size: 12px; opacity: .7; }
+.ap-filter + .ap-filter { margin-top: -2px; }
+.ap-search { width: 100%; height: 40px; margin: 0 0 8px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-solid); color: var(--text); font: inherit; }
+.ap-list { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; max-height: 300px; overflow-y: auto; }
+.ap-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; background: var(--panel-solid); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.ap-row[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ap-rt { display: flex; flex-direction: column; min-width: 0; }
+.ap-rt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-rt small { font-size: 13px; color: var(--text2); }
+.ap-empty { padding: 10px 2px; color: var(--text2); font-size: 14px; }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.ap-now, .ap-steps), :root[data-bg][data-theme="dark"]:not(#_) :is(.ap-now, .ap-steps), :root[data-bg][data-look="midnight"]:not(#_) :is(.ap-now, .ap-steps) { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.ap-row, .ap-search), :root[data-bg][data-theme="dark"]:not(#_) :is(.ap-row, .ap-search), :root[data-bg][data-look="midnight"]:not(#_) :is(.ap-row, .ap-search) { background: rgba(255, 255, 255, 0.1); color: var(--text); }
+/* Drawdown on the Home curve: a faint loss-coloured fill wherever the total sits under its previous high. */
+.hc-dd { fill: var(--neg); opacity: 0.14; }
+:is([data-bg-tone="dark"], [data-theme="dark"], [data-look="midnight"]) .hc-dd { opacity: 0.32; }
+/* The last trading days as tinted chips: day on top, result below, no borders. */
+.day-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; padding: 0; list-style: none; }
+.day-chips > li { min-width: 0; display: flex; }
+.day-chip { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 8px 7px; border: 0; border-radius: 14px; background: var(--fill); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.day-chip span { font-size: 12px; color: color-mix(in srgb, var(--text2) 70%, var(--text)); white-space: nowrap; }
+.day-chip b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.day-chip.pos { background: color-mix(in srgb, var(--pos) 11%, transparent); }
+.day-chip.neg { background: color-mix(in srgb, var(--neg) 11%, transparent); }
+/* Mixed toward the text colour: darker on light looks, lighter on smoked ones, so the amounts pass 4.5:1. */
+.day-chip.pos b { color: color-mix(in srgb, var(--pos) 72%, var(--text)); } .day-chip.neg b { color: color-mix(in srgb, var(--neg) 72%, var(--text)); }
+:root[data-bg]:not(#_) .day-chip { backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); background: color-mix(in srgb, var(--panel-solid) 55%, transparent); box-shadow: inset 0 0 0 1px var(--glass-edge); }
+:root[data-bg]:not(#_) .day-chip.pos { background: color-mix(in srgb, var(--pos) 18%, color-mix(in srgb, var(--panel-solid) 55%, transparent)); }
+:root[data-bg]:not(#_) .day-chip.neg { background: color-mix(in srgb, var(--neg) 18%, color-mix(in srgb, var(--panel-solid) 55%, transparent)); }
+@media (max-width: 359px) { .day-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); } .day-chip:first-child { display: none; } }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 7; }
+:root { --release: 14; }
+/* Brand icon from Brandfetch over the built-in design: a white tile so dark and light icons both read. */
+.mark.has-web { position: relative; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px rgba(15, 34, 54, 0.1); }
+.mark.has-web > svg { visibility: hidden; }
+.mark > .mark-web { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+/* Home layout, learned from Orbita's app: what belongs together sits close, each group gets air,
+   headings are small with their action on the same line, and the big figure is centred.
+   :where() keeps these weaker than each look's own rules, so Desk, Editorial and Ticker keep their layout. */
+/* Strong enough to beat `.main .panel` (20px); Ticker keeps its tight 8px stack. */
+:root:not([data-look="ticker"]) .main > section[data-screen="home"] > :is(.panel, .card.install) { margin-top: 28px; }
+:where(section[data-screen="home"]) .p-head { align-items: center; margin-bottom: 14px; }
+:where(section[data-screen="home"]) .p-head h2, :where(section[data-screen="home"]) .t-head .h2 { font-size: 17px; }
+:where(section[data-screen="home"]) .p-head a { font-size: 14px; }
+:where(section[data-screen="home"]) .tiles { gap: 10px; }
+:where(section[data-screen="home"]) > .f-seg { margin-top: 14px; }
+:where(section[data-screen="home"]) > .day-chips { margin-top: 12px; }
+:root:not([data-look="desk"]):not([data-look="editorial"]):not([data-look="ticker"]) :where(section[data-screen="home"]) .f-hero { text-align: center; padding-top: 24px; }
+:root:not([data-look="desk"]):not([data-look="editorial"]):not([data-look="ticker"]) :where(section[data-screen="home"]) .hero-v { margin-top: 6px; }
+:root:not([data-look="desk"]):not([data-look="editorial"]):not([data-look="ticker"]) :where(section[data-screen="home"]) .hero-s { margin-top: 6px; }
