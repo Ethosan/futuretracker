@@ -32,15 +32,15 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
 <header class="top">
   <div class="top-in">
     <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="30" height="30"><span>Floe</span></a>
-    <nav aria-label="Pages"><a href="/support" aria-current="page">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
-    <a class="btn btn-solid" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+    <nav class="pill" aria-label="Pages"><a href="/landing">About</a><a href="/support" aria-current="page">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    <a class="btn btn-solid btn-sm" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
   </div>
 </header>
 
 <main id="main">
   <section class="head">
     <div class="head-copy reveal">
-      <p class="eyebrow">Support</p>
+      <p class="eyebrow"><i></i>Support</p>
       <h1>How can we help?</h1>
       <p class="lede">Guides for setting Floe up, and fixes for the things that most often go wrong.</p>
       <label class="search reveal d1">
@@ -228,8 +228,19 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
 
 <footer class="foot">
   <div class="foot-in">
-    <span>Floe, a personal project by Ethan Tam</span>
-    <nav aria-label="More"><a href="/landing">About Floe</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></nav>
+    <div class="foot-brand">
+      <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
+      <p>The trading journal for futures prop firm accounts.</p>
+    </div>
+    <nav class="foot-cols" aria-label="More">
+      <div><h3>Floe</h3><a href="/landing">About</a><a href="/">Open the app</a><a href="/?demo">Try the demo</a></div>
+      <div><h3>Help</h3><a href="/support">Support</a><a href="/support#contact">Report a problem</a><a href="mailto:contact@ethantam.dev">Email</a></div>
+      <div><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    </nav>
+  </div>
+  <div class="foot-fine">
+    <p>Trading futures carries a high risk of losing money. Floe is a journal, not financial advice, and its figures are estimates. Check your firm's own numbers before you act.</p>
+    <p>© 2026 Floe, a personal project by Ethan Tam</p>
   </div>
 </footer>
 <script type="module" src="/pages/pages.js"></script>
