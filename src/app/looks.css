@@ -274,7 +274,7 @@ html[data-look="desk"] { background: #f2f4f6; }
 [data-look="desk"] .f-seg button { border-radius: 7px; height: 38px; }
 [data-look="desk"] .f-seg button[aria-pressed="true"] { color: #fff; }
 [data-look="desk"] .seg button[aria-pressed="true"] { background: #10161f; color: #fff; box-shadow: none; border-radius: 7px; }
-:root[data-look="desk"] .tile { border-radius: 8px; border: 1px solid rgba(16, 22, 31, .14); background: #fff; }
+:root[data-look="desk"] .tile { border-radius: 8px; border: 1px solid rgba(16, 22, 31, .14); background: #fff; padding: 8px 12px; }
 :root[data-look="desk"] .tile[aria-pressed="true"] { border-color: #10161f; box-shadow: inset 0 0 0 1px #10161f; background: #fff; }
 :root[data-look="desk"] .tile.t-care b { color: var(--warn); }
 :root[data-look="desk"] .tile b { font-size: 24px; }

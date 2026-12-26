@@ -35,7 +35,9 @@ test("account tiles over a picture keep room inside their glass", () => {
 
 test("Home groups get air and the hero is centred, without overriding each look", () => {
   const css = readFileSync(new URL("../src/app/app.css", import.meta.url), "utf8");
-  assert.match(css, /:where\(section\[data-screen="home"\]\) > \.panel[^{]*\{ margin-top: 28px; \}/);
+  assert.match(css, /:root:not\(\[data-look="ticker"\]\) \.main > section\[data-screen="home"\] > :is\(\.panel, \.card\.install\) \{ margin-top: 28px; \}/);
+  // Must out-rank the general `.main .panel` gap (0,2,0): this selector is (0,5,1).
+  assert.match(css, /\.main \.panel[^{]*\{ margin-top: 20px/);
   assert.match(css, /:not\(\[data-look="desk"\]\):not\(\[data-look="editorial"\]\):not\(\[data-look="ticker"\]\) :where\(section\[data-screen="home"\]\) \.f-hero \{ text-align: center;/);
   const js = readFileSync(new URL("../src/app/views/home.js", import.meta.url), "utf8");
   assert.match(js, /root\.dataset\.screen = "home"/);

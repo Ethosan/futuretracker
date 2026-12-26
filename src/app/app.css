@@ -1315,7 +1315,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg]:not(#_) .day-chip.neg { background: color-mix(in srgb, var(--neg) 18%, color-mix(in srgb, var(--panel-solid) 55%, transparent)); }
 @media (max-width: 359px) { .day-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); } .day-chip:first-child { display: none; } }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 13; }
+:root { --release: 14; }
 /* Brand icon from Brandfetch over the built-in design: a white tile so dark and light icons both read. */
 .mark.has-web { position: relative; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px rgba(15, 34, 54, 0.1); }
 .mark.has-web > svg { visibility: hidden; }
@@ -1323,7 +1323,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 /* Home layout, learned from Orbita's app: what belongs together sits close, each group gets air,
    headings are small with their action on the same line, and the big figure is centred.
    :where() keeps these weaker than each look's own rules, so Desk, Editorial and Ticker keep their layout. */
-:where(section[data-screen="home"]) > .panel, :where(section[data-screen="home"]) > .card.install { margin-top: 28px; }
+/* Strong enough to beat `.main .panel` (20px); Ticker keeps its tight 8px stack. */
+:root:not([data-look="ticker"]) .main > section[data-screen="home"] > :is(.panel, .card.install) { margin-top: 28px; }
 :where(section[data-screen="home"]) .p-head { align-items: center; margin-bottom: 14px; }
 :where(section[data-screen="home"]) .p-head h2, :where(section[data-screen="home"]) .t-head .h2 { font-size: 17px; }
 :where(section[data-screen="home"]) .p-head a { font-size: 14px; }
