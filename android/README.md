@@ -16,7 +16,7 @@ The app is a Trusted Web Activity: the page runs in your own Chrome, with the sa
 - Today's P&L goes back to $0 by itself when the trading day ends (6 PM New York, or midnight if you use your phone's calendar day).
 - The New York time is shown in your own time and never goes stale.
 
-Chrome only opens the port when the app's signing key matches `public/.well-known/assetlinks.json`. Without that file the app still opens Floe (with a thin address bar) but the widgets stay on "Open Floe once to fill this in".
+Chrome only opens the port when the app's signing key matches `public/.well-known/assetlinks.json` (fingerprint CA:8E:4E:…:66:C6, key made 26 Dec 2026). A build signed with another key still opens Floe, with a thin address bar, but the widgets stay on "Open Floe once to fill this in".
 
 ## Building
 
