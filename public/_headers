@@ -18,3 +18,10 @@
 
 /backdrops/*
   Cache-Control: public, max-age=2592000
+
+/widgets/*
+  Cache-Control: public, max-age=86400
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *

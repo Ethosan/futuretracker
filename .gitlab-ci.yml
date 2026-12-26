@@ -10,3 +10,27 @@ verify:
     - npm run build
     # known-vulnerable production dependencies fail the check (the app ships only chart.js)
     - npm audit --omit=dev --audit-level=high
+
+# The Floe Android app (android/): opens the site in Chrome and adds the home screen widgets.
+# Signed with the key in the CI variables FLOE_KEYSTORE_B64 (the .jks file in base64) and FLOE_KEY_PASS.
+# Without them it still builds, with a throwaway key, so the app installs but can't feed the widgets.
+android:
+  image: ghcr.io/cirruslabs/android-sdk:35
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [android/**/*, package.json, .gitlab-ci.yml]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [android/**/*, package.json]
+  script:
+    - cd android
+    - if [ -n "$FLOE_KEYSTORE_B64" ]; then echo "$FLOE_KEYSTORE_B64" | base64 -d > "$CI_PROJECT_DIR/floe.jks"; export FLOE_KEYSTORE="$CI_PROJECT_DIR/floe.jks"; else echo "No FLOE_KEYSTORE_B64 set, so this build uses a throwaway key"; fi
+    - chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+    - cp app/build/outputs/apk/release/app-release.apk "$CI_PROJECT_DIR/floe.apk"
+    - rm -f "$CI_PROJECT_DIR/floe.jks"
+    # The fingerprint that goes in public/.well-known/assetlinks.json.
+    - $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs "$CI_PROJECT_DIR/floe.apk" | grep -i "SHA-256"
+  artifacts:
+    name: floe-android
+    expose_as: Floe Android app
+    paths: [floe.apk]
+    expire_in: 90 days
