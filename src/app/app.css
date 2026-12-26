@@ -1260,5 +1260,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg][data-look="editorial"]:not(#_) :is(.pill-line, .smart-line, .ny-chip) { padding-left: 14px; padding-right: 14px; border: 1px solid var(--glass-edge); border-radius: 999px; }
 :root[data-bg][data-look="titanium"]:not(#_) :is(.hero-v, .ah-v, .hello, .topbar h1) { text-shadow: none; }
 :root[data-bg][data-look="desk"]:not(#_) .hero-l::after { border-top-color: var(--line); }
+/* Account tiles over a picture: the plainer looks strip a tile to bare text, but over a picture it is a glass tile again, so it gets its padding and corners back. */
+:root[data-bg]:not(#_) .tiles .tile { padding: 10px 12px; border-radius: 14px; min-height: 64px; }
+:root:root[data-look="aurora"] .tiles .tile { padding: 10px 12px; border-radius: 16px; }
+/* Editorial has square corners on paper; over a picture its glass boxes are rounded like the other looks. */
+:root[data-bg][data-look="editorial"]:not(#_) { --radius: 18px; --radius-sm: 12px; }
+/* Desk draws its chart, level bars and solid buttons in near-black, which vanish on smoked glass. */
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) :is(.hc-line), :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) :is(.hc-line) { stroke: var(--text); }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) #ftArea stop, :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) #ftArea stop { stop-color: var(--text); }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) .lvl i, :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) .lvl i { background: var(--text); }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) :is(.btn.primary, .icon-btn.solid, .tabs button[aria-pressed="true"], .toggle:checked, .seg button[aria-pressed="true"]), :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) :is(.btn.primary, .icon-btn.solid, .tabs button[aria-pressed="true"], .toggle:checked, .seg button[aria-pressed="true"]) { background: var(--accent); color: #04121f; }
+:root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) .tile[aria-pressed="true"], :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) .tile[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+/* A long loss on the night picture can reach the bright part of the scene, so the loss colour is a touch lighter there. */
+:root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_), :root[data-bg][data-look="midnight"]:not(#_) { --neg: #ffbccb; }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 8; }
+:root { --release: 9; }

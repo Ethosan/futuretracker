@@ -27,3 +27,8 @@ test("the Midnight look over a picture uses smoked glass, like the night picture
   assert.ok(smoked.length >= 3);
   for (const s of smoked) assert.match(s, /data-look="midnight"/, s);
 });
+
+test("account tiles over a picture keep room inside their glass", () => {
+  assert.match(css, /:root\[data-bg\]:not\(#_\) \.tiles \.tile \{ padding: 10px 12px; border-radius: 14px;/);
+  assert.match(css, /:root\[data-bg\]\[data-look="editorial"\]:not\(#_\) \{ --radius: 18px;/);
+});
