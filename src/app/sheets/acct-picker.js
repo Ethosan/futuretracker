@@ -81,6 +81,7 @@ export function bindAccountPicker(root, accounts, onPick = () => {}) {
       const v = pick.dataset.apPick;
       const row = firm.rows.find((r) => r.v === v);
       setValue(box, v, firm, row);
+      drawAccounts();
       setOpen(false);
       onPick(v);
     }
