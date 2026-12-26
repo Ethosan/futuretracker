@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.use_as_origin"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.ethantam.floe",
+      "sha256_cert_fingerprints": ["CA:8E:4E:36:22:A7:97:82:11:2E:81:04:84:2B:E6:BC:1C:93:BC:20:5C:8B:16:B3:FB:21:A5:E7:D1:9D:66:C6"]
+    }
+  }
+]
