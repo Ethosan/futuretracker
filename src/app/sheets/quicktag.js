@@ -5,6 +5,66 @@ import { app, saveTrades } from "../store.js";
 import { isGamble } from "../analytics.js";
 import { esc, usd, cls, niceDate, openSheet, toast, chips, bindChips, chipValues, seg, bindSeg, segValue } from "../ui.js";
 import { EMOTIONS } from "./trade.js";
+import { signalsOf, signalsByUse } from "../signals.js";
+
+// Signals only: one trade per screen, tap what triggered it, Next. For trades logged before signals existed.
+export function openSignalTag(list) {
+  const queue = list
+    .filter((t) => !signalsOf(t).length)
+    .sort((a, b) => (b.date + (b.entryTime || b.exitTime || "")).localeCompare(a.date + (a.entryTime || a.exitTime || "")));
+  if (!queue.length) return toast("Every trade here has a signal");
+  const names = signalsByUse(app.settings, app.trades);
+  const edits = new Map();
+  let i = 0;
+  const body = document.createElement("div");
+  function draw() {
+    const t = queue[i];
+    body.innerHTML = `
+      <div class="progress"><i style="width:${(((i + 1) / queue.length) * 100).toFixed(1)}%"></i></div>
+      <div class="card qt-trade">
+        <div class="row between"><div><div class="title">${t.dir === "Short" ? "▼" : "▲"} ${esc(t.instrument || "—")}</div>
+          <div class="meta">${niceDate(t.date)} ${esc(t.entryTime || t.exitTime || "")}${splitList(t.strat).length ? " · " + esc(splitList(t.strat).join(", ")) : ""}</div></div>
+          <div class="num ${cls(t.netPnl)}" style="font-weight:700;font-size:20px">${usd(t.netPnl)}</div></div>
+      </div>
+      <div class="group-label">What triggered it</div>
+      ${chips("signal", names, edits.get(t.id) || [], { multi: true })}
+      <p class="muted small qt-count">${i + 1} of ${queue.length}</p>
+      <div class="row" style="gap:10px;margin-top:18px">
+        <button type="button" class="btn grow" data-step="-1" ${i === 0 ? "disabled" : ""}>Back</button>
+        <button type="button" class="btn grow" data-step="skip">Skip</button>
+        <button type="button" class="btn grow primary" data-step="1">${i === queue.length - 1 ? "Finish" : "Next"}</button>
+      </div>`;
+  }
+  const keep = () => {
+    const picked = [...new Set(chipValues(body, "signal"))];
+    if (picked.length) edits.set(queue[i].id, picked);
+    else edits.delete(queue[i].id);
+  };
+  bindChips(body);
+  body.addEventListener("click", (ev) => {
+    const step = ev.target.closest("[data-step]")?.dataset.step;
+    if (!step) return;
+    if (step !== "skip") keep();
+    if (step === "-1") i = Math.max(0, i - 1);
+    else if (i < queue.length - 1) i++;
+    else return sheet.querySelector('[data-x="done"]').click();
+    draw();
+    body.closest(".sheet-body")?.scrollTo?.(0, 0);
+  });
+  draw();
+  const sheet = openSheet({
+    title: "Add signals",
+    body,
+    doneLabel: "Save",
+    onDone: async () => {
+      keep();
+      if (!edits.size) return;
+      const changed = queue.filter((t) => edits.has(t.id)).map((t) => ({ ...t, signals: edits.get(t.id).join(" | ") }));
+      await saveTrades(changed);
+      toast(changed.length === 1 ? "1 trade tagged" : changed.length + " trades tagged");
+    },
+  });
+}
 
 export function openQuickTag(list) {
   const queue = list

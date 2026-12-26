@@ -113,7 +113,7 @@ function route() {
     }
   } else if (name === "account") renderAccount(section, arg);
   else if (name === "insights") renderInsights(section, arg);
-  else if (name === "settings") renderSettings(section);
+  else if (name === "settings") renderSettings(section, arg);
   else if (name === "money") renderMoney(section);
   else renderHome(section);
   const fab = document.querySelector(".fab");

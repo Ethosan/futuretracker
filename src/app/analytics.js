@@ -4,6 +4,7 @@ import { momentIn } from "./market.js";
 import { splitList, isoDate } from "../format.js";
 import { minutesBetween, rMultipleOf } from "../trade.js";
 import { phaseOn, accountName, STATUS } from "./model.js";
+import { signalsOf } from "./signals.js";
 
 export const isGamble = (t) => t.gamble === "1" || t.gamble === "true" || t.gamble === true;
 
@@ -100,6 +101,7 @@ export const DIMENSIONS = [
   { id: "confidence", label: "Confidence", keys: (t) => [t.conf ? String(t.conf) + " / 5" : "Not set"], sort: "key" },
   { id: "emotion", label: "Emotion", keys: (t) => [normEmotion(t.emo)] },
   { id: "strategy", label: "Setup", keys: (t) => (splitList(t.strat).length ? splitList(t.strat) : ["Not set"]) },
+  { id: "signal", label: "Signal", keys: (t) => (signalsOf(t).length ? signalsOf(t) : ["No signal"]) },
   { id: "mistake", label: "Mistakes", keys: (t) => {
       const m = splitList(t.mistake).filter((x) => x !== "None");
       return m.length ? m : ["No mistake"];
