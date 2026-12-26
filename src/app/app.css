@@ -1273,5 +1273,29 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg][data-bg-tone="dark"][data-look="desk"]:not(#_) .tile[aria-pressed="true"], :root[data-bg][data-theme="dark"][data-look="desk"]:not(#_) .tile[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 /* A long loss on the night picture can reach the bright part of the scene, so the loss colour is a touch lighter there. */
 :root[data-bg][data-bg-tone="dark"]:not(#_), :root[data-bg][data-theme="dark"]:not(#_), :root[data-bg][data-look="midnight"]:not(#_) { --neg: #ffbccb; }
+/* Account picker in New trade: the chosen account on one line; tap it to pick the firm, then the account. */
+.acc-pick { margin-top: 12px; }
+.ap-now { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--fill); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.ap-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ap-firm { font-size: 13px; color: var(--text2); }
+.ap-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-change { font-size: 14px; font-weight: 600; color: var(--link, var(--accent)); }
+.ap-now[aria-expanded="true"] .ap-change { visibility: hidden; }
+.ap-steps { margin-top: 10px; padding: 12px 14px 6px; border-radius: 16px; border: 1px solid var(--line); background: var(--fill); }
+.ap-label { font-size: 13px; font-weight: 600; color: var(--text2); margin: 2px 0 6px; }
+.ap-steps .chips.scroll-x { margin: 0 -14px; padding: 2px 14px 8px; }
+.ap-firm-chip { display: inline-flex; align-items: center; gap: 6px; }
+.ap-firm-chip small { font-size: 12px; opacity: .7; }
+.ap-filter + .ap-filter { margin-top: -2px; }
+.ap-search { width: 100%; height: 40px; margin: 0 0 8px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-solid); color: var(--text); font: inherit; }
+.ap-list { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; max-height: 300px; overflow-y: auto; }
+.ap-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; background: var(--panel-solid); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.ap-row[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ap-rt { display: flex; flex-direction: column; min-width: 0; }
+.ap-rt b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-rt small { font-size: 13px; color: var(--text2); }
+.ap-empty { padding: 10px 2px; color: var(--text2); font-size: 14px; }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.ap-now, .ap-steps), :root[data-bg][data-theme="dark"]:not(#_) :is(.ap-now, .ap-steps), :root[data-bg][data-look="midnight"]:not(#_) :is(.ap-now, .ap-steps) { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }
+:root[data-bg][data-bg-tone="dark"]:not(#_) :is(.ap-row, .ap-search), :root[data-bg][data-theme="dark"]:not(#_) :is(.ap-row, .ap-search), :root[data-bg][data-look="midnight"]:not(#_) :is(.ap-row, .ap-search) { background: rgba(255, 255, 255, 0.1); color: var(--text); }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 9; }
+:root { --release: 10; }
