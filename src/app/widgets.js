@@ -103,11 +103,18 @@ export function widgetSnapshot(data, now = new Date()) {
 }
 
 // The page side of the link. The app opens it once the page has loaded and sends "floe-widgets"; the page keeps
-// the port and sends a fresh summary after every change. A page opened in a browser tab never gets a port.
+// the port and sends a fresh summary after every change.
+// Only the app may open it. Chrome delivers the app's message with no source window and with this site's own
+// origin (the origin Chrome checked against assetlinks.json). Any page or window that posts to this one
+// (window.open, a popup) shows up with its window as e.source, so it is turned away even without the
+// Cross-Origin-Opener-Policy header.
 let port = null;
+export const fromApp = (e, origin = location.origin) =>
+  e?.data === HELLO && e.source === null && e.origin === origin && e.ports?.length === 1;
+
 export function startWidgetLink(getData, onChange) {
   addEventListener("message", (e) => {
-    if (e.data !== HELLO || e.ports?.length !== 1) return;
+    if (!fromApp(e)) return;
     port = e.ports[0];
     port.onmessage = () => send(getData);
     send(getData);

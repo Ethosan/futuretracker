@@ -27,6 +27,10 @@ To remove access, open Settings, then Reset, or go to [your Google account permi
 
 With Sign in with Google, screenshots stay private in your Drive. On this device, they stay in your browser's own storage. Only the older Apps Script setup can use imgbb, if you add a key, and anyone with an imgbb link can open it.
 
+## Android app and widgets
+
+The Floe Android app opens this website in Chrome. While Floe is open, the page hands the app a short summary for its home screen widgets: today's P&L, up to four accounts with their status and rule progress, and your next payout. The app keeps only the latest summary, on your phone. It never sends it anywhere, and uninstalling the app deletes it.
+
 ## Signing out
 
 Settings, then Sign out, revokes the app's Google access and removes this app's settings from the browser.

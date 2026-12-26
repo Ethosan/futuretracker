@@ -1,7 +1,7 @@
 // The summary the Android home screen widgets draw.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { widgetSnapshot } from "../src/app/widgets.js";
+import { widgetSnapshot, fromApp } from "../src/app/widgets.js";
 import { newAccount, rulesFromPreset } from "../src/app/model.js";
 
 const at = new Date("2026-12-28T15:00:00Z"); // Monday, 10 AM New York
@@ -39,4 +39,17 @@ test("an empty journal still gives a summary the widgets can draw", () => {
   assert.equal(s.loss, null);
   assert.equal(s.payout, null);
   assert.deepEqual(s.accounts, []);
+});
+
+test("only the app's own message opens the widget link", () => {
+  const origin = "https://floe.ethantam.dev";
+  const port = {};
+  const app = { data: "floe-widgets", source: null, origin, ports: [port] };
+  assert.equal(fromApp(app, origin), true);
+  // Another page that opened Floe in a window, or a popup posting back, has a window as its source.
+  assert.equal(fromApp({ ...app, source: {} }, origin), false);
+  assert.equal(fromApp({ ...app, origin: "https://evil.example" }, origin), false);
+  assert.equal(fromApp({ ...app, data: "hello" }, origin), false);
+  assert.equal(fromApp({ ...app, ports: [] }, origin), false);
+  assert.equal(fromApp({ ...app, ports: [port, port] }, origin), false);
 });
