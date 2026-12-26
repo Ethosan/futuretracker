@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Support · Floe</title>
+<meta name="description" content="Help for Floe, the prop firm trading journal: getting started, accounts and rules, bringing trades in, sync and backups, the Android widgets, and fixes for common problems.">
+<link rel="canonical" href="https://floe.ethantam.dev/support">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Floe">
+<meta property="og:title" content="Support · Floe">
+<meta property="og:description" content="Guides and fixes for Floe, the prop firm trading journal.">
+<meta property="og:url" content="https://floe.ethantam.dev/support">
+<meta property="og:image" content="https://floe.ethantam.dev/landing/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef3f9">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages/pages.css">
+<style>
+  .scene { --scene: image-set(url(/landing/fjord-1920.webp) 1x, url(/landing/fjord-3840.webp) 2x); }
+html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+</style>
+  <meta name="app-version" content="0.12.0">
+</head>
+<body>
+<div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="30" height="30"><span>Floe</span></a>
+    <nav aria-label="Pages"><a href="/support" aria-current="page">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    <a class="btn btn-solid" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="head">
+    <div class="head-copy reveal">
+      <p class="eyebrow">Support</p>
+      <h1>How can we help?</h1>
+      <p class="lede">Guides for setting Floe up, and fixes for the things that most often go wrong.</p>
+      <label class="search reveal d1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <input type="search" placeholder="Search, for example: sync, widgets, payout" autocomplete="off" data-search aria-label="Search the help">
+      </label>
+    </div>
+  </section>
+
+  <div class="page">
+    <ul class="topics reveal d1" data-topics>
+      <li><a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 12 4l7 15"/><path d="M8.5 12.5h7"/></svg><b>Getting started</b><span>Open Floe, choose where trades are saved, add it to your phone.</span></a></li>
+      <li><a href="#accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 10h16M8 15h4"/></svg><b>Accounts and rules</b><span>Firm plans, drawdown, targets and payouts.</span></a></li>
+      <li><a href="#trades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 9 11l4 4 7-8"/><path d="M15 7h5v5"/></svg><b>Getting trades in</b><span>Extension, TradingView files, screenshots and copy trading.</span></a></li>
+      <li><a href="#sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9a7 7 0 0 0-12.5-3L4 8"/><path d="M4 4v4h4M5 15a7 7 0 0 0 12.5 3L20 16"/><path d="M20 20v-4h-4"/></svg><b>Sync and backups</b><span>Google Drive, the sync status and saving a copy.</span></a></li>
+      <li><a href="#widgets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg><b>Android widgets</b><span>Installing the app and filling the widgets.</span></a></li>
+      <li><a href="#fix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0 4.9 4.9l-8.8 8.8a2.1 2.1 0 0 1-3-3z"/></svg><b>Fix a problem</b><span>Odd looks, sign-in trouble, missing trades.</span></a></li>
+    </ul>
+
+    <div class="panel reveal d2">
+      <p class="empty" data-empty>Nothing matched. Try another word, or <a href="#contact">tell us what happened</a>.</p>
+
+      <section class="group" id="start">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 12 4l7 15"/><path d="M8.5 12.5h7"/></svg>Getting started</h2>
+        <details class="qa" id="what-is-floe"><summary>What is Floe?</summary><div class="a prose">
+          <p>Floe is a trading journal for futures prop firm accounts. It keeps each account's drawdown, profit target and payouts in view, records every trade, and shows what's working in your trading. It records closed trades. It never places orders and never needs your broker login.</p>
+        </div></details>
+        <details class="qa" id="try-demo"><summary>Can I try it without setting anything up?</summary><div class="a prose">
+          <p>Yes. Open <a href="/?demo">the demo</a>. It fills Floe with sample accounts and trades held in memory, and nothing is saved.</p>
+        </div></details>
+        <details class="qa" id="where-saved"><summary>Where are my trades saved?</summary><div class="a prose">
+          <p>You choose one of three places:</p>
+          <ul>
+            <li><b>Your Google Drive:</b> sign in with Google and Floe keeps a private spreadsheet called "Trade Journal" in your Drive. Floe can only open files it made.</li>
+            <li><b>Your own Apps Script:</b> trades go to a sheet through a script you deploy yourself.</li>
+            <li><b>This device:</b> trades stay in this browser only. Your phone and computer each keep their own copy.</li>
+          </ul>
+          <p>To change it, open Settings, then <b>Change where data is saved</b>.</p>
+        </div></details>
+        <details class="qa" id="install"><summary>How do I add Floe to my phone's home screen?</summary><div class="a prose">
+          <ol class="steps">
+            <li>Open <a href="/">floe.ethantam.dev</a> on your phone.</li>
+            <li>On Android, open Settings in Floe and tap <b>Install</b>. On iPhone, tap Share, then <b>Add to Home Screen</b>.</li>
+            <li>Open Floe from the new icon. It opens full screen, and it still opens without a connection.</li>
+          </ol>
+        </div></details>
+        <details class="qa" id="trading-day"><summary>Which day does a late-night trade count toward?</summary><div class="a prose">
+          <p>By default a trading day runs 6 PM to 5 PM New York time, the way futures firms count it, so a trade in the early hours in Asia counts toward the New York day it belongs to. To use your phone's own calendar day instead, open Settings, then <b>Trading day</b>.</p>
+        </div></details>
+      </section>
+
+      <section class="group" id="accounts">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 10h16M8 15h4"/></svg>Accounts and rules</h2>
+        <details class="qa" id="firms"><summary>Which prop firms does Floe know?</summary><div class="a prose">
+          <p>Tradeify, Pace and Lucid plans come with their drawdown, targets and payout rules built in. You can see them in Settings, under <b>Firm rules</b>.</p>
+        </div></details>
+        <details class="qa" id="other-firm"><summary>My firm isn't listed. Can I still use Floe?</summary><div class="a prose">
+          <p>Yes. When you add the account, enter its rules once and save them as a plan. The next account on that plan fills itself in. Your saved plans are in Settings.</p>
+        </div></details>
+        <details class="qa" id="numbers-differ"><summary>Floe's balance or drawdown doesn't match my firm's dashboard</summary><div class="a prose">
+          <p>Floe works out each account from the trades it has, so a missing trade, a fee or a reset it doesn't know about will make the numbers drift. Check that every trade for that day is in Floe, then compare again.</p>
+          <div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.1"/></svg><p>Your firm's own numbers are the final word. Check with the firm before you request a payout.</p></div>
+        </div></details>
+        <details class="qa" id="many-accounts"><summary>Can Floe handle a lot of accounts?</summary><div class="a prose">
+          <p>Yes. It's made for 10 to 30 accounts and more: search by firm, size or number, a folder per firm, and the same trade copied to several accounts folded into one line.</p>
+        </div></details>
+      </section>
+
+      <section class="group" id="trades">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 9 11l4 4 7-8"/><path d="M15 7h5v5"/></svg>Getting trades in</h2>
+        <details class="qa" id="extension"><summary>How do I set up the browser extension?</summary><div class="a prose">
+          <p>The extension saves closed trades from TradeSystem into Floe while Floe is open.</p>
+          <ol class="steps">
+            <li><a href="/floe-extension.zip" download>Download the extension</a> and extract the ZIP.</li>
+            <li>In <code>chrome://extensions</code> or <code>edge://extensions</code>, turn on Developer mode and choose <b>Load unpacked</b>, then pick the extracted folder.</li>
+            <li>In Floe, open Settings and turn on <b>Trades in automatically</b>.</li>
+            <li>In TradeSystem, open one account in Trade Explorer and choose <b>Start automatic capture</b> in the extension. Leave the list open.</li>
+          </ol>
+          <p>To update it later, replace the files in the same folder and click <b>Reload</b> on the extensions page.</p>
+        </div></details>
+        <details class="qa" id="tradingview"><summary>How do I bring in TradingView paper trades?</summary><div class="a prose">
+          <p>Export the Balance History from TradingView in English, in USD and local time, and add the file in the classic view, one file per account. Each close counts as its own trade, and separate fees aren't included.</p>
+        </div></details>
+        <details class="qa" id="screenshot"><summary>How does reading a screenshot work?</summary><div class="a prose">
+          <p>When you add a trade, tap <b>Read a screenshot</b> and pick a picture of your platform's trade window. Floe reads the text on your phone and fills in the form. Check each number before you save.</p>
+          <p>The first time, Floe downloads its reader, about 7 MB, and your browser keeps it after that. The picture never leaves your phone.</p>
+        </div></details>
+        <details class="qa" id="copy-trading"><summary>Why do copied trades show as one line?</summary><div class="a prose">
+          <p>Trades with the same contract, side and minute on several accounts are one trade idea, so Floe folds them together. Open the line to see each account's result.</p>
+        </div></details>
+      </section>
+
+      <section class="group" id="sync">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9a7 7 0 0 0-12.5-3L4 8"/><path d="M4 4v4h4M5 15a7 7 0 0 0 12.5 3L20 16"/><path d="M20 20v-4h-4"/></svg>Sync and backups</h2>
+        <details class="qa" id="sync-status"><summary>What does the sync status in Settings mean?</summary><div class="a prose">
+          <ul>
+            <li><b>Synced with your sheet:</b> accounts and payouts match your Google Sheet.</li>
+            <li><b>Waiting to sync:</b> you're offline. Floe syncs once you're back online.</li>
+            <li><b>Couldn't sync, kept on this device:</b> nothing is lost. Tap <b>Sync</b> to try again, or sign in again if your Google access has run out.</li>
+            <li><b>Kept on this device until the Apps Script is updated:</b> your script is an older version. See the next answer.</li>
+          </ul>
+        </div></details>
+        <details class="qa" id="apps-script-update"><summary>How do I update my Apps Script?</summary><div class="a prose">
+          <ol class="steps">
+            <li>In Floe, open Settings and tap <b>Copy script</b> under Apps Script.</li>
+            <li>Open your sheet, then Extensions, then Apps Script, and replace the code with what you copied.</li>
+            <li>Deploy a new version, then tap <b>Sync</b> in Floe.</li>
+          </ol>
+        </div></details>
+        <details class="qa" id="backup"><summary>How do I save a copy of everything?</summary><div class="a prose">
+          <p>Open Settings, then <b>Backups</b>. <b>Export trades (CSV)</b> saves your trades as a spreadsheet file. <b>Export everything (JSON)</b> saves trades, accounts and payouts, which you can bring back with <b>Restore accounts and payouts</b>.</p>
+        </div></details>
+        <details class="qa" id="two-devices"><summary>My phone and computer show different trades</summary><div class="a prose">
+          <p>If Floe saves to this device, each device keeps its own copy. Sign in with Google on both to use the same journal everywhere.</p>
+        </div></details>
+      </section>
+
+      <section class="group" id="widgets">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>Android widgets</h2>
+        <details class="qa" id="widgets-what"><summary>Which widgets are there?</summary><div class="a prose">
+          <ul>
+            <li><b>Accounts:</b> the accounts nearest a rule first, with rings for drawdown room, target and payout.</li>
+            <li><b>Today:</b> today's P&amp;L, when New York opens or closes in your time, and the daily loss room on your tightest account.</li>
+            <li><b>Next payout:</b> how much, from which account, and what comes after it.</li>
+          </ul>
+          <p>See them on the <a href="/widgets/">widget previews</a>.</p>
+        </div></details>
+        <details class="qa" id="widgets-empty"><summary>A widget says "Open Floe once to fill this in"</summary><div class="a prose">
+          <p>The widgets show what Floe last sent them. Open Floe from the Floe app, not a browser tab, and wait a moment. The widgets fill in and then update after each change.</p>
+          <p>If they stay empty, uninstall the app and install the latest version, then open it once.</p>
+        </div></details>
+        <details class="qa" id="widgets-zero"><summary>Today's P&amp;L went back to $0</summary><div class="a prose">
+          <p>That's expected. It starts again when the trading day ends: 6 PM New York, or midnight if you use your phone's calendar day.</p>
+        </div></details>
+      </section>
+
+      <section class="group" id="fix">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0 4.9 4.9l-8.8 8.8a2.1 2.1 0 0 1-3-3z"/></svg>Fix a problem</h2>
+        <details class="qa" id="looks-wrong"><summary>Floe looks unstyled, old or broken</summary><div class="a prose">
+          <p>Your browser is probably still showing a saved older copy.</p>
+          <ol class="steps">
+            <li>If a bar says <b>A new version is ready</b>, tap <b>Reload</b>.</li>
+            <li>Otherwise close every Floe tab or window, open it again and pull to refresh.</li>
+            <li>Still wrong? Compare the version in Settings, under About, with the one in the details at the bottom of this page.</li>
+          </ol>
+          <div class="note warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.1"/></svg><p>Clearing the site's data also fixes it, but if you save to this device it deletes your trades. Export everything from Settings, Backups first.</p></div>
+        </div></details>
+        <details class="qa" id="sign-in"><summary>Google sign-in doesn't work or keeps asking again</summary><div class="a prose">
+          <ul>
+            <li>Allow pop-ups for floe.ethantam.dev, then try again.</li>
+            <li>Google access lasts about an hour, so Floe asks again after that. Your trades are safe in your Drive meanwhile.</li>
+            <li>If you removed Floe's access in your Google account, sign in again to give it back.</li>
+          </ul>
+        </div></details>
+        <details class="qa" id="extension-silent"><summary>Trades from the extension aren't arriving</summary><div class="a prose">
+          <ul>
+            <li>Keep a Floe tab open. Trades arrive while it's open, and the extension holds them until then.</li>
+            <li>Check that <b>Trades in automatically</b> is on in Settings. It's off in the demo.</li>
+            <li>Make sure automatic capture is started in the extension and the Trade Explorer list is open and updating.</li>
+            <li>After updating the extension, click <b>Reload</b> on the extensions page and refresh Floe.</li>
+          </ul>
+        </div></details>
+        <details class="qa" id="times-off"><summary>Trades show on the wrong day</summary><div class="a prose">
+          <p>Check <b>Trading day</b> in Settings. With the futures session, a trade after 6 PM New York counts toward the next day, like your firm counts it.</p>
+        </div></details>
+        <details class="qa" id="screenshot-fails"><summary>A screenshot reads the wrong numbers</summary><div class="a prose">
+          <p>Crop the picture to the trade window, keep the text sharp and the language English, then try again. You can always fix a number in the form before saving.</p>
+        </div></details>
+      </section>
+
+      <section class="group" id="contact">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>Still stuck?</h2>
+        <details class="qa" id="report" open><summary>Tell us what happened</summary><div class="a prose">
+          <p>Email <a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a> with what you did, what you expected and what you saw. A screenshot helps. These details about your browser help too, and nothing is sent unless you paste or email them:</p>
+          <dl class="diag" data-diag><dt>Floe version</dt><dd>Loading</dd></dl>
+          <div class="row-btns">
+            <button type="button" class="btn btn-glass" data-copy-diag>Copy details</button>
+            <a class="btn btn-solid" href="mailto:contact@ethantam.dev" data-mail>Email with details</a>
+          </div>
+        </div></details>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <span>Floe, a personal project by Ethan Tam</span>
+    <nav aria-label="More"><a href="/landing">About Floe</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></nav>
+  </div>
+</footer>
+<script type="module" src="/pages/pages.js"></script>
+</body>
+</html>

@@ -2,27 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy · Floe</title>
-<meta name="description" content="How Floe handles your data: it stays in your own Google Sheet or on this device.">
-<link rel="canonical" href="https://floe.ethantam.dev/privacy.html">
-<meta name="color-scheme" content="dark">
+<meta name="description" content="How Floe handles your trades and data: no server of its own, your Google Drive or your device, no ads.">
+<link rel="canonical" href="https://floe.ethantam.dev/privacy">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Floe">
+<meta property="og:title" content="Privacy · Floe">
+<meta property="og:description" content="How Floe handles your trades and data: no server of its own, your Google Drive or your device, no ads.">
+<meta property="og:url" content="https://floe.ethantam.dev/privacy">
+<meta property="og:image" content="https://floe.ethantam.dev/landing/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef3f9">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages/pages.css">
 <style>
-  body { margin: 0; background: #141414; color: #f4f1ec; font: 15px/1.7 ui-monospace, "DM Mono", monospace }
-  main { max-width: 640px; margin: 0 auto; padding: 48px 16px }
-  h1 { font-size: 22px; margin: 0 0 20px }
-  h2 { font-size: 15px; margin: 28px 0 6px }
-  p, li { color: #c4c4c4 }
-  a { color: #c8f56a }
+  .scene { --scene: image-set(url(/landing/noon-1920.webp) 1x, url(/landing/noon-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
   <meta name="app-version" content="0.12.0">
 </head>
 <body>
-<main>
-  <h1>Floe: privacy</h1>
-  <p>Floe is a personal project by Ethan Tam. It has no server and no database of its own. It has no ads.</p>
-
+<div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="30" height="30"><span>Floe</span></a>
+    <nav aria-label="Pages"><a href="/support">Support</a><a href="/privacy" aria-current="page">Privacy</a><a href="/terms">Terms</a></nav>
+    <a class="btn btn-solid" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+</header>
+<main id="main">
+  <section class="head">
+    <div class="head-copy reveal">
+      <p class="eyebrow">Privacy</p>
+      <h1>Your trades stay yours</h1>
+      <p class="lede">Floe is a personal project by Ethan Tam. It has no server and no database of its own. It has no ads.</p>
+    </div>
+  </section>
+  <div class="page with-toc">
+    <nav class="toc reveal d1" aria-label="On this page" data-toc><p>On this page</p></nav>
+    <article class="panel prose reveal d1">
   <h2>Where your trades go</h2>
   <ul>
     <li><b>Sign in with Google:</b> trades are saved to a private spreadsheet called "Trade Journal" in your own Google Drive, and screenshots to a private "Trade Journal screenshots" folder next to it. Nobody else can open them unless you share them. The app asks only for the <code>drive.file</code> permission, so it can see and change files it created and nothing else in your Drive.</li>
@@ -53,7 +77,15 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
 
   <h2>Contact</h2>
   <p><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></p>
-  <p><a href="/terms.html">Terms</a> · <a href="/">Back to the journal</a></p>
+    </article>
+  </div>
 </main>
+<footer class="foot">
+  <div class="foot-in">
+    <span>Floe, a personal project by Ethan Tam</span>
+    <nav aria-label="More"><a href="/landing">About Floe</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></nav>
+  </div>
+</footer>
+<script type="module" src="/pages/pages.js"></script>
 </body>
 </html>
