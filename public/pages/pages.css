@@ -107,7 +107,7 @@ code, kbd { font: 500 .88em/1.4 "JetBrains Mono", ui-monospace, monospace; backg
 .group + .group { margin-top: 18px; }
 .group > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 22px; letter-spacing: -.015em; font-weight: 640; }
 .group > h2 svg { width: 24px; height: 24px; fill: none; stroke: var(--blue); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.qa { border-top: 1px solid var(--line); }
+.qa { border-top: 1px solid var(--line); scroll-margin-top: 92px; }
 .qa:first-of-type { border-top: 0; }
 .qa summary { display: flex; align-items: center; gap: 12px; padding: 16px 0; cursor: pointer; list-style: none; font-weight: 560; font-size: 16.5px; color: var(--ink); }
 .qa summary::-webkit-details-marker { display: none; }
