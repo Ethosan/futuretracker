@@ -2,51 +2,94 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Terms · Floe</title>
-<meta name="description" content="The terms for using Floe, a personal futures trading journal.">
-<link rel="canonical" href="https://floe.ethantam.dev/terms.html">
-<meta name="color-scheme" content="dark">
+<meta name="description" content="The terms for using Floe, a personal futures prop firm trading journal.">
+<link rel="canonical" href="https://floe.ethantam.dev/terms">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Floe">
+<meta property="og:title" content="Terms · Floe">
+<meta property="og:description" content="The terms for using Floe, a personal futures prop firm trading journal.">
+<meta property="og:url" content="https://floe.ethantam.dev/terms">
+<meta property="og:image" content="https://floe.ethantam.dev/landing/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef3f9">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages/pages.css">
 <style>
-  body { margin: 0; background: #141414; color: #f4f1ec; font: 15px/1.7 ui-monospace, "DM Mono", monospace }
-  main { max-width: 640px; margin: 0 auto; padding: 48px 16px }
-  h1 { font-size: 22px; margin: 0 0 20px }
-  h2 { font-size: 15px; margin: 28px 0 6px }
-  p, li { color: #c4c4c4 }
-  a { color: #c8f56a }
+  .scene { --scene: image-set(url(/landing/dawn-1920.webp) 1x, url(/landing/dawn-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
   <meta name="app-version" content="0.12.12">
 </head>
 <body>
-<main>
-  <h1>Floe: terms</h1>
-  <p>These terms cover your use of Floe, a personal project by Ethan Tam. By using it you agree to them.</p>
-
-  <h2>Your account</h2>
+<div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="30" height="30"><span>Floe</span></a>
+    <nav class="pill" aria-label="Pages"><a href="/landing">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms" aria-current="page">Terms</a></nav>
+    <a class="btn btn-solid btn-sm" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+</header>
+<main id="main">
+  <section class="head">
+    <div class="head-copy reveal">
+      <p class="eyebrow"><i></i>Terms</p>
+      <h1>The fine print, kept short</h1>
+      <p class="lede">These terms cover your use of Floe, a personal project by Ethan Tam. By using it you agree to them.</p>
+      <nav class="chips" aria-label="On this page"><a href="#your-account"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Your account</a><a href="#your-data"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Your data</a><a href="#not-financial-advice"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Not financial advice</a><a href="#fair-use"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Fair use</a><a href="#availability"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Availability</a><a href="#the-legal-bit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>The legal bit</a><a href="#changes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Changes</a></nav>
+    </div>
+  </section>
+  <div class="page">
+    <article class="panel prose reveal d1">
+      <p class="updated">Last updated 26 December 2026</p>
+  <h2 id="your-account">Your account</h2>
   <p>You sign in with your own Google account. You're responsible for what happens under it. Keep your Google account secure.</p>
 
-  <h2>Your data</h2>
-  <p>What you add stays yours. With Sign in with Google, your trades live in a spreadsheet in your own Google Drive — the app can only open files it created. If you use your own Apps Script, your trades go to the sheet you deploy yourself. Either way, you can move, share or delete your data at any time; the app doesn't hold it.</p>
+  <h2 id="your-data">Your data</h2>
+  <p>What you add stays yours. With Sign in with Google, your trades live in a spreadsheet in your own Google Drive — the app can only open files it created. If you use your own Apps Script, your trades go to the sheet you deploy yourself. If you keep trades only on this device, they stay in this browser. Either way, you can move, share or delete your data at any time, and Floe has no server that holds it.</p>
 
-  <h2>Not financial advice</h2>
+  <h2 id="not-financial-advice">Not financial advice</h2>
   <p>Floe is a record-keeping tool. Statistics, P&amp;L and chart figures are calculated automatically and can be wrong. Nothing in the app is financial, tax or investment advice. Check the numbers before you act on them, and never trade based on the journal alone.</p>
 
-  <h2>Fair use</h2>
+  <h2 id="fair-use">Fair use</h2>
   <p>Keep your use within your own Google and Apps Script limits. Don't try to get around limits or interfere with how the app or Google's services run.</p>
 
-  <h2>Availability</h2>
+  <h2 id="availability">Availability</h2>
   <p>The app depends on Google Drive, Apps Script and other outside services. It is provided as it is, without warranties, and can change or stop at any time. Back up your spreadsheet if it matters to you.</p>
 
-  <h2>The legal bit</h2>
+  <h2 id="the-legal-bit">The legal bit</h2>
   <p>As far as the law allows, we aren't liable for indirect losses, and our total liability is limited to what you paid us in the 12 months before the claim (so far, nothing).</p>
 
-  <h2>Changes</h2>
+  <h2 id="changes">Changes</h2>
   <p>If these terms change in a way that matters, the app will say so before it takes effect.</p>
 
-  <h2>Contact</h2>
+  <h2 id="contact">Contact</h2>
   <p><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></p>
-  <p><a href="/privacy.html">Privacy</a> · <a href="/">Back to the journal</a></p>
+    </article>
+  </div>
 </main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
+      <p>The trading journal for futures prop firm accounts.</p>
+    </div>
+    <nav class="foot-cols" aria-label="More">
+      <div><h3>Floe</h3><a href="/landing">About</a><a href="/">Open the app</a><a href="/?demo">Try the demo</a></div>
+      <div><h3>Help</h3><a href="/support">Support</a><a href="/support#contact">Report a problem</a><a href="mailto:contact@ethantam.dev">Email</a></div>
+      <div><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    </nav>
+    <a class="btn btn-solid foot-cta" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+  <div class="foot-risk"><p><b>Risk warning.</b> Trading futures carries a high risk of losing money. Floe is a journal, not financial advice, and its figures are estimates. Check your firm's own numbers before you act.</p></div>
+  <p class="foot-copy">© 2026 Floe, a personal project by Ethan Tam</p>
+</footer>
+<script type="module" src="/pages/pages.js"></script>
 </body>
 </html>

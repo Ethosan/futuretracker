@@ -2,28 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy · Floe</title>
-<meta name="description" content="How Floe handles your data: it stays in your own Google Sheet or on this device.">
-<link rel="canonical" href="https://floe.ethantam.dev/privacy.html">
-<meta name="color-scheme" content="dark">
+<meta name="description" content="How Floe handles your trades and data: no server of its own, your Google Drive or your device, no ads.">
+<link rel="canonical" href="https://floe.ethantam.dev/privacy">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Floe">
+<meta property="og:title" content="Privacy · Floe">
+<meta property="og:description" content="How Floe handles your trades and data: no server of its own, your Google Drive or your device, no ads.">
+<meta property="og:url" content="https://floe.ethantam.dev/privacy">
+<meta property="og:image" content="https://floe.ethantam.dev/landing/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef3f9">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages/pages.css">
 <style>
-  body { margin: 0; background: #141414; color: #f4f1ec; font: 15px/1.7 ui-monospace, "DM Mono", monospace }
-  main { max-width: 640px; margin: 0 auto; padding: 48px 16px }
-  h1 { font-size: 22px; margin: 0 0 20px }
-  h2 { font-size: 15px; margin: 28px 0 6px }
-  p, li { color: #c4c4c4 }
-  a { color: #c8f56a }
+  .scene { --scene: image-set(url(/landing/noon-1920.webp) 1x, url(/landing/noon-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
   <meta name="app-version" content="0.12.12">
 </head>
 <body>
-<main>
-  <h1>Floe: privacy</h1>
-  <p>Floe is a personal project by Ethan Tam. It has no server and no database of its own. It has no ads.</p>
-
-  <h2>Where your trades go</h2>
+<div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="30" height="30"><span>Floe</span></a>
+    <nav class="pill" aria-label="Pages"><a href="/landing">About</a><a href="/support">Support</a><a href="/privacy" aria-current="page">Privacy</a><a href="/terms">Terms</a></nav>
+    <a class="btn btn-solid btn-sm" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+</header>
+<main id="main">
+  <section class="head">
+    <div class="head-copy reveal">
+      <p class="eyebrow"><i></i>Privacy</p>
+      <h1>Your trades stay yours</h1>
+      <p class="lede">Floe is a personal project by Ethan Tam. It has no server and no database of its own, and it has no ads.</p>
+      <nav class="chips" aria-label="On this page"><a href="#where-your-trades-go"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Where your trades go</a><a href="#finance"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Finance</a><a href="#trade-connections"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Trade connections</a><a href="#google-data"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Google data</a><a href="#screenshots"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Screenshots</a><a href="#android-app-and-widgets"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Android app and widgets</a><a href="#firm-logos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Firm logos</a><a href="#visit-counts"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Visit counts</a><a href="#signing-out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Signing out</a></nav>
+    </div>
+  </section>
+  <div class="page">
+    <article class="panel prose reveal d1">
+      <p class="updated">Last updated 26 December 2026</p>
+  <h2 id="where-your-trades-go">Where your trades go</h2>
   <ul>
     <li><b>Sign in with Google:</b> trades are saved to a private spreadsheet called "Trade Journal" in your own Google Drive, and screenshots to a private "Trade Journal screenshots" folder next to it. Nobody else can open them unless you share them. The app asks only for the <code>drive.file</code> permission, so it can see and change files it created and nothing else in your Drive.</li>
     <li><b>Your own Apps Script:</b> trades go to your sheet through a script you deploy yourself. Its web app URL works like a password: anyone who has it can read and change your trades.</li>
@@ -31,32 +56,50 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
     <li><b>Demo:</b> sample data in memory. Nothing is saved.</li>
   </ul>
 
-  <h2>Finance</h2>
+  <h2 id="finance">Finance</h2>
   <p>Transactions and account stages stay in this browser, including when trades sync to Sheets. They remain after sign-out. Anyone with access to the browser profile may be able to read them. You can delete individual entries in Finance. Finance backups contain all saved transactions, notes and account stages for this journal.</p>
-  <h2>Trade connections</h2>
+  <h2 id="trade-connections">Trade connections</h2>
   <p>Imports include account labels and use your selected journal storage. A watched CSV is read locally while the page is open. The optional extension queues visible trade rows in local extension storage until the journal acknowledges them or you clear the queue in the popup. Automatic exit screenshots save the entire shared tab on this device. Stop sharing before navigating to private content. TradingView Snapshot captures the entire visible tab on request. Review sends the draft through browser session storage to the journal, which stores the image locally on this device. Unclaimed drafts expire after 15 minutes and are cleared on the next draft or browser restart.</p>
-  <h2>Google data</h2>
+  <h2 id="google-data">Google data</h2>
   <p>Your Google access token is kept in this browser tab only and expires after about an hour. Data from Google is shown to you in the app and is not sent anywhere else, sold, or shared. The app's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
   <p>To remove access, open Settings, then Reset, or go to <a href="https://myaccount.google.com/permissions">your Google account permissions</a>. Your sheet stays in your Drive until you delete it.</p>
 
-  <h2>Screenshots</h2>
+  <h2 id="screenshots">Screenshots</h2>
   <p>With Sign in with Google, screenshots stay private in your Drive. On this device, they stay in your browser's own storage. Only the older Apps Script setup can use imgbb, if you add a key, and anyone with an imgbb link can open it.</p>
 
-  <h2>Android app and widgets</h2>
+  <h2 id="android-app-and-widgets">Android app and widgets</h2>
   <p>The Floe Android app opens this website in Chrome. While Floe is open, the page hands the app a short summary for its home screen widgets: today's P&amp;L, up to four accounts with their status and rule progress, and your next payout. The app keeps only the latest summary, on your phone. It never sends it anywhere, and uninstalling the app deletes it.</p>
 
-  <h2>Firm logos</h2>
+  <h2 id="firm-logos">Firm logos</h2>
   <p>For well-known prop firms, the app shows the firm's logo from Brandfetch, a logo service. Your browser loads it from Brandfetch directly, which tells Brandfetch the firm's website, this site's address and your IP address, as any picture on the web does. It never sends your trades or accounts. A logo or design that you pick yourself replaces it.</p>
 
-  <h2>Visit counts</h2>
+  <h2 id="visit-counts">Visit counts</h2>
   <p>The website counts visits with Cloudflare Web Analytics. It sets no cookies and doesn't follow you to other sites. It sees which page was opened, the referring site, the browser and device type, the country and how fast the page loaded. It never sees your trades, accounts or anything you type into the app.</p>
 
-  <h2>Signing out</h2>
+  <h2 id="signing-out">Signing out</h2>
   <p>Settings, then Sign out, revokes the app's Google access and removes this app's settings from the browser.</p>
 
-  <h2>Contact</h2>
+  <h2 id="contact">Contact</h2>
   <p><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></p>
-  <p><a href="/terms.html">Terms</a> · <a href="/">Back to the journal</a></p>
+    </article>
+  </div>
 </main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
+      <p>The trading journal for futures prop firm accounts.</p>
+    </div>
+    <nav class="foot-cols" aria-label="More">
+      <div><h3>Floe</h3><a href="/landing">About</a><a href="/">Open the app</a><a href="/?demo">Try the demo</a></div>
+      <div><h3>Help</h3><a href="/support">Support</a><a href="/support#contact">Report a problem</a><a href="mailto:contact@ethantam.dev">Email</a></div>
+      <div><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    </nav>
+    <a class="btn btn-solid foot-cta" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+  <div class="foot-risk"><p><b>Risk warning.</b> Trading futures carries a high risk of losing money. Floe is a journal, not financial advice, and its figures are estimates. Check your firm's own numbers before you act.</p></div>
+  <p class="foot-copy">© 2026 Floe, a personal project by Ethan Tam</p>
+</footer>
+<script type="module" src="/pages/pages.js"></script>
 </body>
 </html>

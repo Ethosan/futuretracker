@@ -83,7 +83,6 @@
         <div class="floats" data-floats aria-hidden="true"></div>
         <div class="pager" role="tablist" aria-label="Screens" data-pager></div>
       </div></div>
-    </div>
     <div class="wrap">
       <dl class="stats reveal">
         <div><dt>Firms with rules built in</dt><dd data-count="3">3</dd></div>
@@ -365,10 +364,19 @@
 <footer class="foot">
   <div class="tape" aria-hidden="true"><div class="tape-in" data-tape></div></div>
   <div class="wrap foot-in">
-    <a class="brand" href="#top"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
-    <nav aria-label="Legal"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
-    <p class="ver" data-version></p>
+    <div class="foot-brand">
+      <a class="brand" href="#top"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
+      <p>The trading journal for futures prop firm accounts.</p>
+    </div>
+    <nav class="foot-cols" aria-label="More">
+      <div><h3>Floe</h3><a href="#tour">Tour</a><a href="#sim">Try it</a><a href="#clock">Market hours</a><a href="#faq">Questions</a></div>
+      <div><h3>Help</h3><a href="/support">Support</a><a href="/support#contact">Report a problem</a><a href="mailto:contact@ethantam.dev">Email</a></div>
+      <div><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    </nav>
+    <a class="btn btn-solid foot-cta" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
   </div>
+  <div class="wrap"><div class="foot-risk"><p><b>Risk warning.</b> Trading futures carries a high risk of losing money. Floe is a journal, not financial advice, and its figures are estimates. Check your firm's own numbers before you act.</p></div></div>
+  <p class="foot-copy"><span>© 2026 Floe, a personal project by Ethan Tam</span><span class="ver" data-version></span></p>
 </footer>
 </body>
 </html>
