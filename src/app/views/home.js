@@ -184,9 +184,9 @@ export function renderHome(root) {
     <div class="f-seg" role="group" aria-label="Period" style="--n:3;--i:${PERIODS.indexOf(period)}"><i class="thumb" aria-hidden="true"></i>${PERIODS.map((p) => `<button type="button" data-period="${p}" aria-pressed="${p === period}">${{ day: "Day", week: "Week", month: "Month" }[p]}</button>`).join("")}</div>
     ${
       lastDays.length
-        ? `<div class="day-chips" role="list" aria-label="Last trading days">${lastDays
-            .map(([d, v]) => `<button type="button" role="listitem" class="day-chip ${cls(v)}" data-day="${esc(d)}"><span>${esc(niceDate(d, { weekday: "short", day: "numeric" }))}</span><b class="num">${short(v)}</b></button>`)
-            .join("")}</div>`
+        ? `<ul class="day-chips" aria-label="Last trading days">${lastDays
+            .map(([d, v]) => `<li><button type="button" class="day-chip ${cls(v)}" data-day="${esc(d)}"><span>${esc(niceDate(d, { weekday: "short", day: "numeric" }))}</span><b class="num">${short(v)}</b></button></li>`)
+            .join("")}</ul>`
         : ""
     }
     ${smartLine ? `<button type="button" class="smart-line ${smartLine.tone}" ${smartLine.action ? `data-smart="${smartLine.action}"` : "disabled"}><i></i><span>${esc(smartLine.text)}</span>${smartLine.action ? icon("chev", 'class="f-chev"') : ""}</button>` : ""}
