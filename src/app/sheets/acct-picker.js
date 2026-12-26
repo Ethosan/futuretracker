@@ -62,6 +62,7 @@ export function bindAccountPicker(root, accounts, onPick = () => {}) {
   const setOpen = (on) => {
     if (on) {
       firm = firms.find((f) => f.rows.some((r) => r.v === value())) || firm;
+      filt = {};
       for (const c of $$("[data-ap-firm]", box)) c.setAttribute("aria-pressed", String(c.dataset.apFirm === firm?.key));
       drawAccounts();
     }
