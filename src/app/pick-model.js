@@ -30,7 +30,8 @@ export function pickerModel(accounts) {
       };
     });
     f.types = [...new Set(f.rows.map((r) => r.type).filter(Boolean))];
-    f.sizes = [...new Set(f.rows.map((r) => r.size).filter(Boolean))];
+    const bySize = [...f.rows].filter((r) => r.a.size).sort((x, y) => Number(x.a.size) - Number(y.a.size));
+    f.sizes = [...new Set(bySize.map((r) => r.size))];
   }
   return [...firms.values()];
 }

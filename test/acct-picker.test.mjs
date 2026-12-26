@@ -24,3 +24,12 @@ test("type and size filters only come from what the firm has", () => {
   assert.deepEqual(f.types, ["Flex", "Pro"]);
   assert.deepEqual(f.sizes, ["25K", "50K"]);
 });
+
+test("sizes are listed smallest first", () => {
+  const [f] = pickerModel([
+    acc({ label: "B1", firmName: "Pace", size: 50000 }),
+    acc({ label: "B2", firmName: "Pace", size: 150000 }),
+    acc({ label: "B3", firmName: "Pace", size: 25000 }),
+  ]);
+  assert.deepEqual(f.sizes, ["25K", "50K", "150K"]);
+});

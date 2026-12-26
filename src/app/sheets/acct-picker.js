@@ -60,6 +60,11 @@ export function bindAccountPicker(root, accounts, onPick = () => {}) {
     }
   };
   const setOpen = (on) => {
+    if (on) {
+      firm = firms.find((f) => f.rows.some((r) => r.v === value())) || firm;
+      for (const c of $$("[data-ap-firm]", box)) c.setAttribute("aria-pressed", String(c.dataset.apFirm === firm?.key));
+      drawAccounts();
+    }
     steps.hidden = !on;
     openBtn.setAttribute("aria-expanded", String(on));
   };
@@ -101,6 +106,9 @@ export function bindAccountPicker(root, accounts, onPick = () => {}) {
 export function setValue(box, v, firm = null, row = null) {
   const chip = $('[data-chips="acct"] .chip', box);
   chip.dataset.v = v;
-  $("[data-ap-open]", box).innerHTML = nowLine(firm, row, v);
+  const open = $("[data-ap-open]", box);
+  open.innerHTML = nowLine(firm, row, v);
+  open.setAttribute("aria-expanded", "false");
+  $("[data-ap-steps]", box).hidden = true;
   box.dispatchEvent(new Event("change", { bubbles: true }));
 }
