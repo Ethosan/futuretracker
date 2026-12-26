@@ -23,6 +23,8 @@ import { startReceiver } from "./receiver.js";
 import { maybeCheckin } from "./sheets/checkin.js";
 import { checkAlerts } from "./alerts.js";
 import { startWidgetLink } from "./widgets.js";
+import { dropBrokenBrand } from "./marks.js";
+dropBrokenBrand();
 
 // Links from the extension and old bookmarks still open the classic view, which handles them.
 const params = new URLSearchParams(location.search);

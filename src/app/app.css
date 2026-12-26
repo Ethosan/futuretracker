@@ -1315,7 +1315,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root[data-bg]:not(#_) .day-chip.neg { background: color-mix(in srgb, var(--neg) 18%, color-mix(in srgb, var(--panel-solid) 55%, transparent)); }
 @media (max-width: 359px) { .day-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); } .day-chip:first-child { display: none; } }
 /* Release marker: changing it gives the stylesheet a new file name, so a phone that saved a broken copy of the old one fetches a fresh copy. */
-:root { --release: 12; }
+:root { --release: 13; }
+/* Brand icon from Brandfetch over the built-in design: a white tile so dark and light icons both read. */
+.mark.has-web { position: relative; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px rgba(15, 34, 54, 0.1); }
+.mark.has-web > svg { visibility: hidden; }
+.mark > .mark-web { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 /* Home layout, learned from Orbita's app: what belongs together sits close, each group gets air,
    headings are small with their action on the same line, and the big figure is centred.
    :where() keeps these weaker than each look's own rules, so Desk, Editorial and Ticker keep their layout. */
