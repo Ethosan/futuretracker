@@ -8,7 +8,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .top p { margin: 4px 0 0; color: #a7b2c2; font-size: 14px; }
 .deck { flex: 1; display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .deck::-webkit-scrollbar { display: none; }
-.slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 16px; gap: 10px; min-height: 0; }
+.slide { flex: 0 0 100%; min-width: 0; overflow: hidden; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 16px; gap: 10px; min-height: 0; }
 .note { margin: 0; max-width: 340px; text-align: center; color: #b9c3d1; font-size: 14px; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); }
 .arrow { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); font-size: 20px; }
@@ -20,7 +20,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* The phone and its parts, shared by every style. */
 .phone { width: min(360px, 100%); max-height: calc(100dvh - 210px); overflow-y: auto; scrollbar-width: none; border-radius: 34px; padding: 22px 18px; position: relative; }
 .phone::-webkit-scrollbar { display: none; }
-.scr { display: flex; flex-direction: column; gap: 14px; }
+.scr { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.scr > *, .steps, .firms, .rows { min-width: 0; max-width: 100%; }
 .hello { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
 .hero { padding: 18px 20px; }
 .hl { font-size: 14px; }
@@ -51,7 +52,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .s-liquid { background: url(/backdrops/dawn.webp) center / cover; color: #0f1b2c; }
 .s-liquid :is(.hero, .pick) { border-radius: 24px; background: linear-gradient(150deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.22)); border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 40px -24px rgba(10, 30, 60, 0.6); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); }
 .s-liquid .hello { color: #0f1b2c; text-shadow: 0 0 14px rgba(255, 255, 255, 0.8); }
-.s-liquid :is(.hl, .hs, .lbl, .nm small, .row small) { color: #2f3d52; }
+.s-liquid :is(.hl, .hs, .lbl, .nm small, .row small) { color: #1f2c40; font-weight: 500; }
 .s-liquid .hv.pos, .s-liquid .v.pos { color: #05603f; } .s-liquid .v.neg { color: #a30f33; }
 .s-liquid .now, .s-liquid .row { border-radius: 16px; background: rgba(255, 255, 255, 0.5); }
 .s-liquid .mk { border-radius: 11px; background: #0f1b2c; color: #fff; }
@@ -86,6 +87,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .s-terminal .now, .s-terminal .row, .s-terminal .firm { border-radius: 4px; background: #141a17; border: 1px solid #23322a; }
 .s-terminal .mk { border-radius: 3px; background: #3ee08a; color: #08110c; }
 .s-terminal .firm[aria-pressed="true"], .s-terminal .row[aria-pressed="true"] { border-color: #3ee08a; color: #3ee08a; }
+.s-terminal .nm b { white-space: normal; overflow: visible; }
 .s-terminal .chg { color: #3ee08a; } .s-terminal .chg::before { content: "["; } .s-terminal .chg::after { content: "]"; }
 
 /* 4. Cold chrome: brushed silver and smoke. */
@@ -141,7 +143,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .s-night { background: url(/backdrops/night.webp) center / cover; color: #f1f5fb; }
 .s-night .hello { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
 .s-night :is(.hero, .pick) { border-radius: 24px; background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03) 45%), rgba(10, 20, 40, 0.42); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 18px 40px -24px rgba(0, 0, 0, 0.8); backdrop-filter: blur(26px) saturate(160%); -webkit-backdrop-filter: blur(26px) saturate(160%); }
-.s-night :is(.hl, .hs, .lbl, .nm small, .row small) { color: #cfd8e6; }
+.s-night :is(.hl, .hs, .lbl, .nm small, .row small) { color: #e3e9f3; font-weight: 500; }
 .s-night .hv.pos, .s-night .v.pos { color: #5cf0b8; } .s-night .v.neg { color: #ffbccb; }
 .s-night .now, .s-night .row { border-radius: 16px; background: rgba(255, 255, 255, 0.1); }
 .s-night .mk { border-radius: 11px; background: #f1f5fb; color: #0a1020; }
