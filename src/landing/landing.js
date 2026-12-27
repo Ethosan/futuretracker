@@ -205,3 +205,27 @@ if (tape) {
 initLive({ $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock });
 const ver = $("[data-version]");
 if (ver) ver.textContent = `Version ${__APP_VERSION__}`;
+const androidPhone = /Android/i.test(navigator.userAgent);
+const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const installDialog = document.querySelector("#android-install");
+if (androidPhone) {
+  for (const link of document.querySelectorAll("[data-open-journal]")) {
+    link.href = "/download/floe.apk";
+    link.download = "floe.apk";
+    link.textContent = "Download Android APK";
+  }
+  for (const link of document.querySelectorAll("[data-android-info]")) {
+    link.textContent = "Install help";
+  }
+  const note = document.querySelector(".hero-copy .fine");
+  note.textContent = "Android 8 or later. Open the downloaded file and tap Install. Your journal starts empty on this phone.";
+} else if (!appleMobile && typeof installDialog?.showModal === "function") {
+  for (const link of document.querySelectorAll("[data-android-info]")) {
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      installDialog.showModal();
+    });
+  }
+}
