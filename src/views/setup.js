@@ -363,6 +363,7 @@ function saveSettings({ onReconnect }) {
   if (
     mode === "demo" ||
     mode === "google" ||
+    mode === "cloud" ||
     (mode === "local" && !scriptUrl)
   ) {
     saveConfig({
@@ -497,7 +498,8 @@ export function setupConnection({ connected, reconnect }) {
     }),
   );
   $("reset-btn").addEventListener("click", () => {
-    const isGoogle = storageMode() === "google",
+    const isCloud = storageMode() === "cloud",
+      isGoogle = storageMode() === "google" || isCloud,
       pending = pendingCount();
     if (!(
       (pending &&
@@ -505,7 +507,9 @@ export function setupConnection({ connected, reconnect }) {
           `${pending} change${pending === 1 ? " hasn't" : "s haven't"} reached your sheet yet (made offline). They'll be lost. Continue anyway?`,
         )) ||
       !confirm(
-        isGoogle
+        isCloud
+          ? "Sign out on this device? Your journal stays in Floe cloud, and this device's copy is cleared."
+          : isGoogle
           ? "Sign out of Google on this device? Your journal stays in your Google Drive."
           : "This clears the stored connection from this device. Your trades in Google Sheets are safe. Continue?",
       )

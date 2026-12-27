@@ -5,7 +5,8 @@ import "./looks.css";
 import { startLooks } from "./looks.js";
 import { paintBackdrop } from "./backdrop.js";
 import { app, initApp, isConfigured, loadAll, onChange, makeMeta } from "./store.js";
-import { saveConfig, getStore } from "../state.js";
+import { saveConfig, getStore, clearSyncData } from "../state.js";
+import { cloudAvailable } from "../stores/cloud.js";
 import { getToken, tokenExpired } from "../google/auth.js";
 import { findOrCreateSpreadsheet } from "../google/sheets.js";
 import { icon, toast } from "./ui.js";
@@ -115,7 +116,7 @@ function route() {
     }
   } else if (name === "account") renderAccount(section, arg);
   else if (name === "insights") renderInsights(section, arg);
-  else if (name === "settings") renderSettings(section);
+  else if (name === "settings") renderSettings(section, arg);
   else if (name === "money") renderMoney(section);
   else renderHome(section);
   const fab = document.querySelector(".fab");
@@ -221,7 +222,8 @@ function onboarding() {
     <h1>Floe</h1>
     <p class="muted">Where should your journal live?</p>
     <div class="list">
-      <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Phone + computer</div></div>${icon("chev", 'class="chev"')}</button>
+      ${cloudAvailable() ? `<button class="item" data-setup="cloud"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Every device, sign in with Google</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
+      <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Your own sheet</div></div>${icon("chev", 'class="chev"')}</button>
       <button class="item" data-setup="local"><div class="grow"><div class="title">This device only</div><div class="meta">Private</div></div>${icon("chev", 'class="chev"')}</button>
       <a class="item" href="/classic.html"><div class="grow"><div class="title">Apps Script sheet</div><div class="meta">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="/?demo"><div class="grow"><div class="title">Look around first</div><div class="meta">Demo</div></div>${icon("chev", 'class="chev"')}</a>
@@ -233,7 +235,11 @@ function onboarding() {
     if (!how) return;
     try {
       if (how === "local") saveConfig({ mode: "local" });
-      else {
+      else if (how === "cloud") {
+        await getToken({ interactive: true });
+        clearSyncData();
+        saveConfig({ mode: "cloud" });
+      } else {
         await getToken({ interactive: true });
         const { spreadsheetId } = await findOrCreateSpreadsheet({ getToken, onExpired: tokenExpired });
         saveConfig({ mode: "google", spreadsheetId });

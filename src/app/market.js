@@ -92,13 +92,45 @@ const fmt = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
 });
 
-// New York's wall clock at a moment.
-export function nyClock(at = new Date()) {
+// New York's wall clock at a moment, read the slow way through Intl.
+function nyClockIntl(at) {
   const p = Object.fromEntries(fmt.formatToParts(at).map((x) => [x.type, x.value]));
   const day = `${p.year}-${p.month}-${p.day}`;
   const mins = Number(p.hour) * 60 + Number(p.minute);
   const wall = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
   return { day, mins, dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), offset: Math.round((wall - at.getTime()) / 60000) };
+}
+
+// Asking Intl is slow (several microseconds a call), and every trade asks once or twice. New York's offset from UTC
+// changes at most once a day and only on the hour (daylight saving starts and ends at 2 AM local), so look it up
+// once per UTC day, or per hour on the two days a year it changes, and do the rest with plain date arithmetic.
+const HOUR = 3600000;
+const DAY = 24 * HOUR;
+const nyOffsets = new Map();
+const intlOffset = (ms) => nyClockIntl(new Date(ms)).offset;
+function nyOffset(ms) {
+  const d = Math.floor(ms / DAY);
+  let off = nyOffsets.get(d);
+  if (off === undefined) {
+    const start = intlOffset(d * DAY);
+    off = start === intlOffset(d * DAY + DAY - 60000) ? start : null;
+    if (nyOffsets.size > 20000) nyOffsets.clear();
+    nyOffsets.set(d, off);
+  }
+  return off ?? intlOffset(Math.floor(ms / HOUR) * HOUR);
+}
+const pad2 = (n) => (n < 10 ? "0" : "") + n;
+
+// New York's wall clock at a moment.
+export function nyClock(at = new Date()) {
+  const ms = at.getTime();
+  if (!Number.isFinite(ms)) return nyClockIntl(at);
+  // New York's wall clock to the minute, written as if it were UTC.
+  const wall = Math.floor((ms + nyOffset(ms) * 60000) / 60000) * 60000;
+  const w = new Date(wall);
+  const y = w.getUTCFullYear();
+  if (y < 1000 || y > 9999) return nyClockIntl(at);
+  return { day: `${y}-${pad2(w.getUTCMonth() + 1)}-${pad2(w.getUTCDate())}`, mins: w.getUTCHours() * 60 + w.getUTCMinutes(), dow: w.getUTCDay(), offset: Math.round((wall - ms) / 60000) };
 }
 
 // The moment a New York wall-clock time happens on a given day.
@@ -133,15 +165,36 @@ export function tradingDayOf(date, time) {
 
 // The moment a time on this device's clock happened within a trading day. In session mode the trading
 // day can start the evening before (in New York) or end the morning after (in Asia), so look either side.
+// Remembered per day and time (as a number, so callers still get their own Date), because Home, Insights and the
+// habit spotter each ask again for every trade on every redraw.
+const moments = new Map();
+const zoneRef = new Date(0);
+let zoneSeen = zoneRef.getTimezoneOffset();
 export function momentIn(day, time) {
   if (!day || !time) return null;
+  // A phone that travels to another time zone reads the same day and time as another moment.
+  const zone = zoneRef.getTimezoneOffset();
+  if (zone !== zoneSeen) {
+    zoneSeen = zone;
+    moments.clear();
+  }
+  const key = dayMode + day + time;
+  let ms = moments.get(key);
+  if (ms === undefined) {
+    ms = findMoment(day, time)?.getTime() ?? null;
+    if (moments.size > 50000) moments.clear();
+    moments.set(key, ms);
+  }
+  return ms == null ? null : new Date(ms);
+}
+function findMoment(day, time) {
   const t = time.length === 5 ? time + ":00" : time;
   const at = (d) => {
     const x = new Date(`${d}T${t}`);
     return isNaN(x) ? null : x;
   };
   if (dayMode === "session") for (const k of [0, 1, -1]) {
-    const x = at(addDays(day, k));
+    const x = at(k ? addDays(day, k) : day);
     if (x && sessionDay(x) === day) return x;
   }
   return at(day);
@@ -156,10 +209,19 @@ export function isoLocal(d) {
   return local + (off >= 0 ? "+" : "-") + pad(off / 60) + ":" + pad(off % 60);
 }
 
+// Remembered, since the same few hundred trading days come up for every trade on them.
+const shifted = new Map();
 const addDays = (day, n) => {
-  const d = new Date(day + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+  const key = day + "|" + n;
+  let out = shifted.get(key);
+  if (out === undefined) {
+    const d = new Date(day + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + n);
+    out = d.toISOString().slice(0, 10);
+    if (shifted.size > 20000) shifted.clear();
+    shifted.set(key, out);
+  }
+  return out;
 };
 
 // Futures: Sunday 6 PM to Friday 5 PM New York time, with a break from 5 to 6 PM each weekday. The session

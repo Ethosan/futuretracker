@@ -40,6 +40,7 @@ export const COLUMNS = [
   "adherence",
   "grade",
   "backtest",
+  "signals",
 ];
 
 // Dollars per one point move, per contract. Micros first, then the full-size contracts.
@@ -82,6 +83,9 @@ export const STRATEGIES = [
   "Vectors",
   "Scalp",
 ];
+
+// The signals that can trigger a trade, as a new journal starts with them. You add your own and remove these.
+export const SIGNALS = ["QQQ 0DTE put/call", "Breakout channel", "CVD absorption", "Order flow", "Support/resistance"];
 
 export const MISTAKES = [
   "Moved stop",
