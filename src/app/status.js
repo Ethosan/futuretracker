@@ -47,7 +47,7 @@ export const plusDays = (day, n) => {
 };
 
 // One payout estimate per account: when, how much after the split and cap, and whether it can be asked for now.
-export function payoutPlan(a, m, today = tradingToday()) {
+export function payoutPlan(a, m, today = tradingToday(), thisYear = new Date().getFullYear()) {
   const r = m.rules || {};
   const cut = (v) => payoutFigures(r, v).net;
   if (m.phase === "eval") {
@@ -60,7 +60,7 @@ export function payoutPlan(a, m, today = tradingToday()) {
   if (m.minDays && m.winDays != null && m.winDays < m.minDays) {
     const n = m.minDays - m.winDays;
     const date = addTradingDays(plusDays(today, 1), n - 1);
-    return { ready: false, date, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: `${niceDate(date, { weekday: "short", day: "numeric", month: "short" })}, after ${n} more winning ${n === 1 ? "day" : "days"}` };
+    return { ready: false, date, amount: m.cyclePnl > 0 ? cut(m.cyclePnl) : null, when: `${niceDate(date, { weekday: "short", day: "numeric", month: "short" }, thisYear)}, after ${n} more winning ${n === 1 ? "day" : "days"}` };
   }
   // The minimum payout is on the amount you request, so a plan that pays half your profit needs twice as much.
   const need = r.minPayout ? Number(r.minPayout) / payoutFigures(r, 1).pct : 0;

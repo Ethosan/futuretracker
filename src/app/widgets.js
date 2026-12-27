@@ -25,7 +25,7 @@ function dayEnds(day, now) {
 const clamp = (v) => (v == null || !isFinite(v) ? null : Math.max(0, Math.min(1, v)));
 
 // The summary the widgets draw. Numbers come with the words already written, so the app stays simple.
-export function widgetSnapshot(data, now = new Date()) {
+export function widgetSnapshot(data, now = new Date(), thisYear = new Date().getFullYear()) {
   const { accounts = [], trades = [], enriched = [], txns = [], logos = [] } = data;
   const day = tradingToday(now);
   const todays = enriched.filter((t) => t.date === day);
@@ -36,7 +36,7 @@ export function widgetSnapshot(data, now = new Date()) {
     .filter((a) => ACTIVE.has(a.status))
     .map((a) => {
       const m = accountMetrics(a, trades, txns, day);
-      return { a, m, s: accountState(a, m), p: payoutPlan(a, m, day) };
+      return { a, m, s: accountState(a, m), p: payoutPlan(a, m, day, thisYear) };
     });
   rows.sort((x, y) => ORDER[x.s.group] - ORDER[y.s.group] || (x.m.roomPct ?? 1) - (y.m.roomPct ?? 1));
 
@@ -80,7 +80,7 @@ export function widgetSnapshot(data, now = new Date()) {
         tag: tag(a),
         glyph: mk.glyph,
         color: COLORS[mk.color] || COLORS.slate,
-        line: s.group === "payout" && funded ? `Payout ready · ${money(payoutPlan(a, m, day).amount || 0)}` : s.line,
+        line: s.group === "payout" && funded ? `Payout ready · ${money(payoutPlan(a, m, day, thisYear).amount || 0)}` : s.line,
         tone: s.group === "care" ? "risk" : s.group === "payout" || s.tone === "pos" ? "pos" : "",
         room: clamp(m.roomPct),
         mid: clamp(mid),
