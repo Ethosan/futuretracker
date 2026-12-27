@@ -223,8 +223,8 @@ if (firms) {
 const tape = $("[data-tape]");
 if (tape) {
   const items = ["Drawdown room", "Payout calendar", "Size limit today", "Copied trades", "Rule alerts", "Monday recap", "Habit tags", "Worst hours", "Cost per account", "Saved plans", "Day notes", "After-close check-in", "Time of day", "Session", "Setup", "Confidence"];
-  const row = items.map((t) => `<span><i>▲</i>${t}</span>`).join("");
-  tape.innerHTML = row + row;
+  const row = items.map(t => `<span>${t}</span>`).join("");
+  tape.innerHTML = `<div>${row}</div>`.repeat(4);
 }
 initLive({ $, $$, still, money, seg, firmIcon, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock });
 const ver = $("[data-version]");

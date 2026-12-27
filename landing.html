@@ -51,7 +51,14 @@
 <div class="progress" aria-hidden="true"></div>
 
 <header class="nav" id="top">
-  <div class="clock-strip" aria-label="Market clock"><div class="clock-in" data-clock></div></div>
+  <div class="clock-strip">
+    <button class="year-offer" hidden aria-haspopup="dialog" data-offer>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C3 8 5 1 9 3c2 1 3 5 3 5Zm0 0c9 0 7-7 3-5-2 1-3 5-3 5Z"/></svg>
+      <span>Free 2027 <span class="year-extra">trading </span>planner</span>
+    </button>
+    <div class="clock-window" role="region" aria-label="Market clock" tabindex="0"><div class="clock-in" data-clock></div></div>
+    <button class="tape-pause" data-pause aria-label="Pause tickers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10"/></svg></button>
+  </div>
   <div class="nav-in">
     <a class="brand" href="#top" aria-label="Floe, back to top"><img src="/icon.svg" alt="" width="32" height="32"><span>Floe</span></a>
     <nav class="nav-links" aria-label="Sections">
@@ -385,6 +392,14 @@
   <div class="wrap"><div class="foot-risk"><p><b>Risk warning.</b> Trading futures carries a high risk of losing money. Floe is a journal, not financial advice, and its figures are estimates. Check your firm's own numbers before you act.</p></div></div>
   <p class="foot-copy"><span>© 2026 Floe</span><span class="ver" data-version></span></p>
 </footer>
+<dialog id="year-planner" class="firm-dialog" aria-labelledby="year-title">
+  <form method="dialog"><button aria-label="Close planner">&#215;</button></form>
+  <p class="eyebrow">New Year 2027</p>
+  <h2 id="year-title">Your weekly trading review</h2>
+  <p>Start each week with one rule to follow. At the end of the week, record the result and choose one change for next time.</p>
+  <p>Every week of 2027 is dated for you. Open the CSV in Excel or Google Sheets. No sign-up required.</p>
+  <a class="btn btn-solid" href="/floe-2027-review.csv" download>Download free planner <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 14v3h14v-3"/></svg></a>
+</dialog>
 <dialog id="android-install" aria-labelledby="android-title">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2 id="android-title">Floe for Android</h2>
