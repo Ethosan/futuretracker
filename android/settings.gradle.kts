@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "floe-android"
 include(":app")
+include(":core")
