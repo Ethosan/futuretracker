@@ -200,6 +200,8 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 
 /* FAQ */
 .faq { max-width: 780px; margin: 0 auto; display: grid; gap: 10px; }
+.faq-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 24px; margin-top: 12px; }
+.faq-links a { padding: 12px 0; color: var(--ink2); font-weight: 600; text-underline-offset: 4px; }
 .faq details { border-radius: 20px; background: #fff; border: 1px solid var(--line); transition: box-shadow .2s; }
 .faq details[open] { box-shadow: 0 20px 40px -32px rgba(16, 52, 96, .6); }
 .faq summary { list-style: none; cursor: pointer; padding: 20px 56px 20px 22px; position: relative; font-weight: 600; font-size: 17px; letter-spacing: -.015em; }
