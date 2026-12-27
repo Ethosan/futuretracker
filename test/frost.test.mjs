@@ -134,3 +134,13 @@ test("every case: a green day counts toward payout when the plan sets no winning
   assert.equal(lost.winDays, 0);
   assert.equal(lost.hints.some((h) => h.kind === "payout"), false);
 });
+
+test("manual payout checks never project a date or amount from a profitable cycle", () => {
+  const rules = { reviewPayout: true, minPayout: 500, split: "90/10" };
+  const m = { phase: "funded", rules, cyclePnl: 12000, minDays: 5, winDays: 7, hints: [], trades: 10 };
+  const plan = payoutPlan(newAccount({ status: "funded" }), m);
+  assert.equal(plan.ready, false);
+  assert.equal(plan.date, null);
+  assert.equal(plan.amount, null);
+  assert.match(plan.when, /Verify/);
+});
