@@ -152,10 +152,10 @@ export function renderSettings(root, arg) {
       .map((t) => `<div class="item"><div class="grow"><div class="title">${esc([t.firmName, t.planName, t.size ? Math.round(t.size / 1000) + "K" : ""].filter(Boolean).join(" "))}</div><div class="meta">${esc([t.rules?.eval?.target && "Target $" + t.rules.eval.target, t.rules?.eval?.dd && "Drawdown $" + t.rules.eval.dd, t.rules?.funded?.payoutCap && "Payout cap $" + t.rules.funded.payoutCap].filter(Boolean).join(" · ") || "Rules saved")}</div></div><button class="link neg" data-del-plan="${esc(t.id)}">Delete</button></div>`)
       .join("")}</div></details>` : ""}
 
-    <details class="fold"><summary><span>Firm rules</span><span class="num">${esc(PRESETS_CHECKED)}</span></summary>
+    <details class="fold"><summary><span>Firm rules</span><span class="num">${FIRM_PRESETS.length} firms</span></summary>
     <div class="list">${FIRM_PRESETS.map(
-      (f) => `<details class="item" style="display:block"><summary class="row between" style="cursor:pointer;list-style:none"><span class="title">${esc(f.name)}</span><span class="meta">${f.plans.length} plans</span></summary>
-        <div class="small muted" style="margin-top:8px">${f.plans.map((p) => `<div style="margin:6px 0"><b>${esc(p.name)}</b> · ${p.sizes.map((x) => esc(Math.round(x.size / 1000) + "K" + (x.price ? " $" + x.price : ""))).join(", ")}${p.notes ? `<div class="faint">${esc(p.notes)}</div>` : ""}</div>`).join("")}</div></details>`,
+      (f) => `<details class="item" style="display:block"><summary class="row between" style="cursor:pointer;list-style:none"><span class="title">${esc(f.name)}</span><span class="meta">${f.plans.length} ${f.plans.length === 1 ? "plan" : "plans"}</span></summary>
+        <div class="small muted" style="margin-top:8px">${f.plans.map((p) => `<div style="margin:6px 0"><b>${esc(p.name)}</b> · ${p.sizes.map((x) => esc(Math.round(x.size / 1000) + "K" + (x.price ? " $" + x.price : ""))).join(", ")}<div class="meta">Checked ${esc(p.checked || PRESETS_CHECKED)}${p.evaluationOnly ? " &middot; Evaluation only" : ""}</div>${p.notes ? `<div class="faint">${esc(p.notes)}</div>` : ""}${p.sources?.[0] ? `<a class="btn small" href="${esc(p.sources[0])}" target="_blank" rel="noopener noreferrer">Official rules</a>` : ""}</div>`).join("")}</div></details>`,
     ).join("")}</div></details>
 
     ${installRow()}

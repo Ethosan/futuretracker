@@ -4,6 +4,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
@@ -129,9 +131,9 @@ object Presets {
     )
     data class Size(
         val size: Double, val price: Double?, val target: Double?, val dd: Double?, val ddType: String?, val lock: String?, val dll: Double?,
-        val consistency: Double?, val minDays: Double?, val maxContracts: String?, val resetFee: Double?, val activationFee: Double?, val funded: Funded?,
+        val consistency: Double?, val minDays: Double?, val maxContracts: String?, val resetFee: Double?, val activationFee: Double?, val funded: Funded?, val lockFloor: Double? = null,
     )
-    data class Plan(val id: String, val name: String, val type: String, val sizes: List<Size>)
+    data class Plan(val id: String, val name: String, val type: String, val sizes: List<Size>, val evaluationOnly: Boolean = false)
     data class Firm(val id: String, val name: String, val plans: List<Plan>)
 
     @Volatile private var loaded: List<Firm>? = null
@@ -158,8 +160,9 @@ object Presets {
                     s.d("size")!!, s.d("price"), s.d("target"), s.d("dd"), s.s("ddType"), s.s("lock"), s.d("dll"), s.d("consistency"), s.d("minDays"),
                     s.s("maxContracts"), s.d("resetFee"), s.d("activationFee"),
                     fu?.let { Funded(it.d("dd"), it.s("ddType"), it.d("dll"), it.d("consistency"), it.s("split"), it.d("minPayout"), it.d("payoutCap"), it.d("maxPayouts"), it.s("rules"), it.d("payoutMinDays"), it.d("winningDayMin"), it.d("lifetimeCap")) },
+                    s.d("lockFloor"),
                 )
-            })
+            }, p["evaluationOnly"]?.jsonPrimitive?.booleanOrNull == true)
         })
     }
 
@@ -183,10 +186,10 @@ fun rulesFromPreset(firmId: String, planId: String, size: Double?): AccountRules
     return AccountRules(
         eval = Rules(
             start = s.size, target = s.target, dd = s.dd, ddType = ddType,
-            lockFloor = if (s.dd.set() && evalLocks) s.size + 100 else null,
+            lockFloor = if (s.dd.set() && evalLocks) (s.lockFloor ?: s.size + 100) else null,
             dll = s.dll, consistency = s.consistency, minDays = s.minDays, maxContracts = s.maxContracts ?: "",
         ),
-        funded = Rules(
+        funded = if (plan.evaluationOnly) blankRules(s.size) else Rules(
             start = s.size, target = null, dd = fDd, ddType = fType ?: "eod",
             lockFloor = if (fDd.set() && fType != "static") s.size + 100 else null,
             dll = f?.dll, consistency = f?.consistency, minDays = f?.payoutMinDays, winningDayMin = f?.winningDayMin,

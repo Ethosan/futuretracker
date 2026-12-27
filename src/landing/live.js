@@ -3,7 +3,7 @@
 // Everything here runs on the visitor's device; nothing is fetched and nothing leaves the page.
 
 export function initLive(k) {
-  const { $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } = k;
+  const { $, $$, still, money, seg, firmIcon, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } = k;
   const store = { get: (n) => { try { return localStorage.getItem(n); } catch { return null; } }, set: (n, v) => { try { localStorage.setItem(n, v); } catch { /* private mode */ } } };
 
   // ---- Time zones ----
@@ -110,11 +110,11 @@ export function initLive(k) {
     const ring = (cls, r, k) => `<circle class="rt" cx="60" cy="60" r="${r}"/><circle class="rr ${cls}" cx="60" cy="60" r="${r}" style="stroke-dasharray:${C(r)};stroke-dashoffset:${C(r) * (1 - Math.max(.004, Math.min(1, k)))}"/>`;
     const paint = () => {
       simEl.innerHTML = sim.accts.map((a, i) => {
-        const f = FIRM_DEFAULTS[a.key];
+
         const [tone, label] = state(a);
         const low = a.room < a.roomMax * .25 ? " low" : "";
         return `<li class="acct${a.on ? "" : " off"}" data-i="${i}" role="checkbox" aria-checked="${a.on}" tabindex="0" aria-label="${a.name}, copy trades to it">
-          <div class="acct-top"><span class="mk" style="background:${COLORS[f.color]}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPHS[f.glyph]}</svg></span>${a.name}<span class="copy" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></span></div>
+          <div class="acct-top">${firmIcon(a.key, 28)}${a.name}<span class="copy" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></span></div>
           <div class="acct-sub">${a.sub}</div>
           <svg class="rings" viewBox="0 0 120 120" aria-hidden="true">${ring("r1" + low, 52, Math.max(0, a.room) / a.roomMax)}${ring("r2", 40, Math.max(0, a.mid) / a.midMax)}${ring("r3", 28, a.funded ? a.days / a.daysMax : 0)}</svg>
           <div class="acct-lines">

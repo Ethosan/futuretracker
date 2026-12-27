@@ -1,4 +1,6 @@
-// Prop firm plan presets, researched on each firm's own site on 2026-12-25.
+import { EVALUATIONS } from "./evaluations.js";
+
+// Original prop firm plan presets, researched on each firm's own site on 2026-12-25.
 // Rules change: each account keeps its own copy of the rules it was bought under, which you can edit.
 // Lucid prices came from a third-party list; check them at checkout.
 export const PRESETS_CHECKED = "2026-12-25";
@@ -1658,5 +1660,6 @@ export const FIRM_PRESETS = [
     ]
    }
   ]
- }
+ },
+ ...EVALUATIONS,
 ];

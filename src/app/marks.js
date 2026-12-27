@@ -64,6 +64,11 @@ export const FIRM_DESIGNS = {
 
 // Firm websites for Brandfetch, by firm key: preset firms by id, others by the name you typed ("n-" + name).
 export const BRAND_DOMAINS = {
+  topstep: "topstep.com", apex: "apextraderfunding.com", tpt: "takeprofittrader.com",
+  mffu: "myfundedfutures.com", ftmo: "ftmo.com", the5ers: "the5ers.com",
+  fundednext: "fundednext.com", fundingpips: "fundingpips.com", breakout: "breakoutprop.com",
+  "n-ftmo": "ftmo.com", "n-apex": "apextraderfunding.com", "n-apex-trader-funding": "apextraderfunding.com",
+  "n-breakout": "breakoutprop.com", "n-breakout-prop": "breakoutprop.com",
   tradeify: "tradeify.co", "n-tradeify": "tradeify.co",
   pace: "pacefutures.com", "n-pace": "pacefutures.com", "n-pace-futures": "pacefutures.com",
   lucid: "lucidtrading.com", "n-lucid": "lucidtrading.com", "n-lucid-trading": "lucidtrading.com",

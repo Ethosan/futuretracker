@@ -57,13 +57,13 @@ export function rulesFromPreset(firmId, planId, size) {
       target: s.target ?? null,
       dd: s.dd ?? null,
       ddType: s.ddType || "eod",
-      lockFloor: s.dd && evalLocks ? s.size + 100 : null,
+      lockFloor: s.dd && evalLocks ? (s.lockFloor ?? s.size + 100) : null,
       dll: s.dll ?? null,
       consistency: s.consistency ?? null,
       minDays: s.minDays ?? null,
       maxContracts: s.maxContracts || "",
     },
-    funded: {
+    funded: plan.evaluationOnly ? blankRules(s.size) : {
       start: s.size,
       target: null,
       dd: f.dd ?? s.dd ?? null,
