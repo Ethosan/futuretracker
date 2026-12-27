@@ -1,6 +1,6 @@
 // The landing page's live parts: the market clock strip, the hero's status chip and screen cycle,
 // the copy-trade simulator, the 24-hour trading clock, "make it yours" and small pointer effects.
-// Everything here runs on the visitor's device; nothing is fetched and nothing leaves the page.
+// Clock and preview calculations run locally.
 
 export function initLive(k) {
   const { $, $$, still, money, seg, firmIcon, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } = k;
@@ -31,19 +31,30 @@ export function initLive(k) {
 
   // ---- Market clock strip ----
   const clock = $("[data-clock]");
+  const promo = $("[data-offer]");
+  const pause = $("[data-pause]");
+  promo.addEventListener("click", () => $("#year-planner").showModal());
+  pause.addEventListener("click", () => {
+    const paused = document.documentElement.classList.toggle("tapes-paused");
+    pause.setAttribute("aria-label", paused ? "Resume tickers" : "Pause tickers");
+    $("path", pause).setAttribute("d", paused ? "M4 2v12l9-6z" : "M5 3v10M11 3v10");
+  });
+  let lastMinute;
   const paintClock = () => {
     const at = new Date();
     const f = futuresStatus(at);
-    const you = { h: at.getHours(), m: at.getMinutes(), s: at.getSeconds() };
-    const row = `<span>YOU <b>${hm(you, true)}</b> ${offLabel(localOff(at))}</span>`
-      + `<span>NEW YORK <b>${hm(tzWall("America/New_York", at), true)}</b></span>`
-      + `<span>LONDON <b>${hm(tzWall("Europe/London", at))}</b></span>`
-      + `<span>TOKYO <b>${hm(tzWall("Asia/Tokyo", at))}</b></span>`
-      + `<span class="${f.state === "open" ? "on" : "off"}"><i></i>${f.label.toUpperCase()}</span>`
-      + `<span>${nyLine(at).toUpperCase()}</span>`
-      + nextClosureStrip(at)
-      + `<span>DRAWDOWN ROOM <b>▲</b></span><span>PAYOUT CALENDAR <b>▲</b></span><span>SIZE LIMIT TODAY <b>▲</b></span><span>COPIED TRADES <b>▲</b></span>`;
-    if (clock) clock.innerHTML = row + row;
+    const minute = Math.floor(at.getTime() / 60000);
+    if (minute !== lastMinute) {
+      lastMinute = minute;
+      promo.hidden = at < new Date(2026, 11, 26) || at >= new Date(2027, 1, 1);
+      const row = `<span>Local <b>${pad(at.getHours())}:${pad(at.getMinutes())}</b></span>`
+        + `<span class="${f.state === "open" ? "on" : "off"}"><i></i>${f.label}</span>`
+        + [["New York", "America/New_York"], ["Chicago", "America/Chicago"], ["London", "Europe/London"], ["Singapore", "Asia/Singapore"], ["Tokyo", "Asia/Tokyo"]]
+          .map(([city, tz]) => `<span>${city} <b>${hm(tzWall(tz, at))}</b></span>`).join("")
+        + `<span>${nyLine(at)}</span>`
+        + nextClosureStrip(at);
+      clock.innerHTML = `<div>${row}</div>` + `<div aria-hidden="true">${row}</div>`.repeat(3);
+    }
     const chip = $("[data-status]");
     if (chip) {
       $("[data-status-text]", chip).textContent = `${f.label} · ${nyLine(at)}`;
