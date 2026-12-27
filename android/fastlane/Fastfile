@@ -1,6 +1,17 @@
 default_platform(:android)
 
 platform :android do
+  desc "Upload the English store listing and graphics"
+  lane :listing do
+    upload_to_play_store(
+      package_name: "dev.ethantam.floe",
+      json_key: ENV.fetch("PLAY_JSON_KEY"),
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true
+    )
+  end
+
   desc "Upload the signed Floe bundle to internal testing"
   lane :internal do
     version = JSON.parse(File.read(File.join(ENV.fetch("CI_PROJECT_DIR"), "package.json"))).fetch("version")
