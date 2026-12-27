@@ -1,6 +1,7 @@
 // Floe landing page: scroll reveals, the size-today example, the rings, the looks switcher and the footer tape.
 import "./landing.css";
-import { GLYPHS, COLORS, FIRM_DEFAULTS } from "../app/marks.js";
+import { FIRM_PRESETS } from "../app/presets.js";
+import { dropBrokenBrand, firmMark, markTile } from "../app/marks.js";
 import { futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock } from "../app/market.js";
 import { initLive } from "./live.js";
 import { initSnow } from "./snow.js";
@@ -189,15 +190,14 @@ tabs.forEach((t, i) => {
 // Preload the other looks once the page is idle.
 (window.requestIdleCallback || setTimeout)(() => LOOKS.slice(1).forEach((L) => { const im = new Image(); im.src = L.src; }));
 
-// Firms, drawn with the app's own firm icons.
+// The account picker and the landing page share one catalogue.
+dropBrokenBrand();
+const firmIcon = (id, size) => markTile(firmMark(id), size);
 const firms = $("[data-firms]");
 if (firms) {
-  const tile = (key, label) => {
-    const f = FIRM_DEFAULTS[key];
-    return `<li><span class="mk" style="background:${COLORS[f.color]}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPHS[f.glyph]}</svg></span>${label}</li>`;
-  };
-  firms.innerHTML = tile("tradeify", "Tradeify") + tile("pace", "Pace") + tile("lucid", "Lucid")
-    + `<li><span class="mk plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Your own</li>`;
+  firms.innerHTML = FIRM_PRESETS.map(({ id, name }) =>
+    `<li>${firmIcon(id, 36)}<span>${name}</span></li>`
+  ).join("");
 }
 
 // Footer tape, like a quote ticker, listing what's inside.
@@ -207,7 +207,7 @@ if (tape) {
   const row = items.map((t) => `<span><i>▲</i>${t}</span>`).join("");
   tape.innerHTML = row + row;
 }
-initLive({ $, $$, still, money, seg, GLYPHS, COLORS, FIRM_DEFAULTS, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock });
+initLive({ $, $$, still, money, seg, firmIcon, futuresStatus, nySession, span, upcomingClosures, nyTime, nyClock });
 const ver = $("[data-version]");
 if (ver) ver.textContent = `Version ${__APP_VERSION__}`;
 const androidPhone = /Android/i.test(navigator.userAgent);

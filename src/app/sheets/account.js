@@ -109,12 +109,14 @@ export function openAccountSheet(existing = null, onSaved) {
   function planCard(c, size) {
     const r = c.preset ? rulesFromPreset(a.firm, c.v, size) : c.saved ? c.saved.rules : null;
     const e = r?.eval || {};
+    const plan = c.preset && planById(a.firm, c.v);
     const facts = r
-      ? [["Profit target", money1(e.target)], ["Drawdown", e.dd ? `${money1(e.dd)} ${{ eod: "end of day", intraday: "intraday", static: "static" }[e.ddType] || ""}` : "None"], ["Daily loss", money1(e.dll)], ["Price", money1(r.price ?? c.saved?.price)]]
+      ? [["Profit target", money1(e.target)], ["Drawdown", e.dd ? `${money1(e.dd)} ${{ eod: "end of day", intraday: "intraday", static: "static" }[e.ddType] || ""}` : "None"], ["Daily loss", plan?.evaluationOnly && !e.dll ? "Check plan" : money1(e.dll)], ["Price", plan?.evaluationOnly ? "Check firm" : money1(r.price ?? c.saved?.price)]]
       : [];
     return `<div class="wiz-card-in"><span class="wiz-kind">${esc(c.kind)}</span><h4>${esc(c.l)}</h4>
       ${c.sizes.length > 1 ? `<div class="wiz-sizes">${c.sizes.map((z) => `<button type="button" data-size-pick="${z}" aria-pressed="${z === size}">${shortSize(z)}</button>`).join("")}</div>` : ""}
       ${facts.length ? `<dl class="wiz-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>` : `<p class="wiz-custom">Type the rules once on the next step, and they're saved as your plan.</p>`}
+      ${plan?.evaluationOnly ? `<p class="form-note">${shortSize(size)} evaluation only. ${esc(plan.notes)}</p>` : ""}
       <button type="button" class="btn primary block" data-plan-go>Use this</button></div>`;
   }
   let cards = [];
@@ -162,7 +164,7 @@ export function openAccountSheet(existing = null, onSaved) {
         (s) => `<option value="${s.id}" ${a.status === s.id ? "selected" : ""}>${s.label}</option>`,
       ).join("")}</select></div>
     </div>
-    <p class="form-note">${isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
+    <p class="form-note">${planById(a.firm, a.plan)?.evaluationOnly ? "Evaluation only. Enter funded rules separately and verify limits with the firm. " + esc(planById(a.firm, a.plan).notes) : isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
     <div class="form-group">
       <div class="field"><label for="ac-label">Account number</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
       <div class="field"><label for="ac-nick">Nickname</label><input id="ac-nick" name="nickname" placeholder="Optional" value="${esc(a.nickname)}"></div>

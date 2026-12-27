@@ -7,9 +7,9 @@ import { FIRM_PRESETS } from "../src/app/presets.js";
 
 const T = (date, netPnl, extra = {}) => ({ id: date + Math.random(), date, netPnl, outcome: netPnl > 0 ? "W" : netPnl < 0 ? "L" : "BE", entryTime: "10:00", ...extra });
 
-test("presets cover the three firms with sizes and drawdowns", () => {
+test("presets cover all twelve firms with sizes and drawdowns", () => {
   const ids = FIRM_PRESETS.map((f) => f.id);
-  for (const id of ["tradeify", "pace", "lucid"]) assert.ok(ids.includes(id), id);
+  for (const id of ["tradeify", "pace", "lucid", "topstep", "apex", "tpt", "mffu", "ftmo", "the5ers", "fundednext", "fundingpips", "breakout"]) assert.ok(ids.includes(id), id);
   for (const f of FIRM_PRESETS) for (const p of f.plans) for (const s of p.sizes) assert.ok(s.size > 0, `${p.id} size`);
 });
 
@@ -112,4 +112,24 @@ test("date ranges", () => {
   assert.equal(from, "2026-12-19");
   assert.deepEqual(rangeBounds("all"), [null, null]);
   assert.equal(rangeBounds("ytd", new Date(2026, 5, 1))[0], "2026-01-01");
+});
+
+test("evaluation presets use published floors, separate phase targets and no inferred funded limits", async () => {
+  const { brandLogo } = await import("../src/app/marks.js");
+  for (const firm of FIRM_PRESETS) {
+    assert.ok(brandLogo(firm.id, "test-id").includes(new URL(firm.site).hostname));
+    for (const plan of firm.plans.filter(p => p.evaluationOnly)) {
+      assert.ok(plan.sources[0].startsWith("https://"));
+      for (const row of plan.sizes) {
+        const rules = rulesFromPreset(firm.id, plan.id, row.size);
+        assert.ok(rules.eval.target > 0 && rules.eval.dd > 0);
+        assert.equal(rules.funded.dd, null);
+        if (rules.eval.ddType === "static") assert.equal(rules.eval.lockFloor, null);
+      }
+    }
+  }
+  assert.equal(rulesFromPreset("topstep", "topstep-eval", 50000).eval.lockFloor, 50000);
+  assert.equal(rulesFromPreset("apex", "apex-eval", 50000).eval.lockFloor, null);
+  assert.equal(rulesFromPreset("ftmo", "ftmo-phase-1", 100000).eval.target, 10000);
+  assert.equal(rulesFromPreset("ftmo", "ftmo-phase-2", 100000).eval.target, 5000);
 });
