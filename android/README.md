@@ -11,3 +11,11 @@ From the android directory, run `gradlew.bat --no-daemon :core:test assembleDebu
 GitLab CI produces floe.apk in the Android job. Release signing uses FLOE_KEYSTORE_B64 and FLOE_KEY_PASS, with an optional FLOE_KEY_ALIAS. Android requires the same signing certificate to update an existing installation.
 
 Inter is distributed under the SIL Open Font License in app/src/main/assets/fonts/OFL.txt.
+
+## Google Play releases
+
+Floe uses the package dev.ethantam.floe. The first Play Console upload uses the signed floe.aab from the default branch Android job. For people upgrading from the website APK, enroll in Play App Signing with the existing distribution signing key and test that a saved journal survives the update.
+
+After the package is registered, give the Play service account access to Floe and configure PLAY_JSON_KEY as a protected GitLab file variable. Protect android-v* tags. The existing FLOE_KEYSTORE_B64 and FLOE_KEY_PASS variables sign the bundle. A protected tag matching the package version, such as android-v0.13.5, uploads to internal testing. Use a fresh version code after the initial upload.
+
+Run `bundle exec fastlane listing` from the android directory to upload the English listing and graphics using PLAY_JSON_KEY. Production rollout and the initial Play Console declarations are separate from the internal testing lane.

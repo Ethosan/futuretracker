@@ -85,6 +85,11 @@ class LauncherActivity : Activity() {
                 action(if (journal.accounts.isEmpty()) "Add account" else "Log trade") {
                     if (journal.accounts.isEmpty()) accountForm() else entryForm(journal, false)
                 }
+                action("Privacy policy") {
+                    AlertDialog.Builder(this).setTitle("Floe privacy policy")
+                        .setMessage("Etos Studios stores accounts, trades, payouts and expenses in this app on your device. Home screen widgets use a local summary. The Android app does not send your journal to Etos Studios or third parties. Clearing app storage removes local records. For privacy questions, contact contact@ethantam.dev.")
+                        .setPositiveButton("Close", null).show()
+                }
             }
             "Accounts" -> {
                 action("Add account") { accountForm() }

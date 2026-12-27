@@ -1,0 +1,1 @@
+An offline futures trading journal for accounts, trades, payouts and expenses.
