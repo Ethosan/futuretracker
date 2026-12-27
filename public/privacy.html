@@ -41,16 +41,14 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
     <div class="head-copy reveal">
       <p class="eyebrow"><i></i>Privacy</p>
       <h1>Your trades stay yours</h1>
-      <p class="lede">Floe is a personal project by Ethan Tam. You choose where your trades live: Floe cloud, your own Google Drive or this device. It has no ads.</p>
+      <p class="lede">Choose where the web journal saves your trades. The Android app keeps a separate journal on your phone. Floe has no ads.</p>
       <nav class="chips" aria-label="On this page"><a href="#where-your-trades-go"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Where your trades go</a><a href="#finance"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Finance</a><a href="#trade-connections"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Trade connections</a><a href="#google-data"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Google data</a><a href="#screenshots"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Screenshots</a><a href="#android-app-and-widgets"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Android app and widgets</a><a href="#firm-logos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Firm logos</a><a href="#visit-counts"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Visit counts</a><a href="#signing-out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Signing out</a></nav>
     </div>
   </section>
   <div class="page">
     <article class="panel prose reveal d1">
-      <p class="updated">Last updated 26 December 2026</p>
-  <h2>Floe for Android</h2>
-<p>Etos Studios stores accounts, trades, payouts and expenses locally in the native Android app. Home screen widgets use a local summary. The Android app does not send journal records to Etos Studios or third parties. Clearing app storage removes these records. For privacy questions, contact contact@ethantam.dev.</p>
-<h2 id="where-your-trades-go">Where your trades go</h2>
+      <p class="updated">Last updated 28 December 2026</p>
+  <h2 id="where-your-trades-go">Where your trades go</h2>
   <ul>
     <li><b>Floe cloud:</b> trades, accounts, payouts, notes and settings are saved in Floe's own database on Cloudflare, under your Google account's ID. The server checks your Google sign-in on every request and only ever returns your own items. Floe doesn't sell or share them, and doesn't use them for anything but showing them back to you. Your phone also keeps a copy so the app works offline. To have your Floe cloud data deleted, contact us below. Moving to Floe cloud copies your data and leaves your sheet or device copy as it was. Screenshots are not uploaded yet: they stay on the device you took them on.</li>
     <li><b>Sign in with Google:</b> trades are saved to a private spreadsheet called "Trade Journal" in your own Google Drive, and screenshots to a private "Trade Journal screenshots" folder next to it. Nobody else can open them unless you share them. The app asks only for the <code>drive.file</code> permission, so it can see and change files it created and nothing else in your Drive.</li>
@@ -68,10 +66,10 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
   <p>To remove access, open Settings, then Reset, or go to <a href="https://myaccount.google.com/permissions">your Google account permissions</a>. Your sheet stays in your Drive until you delete it.</p>
 
   <h2 id="screenshots">Screenshots</h2>
-  <p>With Sign in with Google, screenshots stay private in your Drive. On this device, they stay in your browser's own storage. Only the older Apps Script setup can use imgbb, if you add a key, and anyone with an imgbb link can open it.</p>
+  <p>In Floe cloud mode, screenshots stay on the device where you added them. With Google Drive storage, screenshots stay private in your Drive. On this device, they stay in your browser's own storage. Only the older Apps Script setup can use imgbb, if you add a key, and anyone with an imgbb link can open it.</p>
 
   <h2 id="android-app-and-widgets">Android app and widgets</h2>
-  <p>The Floe Android app opens this website in Chrome. While Floe is open, the page hands the app a short summary for its home screen widgets: today's P&amp;L, up to four accounts with their status and rule progress, and your next payout. The app keeps only the latest summary, on your phone. It never sends it anywhere, and uninstalling the app deletes it.</p>
+  <p>Floe for Android stores accounts, trades, payouts and expenses on your phone. Home screen widgets use a local summary. The app does not send journal records to Etos Studios or third parties. Clearing app storage removes the records.</p>
 
   <h2 id="firm-logos">Firm logos</h2>
   <p>For well-known prop firms, the app shows the firm's logo from Brandfetch, a logo service. Your browser loads it from Brandfetch directly, which tells Brandfetch the firm's website, this site's address and your IP address, as any picture on the web does. It never sends your trades or accounts. A logo or design that you pick yourself replaces it.</p>
@@ -83,7 +81,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
   <p>Settings, then Sign out, revokes the app's Google access and removes this app's settings from the browser. With Floe cloud, your journal stays in the database until you ask for it to be deleted.</p>
 
   <h2 id="contact">Contact</h2>
-  <p><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></p>
+  <p><a href="mailto:contact@ethantam.dev">Email Floe support</a></p>
     </article>
   </div>
 </main>
