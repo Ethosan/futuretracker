@@ -3,20 +3,39 @@
 // (offlineStore and the meta cache), so it still works with no signal.
 import { normalizeTrade, pickColumns } from "../trade.js";
 import { NeedsSignIn } from "../google/sheets.js";
+import { NetworkError } from "./offline.js";
 
 const PAGE = 400; // under the server's 500-change limit
+
+// Floe cloud runs only where Floe's server code does: floe.ethantam.dev and Cloudflare's own
+// addresses, plus a local test server. The older Netlify address has no server, so it isn't offered there.
+export function cloudAvailable(host = typeof location !== "undefined" ? location.hostname : "") {
+  return host === "floe.ethantam.dev" || host.endsWith(".pages.dev") || host === "localhost" || host === "127.0.0.1";
+}
+export const CLOUD_HOME = "https://floe.ethantam.dev/";
 
 export function cloudApi({ getToken, onExpired = () => {}, fetch: fetchFn = (...a) => fetch(...a), endpoint = "/api/sync" }) {
   async function call(body, retry = true) {
     const token = await getToken({ interactive: false });
-    const res = await fetchFn(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
+    // A dropped connection, a server hiccup (5xx, 429) or an answer that isn't Floe's JSON (an old
+    // address, a captive Wi-Fi page) is a NetworkError, so the outbox keeps the change for later.
+    const res = await fetchFn(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) }).catch(() => {
+      throw new NetworkError();
+    });
     if (res.status === 401) {
       onExpired();
       if (retry) return call(body, false);
       throw new NeedsSignIn();
     }
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(out.error || "Floe cloud didn't answer. Try again.");
+    if (res.status >= 500 || res.status === 429 || res.status === 404) throw new NetworkError();
+    let out;
+    try {
+      out = await res.json();
+    } catch {
+      throw new NetworkError();
+    }
+    if (!out || typeof out !== "object") throw new NetworkError();
+    if (!res.ok) throw new Error(out.error || "Floe cloud refused that change.");
     return out;
   }
   return {
@@ -27,7 +46,13 @@ export function cloudApi({ getToken, onExpired = () => {}, fetch: fetchFn = (...
       for (let i = 0; i < changes.length; i += PAGE) pages.push(changes.slice(i, i + PAGE));
       if (!pages.length) pages.push([]);
       for (const p of pages) last = await call({ since, changes: p });
-      return last;
+      // Read on while the server says there's more, so every item comes back.
+      const items = [...(last.items || [])];
+      for (let guard = 0; last.more && last.cursor && guard < 1000; guard++) {
+        last = await call({ since, after: last.cursor, changes: [] });
+        items.push(...(last.items || []));
+      }
+      return { now: last.now, items };
     },
   };
 }

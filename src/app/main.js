@@ -5,7 +5,8 @@ import "./looks.css";
 import { startLooks } from "./looks.js";
 import { paintBackdrop } from "./backdrop.js";
 import { app, initApp, isConfigured, loadAll, onChange, makeMeta } from "./store.js";
-import { saveConfig, getStore } from "../state.js";
+import { saveConfig, getStore, clearSyncData } from "../state.js";
+import { cloudAvailable } from "../stores/cloud.js";
 import { getToken, tokenExpired } from "../google/auth.js";
 import { findOrCreateSpreadsheet } from "../google/sheets.js";
 import { icon, toast } from "./ui.js";
@@ -221,7 +222,7 @@ function onboarding() {
     <h1>Floe</h1>
     <p class="muted">Where should your journal live?</p>
     <div class="list">
-      <button class="item" data-setup="cloud"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Every device, sign in with Google</div></div>${icon("chev", 'class="chev"')}</button>
+      ${cloudAvailable() ? `<button class="item" data-setup="cloud"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Every device, sign in with Google</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
       <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Your own sheet</div></div>${icon("chev", 'class="chev"')}</button>
       <button class="item" data-setup="local"><div class="grow"><div class="title">This device only</div><div class="meta">Private</div></div>${icon("chev", 'class="chev"')}</button>
       <a class="item" href="/classic.html"><div class="grow"><div class="title">Apps Script sheet</div><div class="meta">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
@@ -236,6 +237,7 @@ function onboarding() {
       if (how === "local") saveConfig({ mode: "local" });
       else if (how === "cloud") {
         await getToken({ interactive: true });
+        clearSyncData();
         saveConfig({ mode: "cloud" });
       } else {
         await getToken({ interactive: true });

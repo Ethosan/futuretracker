@@ -62,7 +62,8 @@ const prefs = {
 
 let store = null;
 
-const SYNC_KEYS = ["tj_cache", "tj_outbox", "tj_moved"];
+// The cloud journal's record cache goes too, so the next person on this browser starts clean.
+const SYNC_KEYS = ["tj_cache", "tj_outbox", "tj_moved", "tj_meta_cloud", "tj_meta_dirty_cloud"];
 
 function createStore(cfg) {
   if (cfg?.mode === "local") {

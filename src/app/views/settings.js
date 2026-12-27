@@ -14,6 +14,7 @@ function firmIcons() {
 }
 
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
+import { cloudAvailable, CLOUD_HOME } from "../../stores/cloud.js";
 import { app, saveRecords, removeRecord, syncStatus, loadAll, saveTrades } from "../store.js";
 import { signalNames, cleanSignal, renameOnTrades } from "../signals.js";
 import { smartConfig } from "../smart.js";
@@ -86,7 +87,9 @@ export function renderSettings(root, arg) {
       <div class="item"><div class="grow"><div class="title">Accounts and payouts</div><div class="meta">${esc(
         { synced: s.mode === "cloud" ? "Synced with Floe cloud" : "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
       )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
-      ${s.mode === "google" || s.mode === "local" ? `<button class="item" data-move-cloud><div class="grow"><div class="title">Move to Floe cloud</div><div class="meta" data-move-meta>Same journal on every device. Your ${s.mode === "google" ? "sheet" : "device copy"} stays as it is.</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
+      ${(s.mode === "google" || s.mode === "local") && cloudAvailable() ? `<button class="item" data-move-cloud><div class="grow"><div class="title">Move to Floe cloud</div><div class="meta" data-move-meta>Same trades and accounts on every device. Screenshots stay on the device you took them on for now. Your ${s.mode === "google" ? "sheet" : "device copy"} stays as it is.</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
+      ${(s.mode === "google" || s.mode === "local") && !cloudAvailable() ? `<a class="item" href="${CLOUD_HOME}"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Open floe.ethantam.dev to move your journal to Floe cloud</div></div>${icon("chev", 'class="chev"')}</a>` : ""}
+      ${s.mode === "cloud" ? `<p class="caption">Screenshots stay on the device you took them on for now.</p>` : ""}
       <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}

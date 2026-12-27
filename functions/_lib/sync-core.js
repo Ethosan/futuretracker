@@ -2,7 +2,8 @@
 // tested with any database that offers the same calls. Every statement is scoped to one user_id.
 
 export const MAX_CHANGES = 500; // per request; the app sends bigger moves in pages
-export const MAX_ITEM_BYTES = 200_000; // one trade or record, screenshots excluded
+export const MAX_ITEM_BYTES = 200_000;
+export const PAGE_ITEMS = 1000; // items per answer; `more` says to ask again with the cursor // one trade or record, screenshots excluded
 const KIND = /^[a-z][a-z0-9_]{0,31}$/;
 const ID = /^[A-Za-z0-9_.:-]{1,128}$/;
 
@@ -13,10 +14,13 @@ export class SyncError extends Error {
   }
 }
 
-// changes: [{ id, kind, data, deleted }]. Returns { now, items } where items changed after `since`.
+// changes: [{ id, kind, data, deleted }]. Returns { now, items, more, cursor }: items changed after
+// `since`, oldest first, a page at a time. To read on, send the same `since` with `after: cursor`.
 export async function sync(db, userId, body, now = Date.now()) {
   if (!userId) throw new SyncError(401, "Sign in first.");
   const since = Number.isFinite(body?.since) && body.since >= 0 ? Math.floor(body.since) : 0;
+  // Cursor: the last item of the previous page, as [updated_at, id], since one write stamps many items alike.
+  const after = Array.isArray(body?.after) && Number.isFinite(body.after[0]) && ID.test(String(body.after[1])) ? [Math.floor(body.after[0]), String(body.after[1])] : null;
   const changes = Array.isArray(body?.changes) ? body.changes : [];
   if (changes.length > MAX_CHANGES) throw new SyncError(413, `Send at most ${MAX_CHANGES} changes at a time.`);
 
@@ -36,12 +40,22 @@ export async function sync(db, userId, body, now = Date.now()) {
 
   // Everything that changed since the last sync, other devices' edits included; this request's own
   // writes come back too, stamped with the server time, so the device can keep one clock.
-  const { results } = await db
-    .prepare("SELECT id, kind, data, updated_at, deleted FROM items WHERE user_id = ?1 AND updated_at > ?2 ORDER BY updated_at LIMIT 5000")
-    .bind(userId, since)
-    .all();
+  const { results } = after
+    ? await db
+        .prepare("SELECT id, kind, data, updated_at, deleted FROM items WHERE user_id = ?1 AND updated_at > ?2 AND (updated_at > ?3 OR (updated_at = ?3 AND id > ?4)) ORDER BY updated_at, id LIMIT ?5")
+        .bind(userId, since, after[0], after[1], PAGE_ITEMS + 1)
+        .all()
+    : await db
+        .prepare("SELECT id, kind, data, updated_at, deleted FROM items WHERE user_id = ?1 AND updated_at > ?2 ORDER BY updated_at, id LIMIT ?3")
+        .bind(userId, since, PAGE_ITEMS + 1)
+        .all();
+  const more = results.length > PAGE_ITEMS;
+  const page = more ? results.slice(0, PAGE_ITEMS) : results;
+  const last = page[page.length - 1];
   return {
     now,
-    items: results.map((r) => ({ id: r.id, kind: r.kind, data: r.deleted ? null : JSON.parse(r.data), updatedAt: r.updated_at, deleted: !!r.deleted })),
+    more,
+    cursor: more ? [last.updated_at, last.id] : null,
+    items: page.map((r) => ({ id: r.id, kind: r.kind, data: r.deleted ? null : JSON.parse(r.data), updatedAt: r.updated_at, deleted: !!r.deleted })),
   };
 }

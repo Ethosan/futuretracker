@@ -126,3 +126,51 @@ test("An expired sign-in asks Google again once, then says to sign in", async ()
   await assert.rejects(api.sync([], 0), (e) => e.name === "NeedsSignIn");
   assert.equal(expired, 2);
 });
+
+import { offlineStore, NetworkError } from "../src/stores/offline.js";
+import { cloudAvailable } from "../src/stores/cloud.js";
+const memStorage = () => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+};
+
+test("Every item comes back, past one page of answers", async () => {
+  const { fetch } = server();
+  const api = cloudApi({ getToken: async () => "tok", fetch });
+  await api.sync(Array.from({ length: 5200 }, (_, i) => ({ id: "t" + i, kind: "trade", data: { id: "t" + i } })));
+  const { items } = await api.sync([], 0);
+  assert.equal(items.length, 5200);
+  assert.equal(new Set(items.map((i) => i.id)).size, 5200);
+});
+
+test("A dropped connection, a server error or a strange answer keeps the trade for later", async () => {
+  for (const broken of [
+    async () => { throw new TypeError("Failed to fetch"); },
+    async () => ({ ok: false, status: 503, json: async () => ({}) }),
+    async () => ({ ok: false, status: 429, json: async () => ({}) }),
+    async () => ({ ok: false, status: 404, json: async () => { throw new SyntaxError("html"); } }),
+    async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("captive page"); } }),
+  ]) {
+    const api = cloudApi({ getToken: async () => "tok", fetch: broken });
+    await assert.rejects(api.sync([{ id: "t1", kind: "trade", data: {} }]), (e) => e instanceof NetworkError);
+  }
+  // Through the app's outbox: queued while broken, sent once the connection is back.
+  let up = false;
+  const { fetch } = server();
+  const flaky = (...a) => (up ? fetch(...a) : Promise.reject(new TypeError("Failed to fetch")));
+  const store = offlineStore(cloudStore(cloudApi({ getToken: async () => "tok", fetch: flaky })), { storage: memStorage() });
+  const r = await store.append({ id: "t1", date: "2026-12-27", instrument: "MES", netPnl: "50" });
+  assert.equal(r.status, "queued");
+  assert.equal(store.outbox.size(), 1);
+  up = true;
+  const trades = await store.loadTrades();
+  assert.equal(store.outbox.size(), 0);
+  assert.deepEqual(trades.map((t) => t.id), ["t1"]);
+});
+
+test("Floe cloud is offered only where its server runs", () => {
+  assert.equal(cloudAvailable("floe.ethantam.dev"), true);
+  assert.equal(cloudAvailable("floe-5ag.pages.dev"), true);
+  assert.equal(cloudAvailable("futuretracker.ethantam.dev"), false);
+  assert.equal(cloudAvailable("futuretracker.netlify.app"), false);
+});
