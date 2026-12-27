@@ -29,3 +29,12 @@ test("text and profit colours stay readable on each look's solid panel", () => {
     for (const k of ["text", "text2", "text3", "pos", "neg", "warn"]) if (get(k)) assert.ok(contrast(get(k), get("panel-solid")) >= 4.5, `${id} ${k}`);
   }
 });
+
+test("preview looks keep navigation and account controls in the same positions", () => {
+  for (const rule of css.split("}")) {
+    const [selector, styles] = rule.split("{");
+    if (selector.includes("::") || !/data-look="(aurora|ticker|desk)"/.test(selector)) continue;
+    if (!/\.(tabbar|tab|fab|f-seg|folder|pin-card)\b/.test(selector)) continue;
+    assert.doesNotMatch(styles, /(?:^|;)\s*(?:left|right|bottom|top|margin|padding|height|width|display)\s*:/);
+  }
+});

@@ -158,11 +158,11 @@ stopIn?.addEventListener("input", () => { size.stop = +stopIn.value; drawSize();
 if (out("n")) drawSize();
 
 // Looks: switch the phone between the three looks.
-const LOOKS = [
-  { src: "/landing/shots/accounts-aurora.webp", alt: "The Accounts screen in the Aurora look" },
-  { src: "/landing/shots/money-ticker.webp", alt: "The Money screen in the Ticker look" },
-  { src: "/landing/shots/insights-desk.webp", alt: "The Insights screen in the Desk look" },
-];
+const LOOKS = ["Aurora", "Ticker", "Desk"].map(name => ({
+  src: `/landing/shots/compare-${name.toLowerCase()}.webp`,
+  alt: `The Accounts screen in the ${name} look`,
+}));
+let lookTimer;
 const lookImg = $("[data-look-img]");
 const tabs = $$("[data-look]");
 tabs.forEach((t, i) => {
@@ -171,9 +171,14 @@ tabs.forEach((t, i) => {
     tabs.forEach((x) => { x.setAttribute("aria-selected", String(x === t)); x.tabIndex = x === t ? 0 : -1; });
     if (focus) t.focus();
     const L = LOOKS[+t.dataset.look];
-    if (lookImg.getAttribute("src") === L.src) return;
+    clearTimeout(lookTimer);
+    if (lookImg.getAttribute("src") === L.src) { lookImg.classList.remove("swap"); return; }
     lookImg.classList.add("swap");
-    setTimeout(() => { lookImg.src = L.src; lookImg.alt = L.alt; lookImg.onload = () => lookImg.classList.remove("swap"); }, still ? 0 : 200);
+    lookTimer = setTimeout(() => {
+      lookImg.onload = () => lookImg.classList.remove("swap");
+      lookImg.alt = L.alt;
+      lookImg.src = L.src;
+    }, still ? 0 : 200);
   };
   t.addEventListener("click", () => show());
   t.addEventListener("keydown", (e) => {
