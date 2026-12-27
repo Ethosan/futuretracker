@@ -45,6 +45,15 @@ export const FIRM_DEFAULTS = {
   tradeify: { glyph: "bolt", color: "green" },
   pace: { glyph: "gauge", color: "blue" },
   lucid: { glyph: "diamond", color: "teal" },
+  topstep: { glyph: "star", color: "ink" },
+  apex: { glyph: "mountain", color: "blue" },
+  tpt: { glyph: "target", color: "green" },
+  mffu: { glyph: "chart", color: "teal" },
+  ftmo: { glyph: "shield", color: "ink" },
+  the5ers: { glyph: "crown", color: "green" },
+  fundednext: { glyph: "rocket", color: "sky" },
+  fundingpips: { glyph: "wave", color: "blue" },
+  breakout: { glyph: "flame", color: "ink" },
   personal: { glyph: "wallet", color: "slate" },
   paper: { glyph: "flask", color: "slate" },
 };
@@ -91,6 +100,9 @@ export function brandLogo(key, id = BRANDFETCH_ID) {
   return `https://cdn.brandfetch.io/domain/${d}/w/128/h/128/fallback/404/icon?c=${encodeURIComponent(id)}`;
 }
 
+// Tradeify publishes its green square icon at https://tradeify.co/ (apple-touch-icon).
+const firmIcon = key => BRAND_DOMAINS[key] === "tradeify.co" ? "/tradeify.png" : brandLogo(key);
+
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 // One key per firm, so every account of a firm shares its look. Preset firms by id, others by name.
@@ -130,7 +142,7 @@ export function markFor(a, logos = []) {
     style: STYLES.includes(pick("style")) ? pick("style") : "solid",
     custom: !!(own || a?.mark),
     // Only when nothing of yours is set for this account or its firm.
-    web: own || a?.mark || firm ? "" : brandLogo(fk),
+    web: own || a?.mark || firm ? "" : firmIcon(fk),
     firmKey: fk,
   };
 }
@@ -138,7 +150,7 @@ export function markFor(a, logos = []) {
 export function firmMark(key, logos = []) {
   const r = logos.find((x) => x.id === logoId("firm", key));
   const base = firmDefault(key);
-  return { image: safeImage(r?.image), web: r ? "" : brandLogo(key), glyph: GLYPHS[r?.glyph] ? r.glyph : base.glyph, color: COLORS[r?.color] ? r.color : base.color, style: STYLES.includes(r?.style) ? r.style : "solid", firmKey: key };
+  return { image: safeImage(r?.image), web: r ? "" : firmIcon(key), glyph: GLYPHS[r?.glyph] ? r.glyph : base.glyph, color: COLORS[r?.color] ? r.color : base.color, style: STYLES.includes(r?.style) ? r.style : "solid", firmKey: key };
 }
 
 // The tile. size in px; label for screen readers when the mark stands alone.
@@ -148,7 +160,7 @@ export function markTile(m, size = 28, label = "") {
   if (m.image) return `<span class="mark img" style="${style}" ${aria}><img src="${esc(m.image)}" alt="" draggable="false"></span>`;
   const look = STYLES.includes(m.style) && m.style !== "solid" ? " " + m.style : "";
   // The brand icon sits over the built-in design; if it can't load, dropBrokenBrand() removes it and the design shows.
-  const web = m.web ? `<img class="mark-web" src="${esc(m.web)}" alt="" draggable="false" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" data-brand>` : "";
+  const web = m.web ? `<img class="mark-web" ${BRAND_DOMAINS[m.firmKey] === "fundingpips.com" ? 'data-fit="fundingpips" ' : ""}src="${esc(m.web)}" alt="" draggable="false" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" data-brand>` : "";
   return `<span class="mark${look}${web ? " has-web" : ""}" style="${style}" ${aria}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[m.glyph] || GLYPHS.firm}</svg>${web}</span>`;
 }
 

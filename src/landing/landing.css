@@ -191,13 +191,39 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 .firms { padding-top: 90px; text-align: center; }
 .firms > p:first-child { font: 500 12px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); }
 .firm-list { list-style: none; max-width: 1000px; margin: 22px auto 18px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.firm-list li { display: flex; align-items: center; gap: 12px; padding: 12px; text-align: left; border-radius: 18px; background: #fff; border: 1px solid var(--line); font-weight: 600; font-size: 15px; line-height: 1.25; }
+.firm-badge {
+  display: flex; align-items: center; width: 100%; height: 100%; min-height: 72px; gap: 12px;
+  padding: 12px; text-align: left; border-radius: 20px; border: 1px solid transparent;
+  color: var(--ink); font: 600 15px/1.25 Geist, sans-serif; letter-spacing: -.018em; cursor: pointer;
+  background:
+    repeating-linear-gradient(0deg, #ffffff18 0 1px, transparent 1px 3px) padding-box,
+    linear-gradient(112deg, #dce4eb, #fff 29%, #edf2f7 49%, #dce4eb 82%, #f7faff) padding-box,
+    linear-gradient(160deg, #fff, #acbdcc 42%, #fff 58%, #93a6b8) border-box;
+  box-shadow: inset 0 1px 1px white, inset 0 -2px 2px #536b831a, 0 2px 2px #152b421a, 0 8px 16px -12px #1e426466;
+  transition: transform .18s, box-shadow .18s;
+}
+.firm-badge > svg { width: 16px; flex: none; margin-left: auto; fill: none; stroke: #506478; stroke-width: 1.7; }
+.firm-badge .mark { border-radius: 13px; box-shadow: 0 1px 0 2px #ffffffeb, 0 -1px 0 2px #75869791, 0 3px 6px #102c4526; }
+.firm-badge:hover { transform: translateY(-2px); box-shadow: inset 0 1px white, 0 6px 14px -5px #14395945; }
+.firm-badge:active { transform: translateY(1px); }
+.firm-dialog { width: min(510px, 92vw); max-height: 82dvh; border: 1px solid #fff; border-radius: 24px; text-align: left; padding: clamp(16px, 4vw, 26px); background: #f4f8fc; color: var(--ink); box-shadow: var(--shadow); }
+.firm-dialog::backdrop { background: #091a2a99; }
+.firm-dialog form { float: right; }
+.firm-dialog button { border-radius: 50%; border: 1px solid var(--line); background: white; width: 40px; height: 40px; font-size: 23px; color: inherit; cursor: pointer; }
+.firm-dialog h2 { display: flex; align-items: center; gap: 12px; font-size: 23px; margin-right: 48px; }
+.firm-dialog p { color: var(--ink2); margin-top: 8px; font-size: 14px; }
+.firm-dialog section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.firm-dialog h3 { font-size: 17px; line-height: 1.25; }
+.firm-dialog .rule-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.firm-dialog .btn { min-height: 40px; background: white; color: var(--blue2); border-color: var(--line); font-size: 14px; padding: 0 12px; }
+.firm-dialog .btn:hover { border-color: currentColor; }
+.mark-web[data-fit="fundingpips"] { transform: scale(1.38); }
 .mark { position: relative; display: grid; place-items: center; flex: none; width: var(--ms); height: var(--ms); background: var(--mk); color: white; overflow: hidden; border-radius: 10px; }
 .mark svg { width: 60%; height: 60%; }
 .mark-web { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: white; }
 @media (max-width: 960px) { .firm-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 740px) { .firm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .firm-list li { font-size: 14px; padding: 10px; gap: 8px; } }
-@media (max-width: 480px) { .firm-list li { flex-direction: column; justify-content: center; text-align: center; } }
+@media (max-width: 740px) { .firm-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .firm-badge { font-size: 14px; padding: 10px; gap: 8px; } }
+@media (max-width: 540px) { .firm-badge { position: relative; flex-direction: column; text-align: center; padding: 14px 6px 10px; } .firm-badge > svg { position: absolute; right: 10px; top: 12px; width: 13px; } }
 .firms .fine { justify-content: center; max-width: 34em; margin: 0 auto; }
 
 /* FAQ */
@@ -357,8 +383,6 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 .acct.hit { animation: hit .6s cubic-bezier(.2, .7, .2, 1); }
 @keyframes hit { 30% { transform: translateY(-4px) scale(1.02); } }
 .acct-top { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; letter-spacing: -.01em; }
-.acct-top .mk { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; flex: none; }
-.acct-top .mk svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .acct-top .copy { margin-left: auto; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ink3); display: grid; place-items: center; }
 .acct-top .copy svg { width: 12px; height: 12px; stroke: #fff; stroke-width: 3; fill: none; opacity: 0; }
 .acct:not(.off) .copy { background: var(--blue); border-color: var(--blue); } .acct:not(.off) .copy svg { opacity: 1; }

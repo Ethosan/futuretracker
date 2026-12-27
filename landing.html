@@ -330,10 +330,14 @@
   </section>
 
   <!-- Firms -->
-  <section class="wrap firms reveal" aria-label="Firms">
+  <section id="firms" class="wrap firms reveal" aria-label="Firms">
     <p>Prop firm presets</p>
     <ul class="firm-list" data-firms></ul>
-    <p class="fine">Choose a preset or save your own rules.</p>
+    <dialog class="firm-dialog" aria-labelledby="firm-title">
+      <form method="dialog"><button aria-label="Close rules">&#215;</button></form>
+      <div data-firm-content></div>
+    </dialog>
+    <p class="fine">Select a firm to see plans and official rules.</p>
   </section>
 
   <!-- FAQ -->

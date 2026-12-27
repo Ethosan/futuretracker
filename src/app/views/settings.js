@@ -1,3 +1,4 @@
+import { ruleLinks } from "../ruleSources.js";
 // One row per firm you have accounts with: tap to pick its icon design.
 function firmIcons() {
   const firms = new Map();
@@ -155,7 +156,7 @@ export function renderSettings(root, arg) {
     <details class="fold"><summary><span>Firm rules</span><span class="num">${FIRM_PRESETS.length} firms</span></summary>
     <div class="list">${FIRM_PRESETS.map(
       (f) => `<details class="item" style="display:block"><summary class="row between" style="cursor:pointer;list-style:none"><span class="title">${esc(f.name)}</span><span class="meta">${f.plans.length} ${f.plans.length === 1 ? "plan" : "plans"}</span></summary>
-        <div class="small muted" style="margin-top:8px">${f.plans.map((p) => `<div style="margin:6px 0"><b>${esc(p.name)}</b> · ${p.sizes.map((x) => esc(Math.round(x.size / 1000) + "K" + (x.price ? " $" + x.price : ""))).join(", ")}<div class="meta">Checked ${esc(p.checked || PRESETS_CHECKED)}${p.evaluationOnly ? " &middot; Evaluation only" : ""}</div>${p.notes ? `<div class="faint">${esc(p.notes)}</div>` : ""}${p.sources?.[0] ? `<a class="btn small" href="${esc(p.sources[0])}" target="_blank" rel="noopener noreferrer">Official rules</a>` : ""}</div>`).join("")}</div></details>`,
+        <div class="small muted" style="margin-top:8px">${f.plans.map((p) => `<div style="margin:6px 0"><b>${esc(p.name)}</b> · ${p.sizes.map((x) => esc(Math.round(x.size / 1000) + "K" + (x.price ? " $" + x.price : ""))).join(", ")}<div class="meta">Checked ${esc(p.checked || PRESETS_CHECKED)}${p.evaluationOnly ? " &middot; Evaluation only" : ""}</div>${p.notes ? `<div class="faint">${esc(p.notes)}</div>` : ""}${ruleLinks(f.id, p.id)}</div>`).join("")}</div></details>`,
     ).join("")}</div></details>
 
     ${installRow()}

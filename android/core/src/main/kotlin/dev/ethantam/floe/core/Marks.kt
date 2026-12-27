@@ -10,6 +10,9 @@ object Marks {
     val GLYPHS = setOf("bolt", "gauge", "diamond", "flame", "target", "rocket", "mountain", "star", "shield", "crown", "wave", "chart", "leaf", "coin", "wallet", "flask", "firm")
     private val DEFAULTS = mapOf(
         "tradeify" to ("bolt" to "green"), "pace" to ("gauge" to "blue"), "lucid" to ("diamond" to "teal"),
+        "topstep" to ("star" to "ink"), "apex" to ("mountain" to "blue"), "tpt" to ("target" to "green"),
+        "mffu" to ("chart" to "teal"), "ftmo" to ("shield" to "ink"), "the5ers" to ("crown" to "green"),
+        "fundednext" to ("rocket" to "sky"), "fundingpips" to ("wave" to "blue"), "breakout" to ("flame" to "ink"),
         "personal" to ("wallet" to "slate"), "paper" to ("flask" to "slate"),
     )
 
