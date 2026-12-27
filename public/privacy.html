@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy · Floe</title>
-<meta name="description" content="How Floe handles your trades and data: no server of its own, your Google Drive or your device, no ads.">
+<meta name="description" content="How Floe handles your trades and data: Floe cloud, your own Google Drive or your device, and no ads.">
 <link rel="canonical" href="https://floe.ethantam.dev/privacy">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Floe">
 <meta property="og:title" content="Privacy · Floe">
-<meta property="og:description" content="How Floe handles your trades and data: no server of its own, your Google Drive or your device, no ads.">
+<meta property="og:description" content="How Floe handles your trades and data: Floe cloud, your own Google Drive or your device, and no ads.">
 <meta property="og:url" content="https://floe.ethantam.dev/privacy">
 <meta property="og:image" content="https://floe.ethantam.dev/landing/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -25,7 +25,7 @@
   .scene { --scene: image-set(url(/landing/noon-1920.webp) 1x, url(/landing/noon-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
-  <meta name="app-version" content="0.13.1">
+  <meta name="app-version" content="0.13.2">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -41,7 +41,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
     <div class="head-copy reveal">
       <p class="eyebrow"><i></i>Privacy</p>
       <h1>Your trades stay yours</h1>
-      <p class="lede">Floe is a personal project by Ethan Tam. It has no server and no database of its own, and it has no ads.</p>
+      <p class="lede">Floe is a personal project by Ethan Tam. You choose where your trades live: Floe cloud, your own Google Drive or this device. It has no ads.</p>
       <nav class="chips" aria-label="On this page"><a href="#where-your-trades-go"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Where your trades go</a><a href="#finance"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Finance</a><a href="#trade-connections"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Trade connections</a><a href="#google-data"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Google data</a><a href="#screenshots"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Screenshots</a><a href="#android-app-and-widgets"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Android app and widgets</a><a href="#firm-logos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Firm logos</a><a href="#visit-counts"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Visit counts</a><a href="#signing-out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 7.5V14H7.5"/></svg>Signing out</a></nav>
     </div>
   </section>
@@ -50,6 +50,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
       <p class="updated">Last updated 26 December 2026</p>
   <h2 id="where-your-trades-go">Where your trades go</h2>
   <ul>
+    <li><b>Floe cloud:</b> trades, accounts, payouts, notes and settings are saved in Floe's own database on Cloudflare, under your Google account's ID. The server checks your Google sign-in on every request and only ever returns your own items. Floe doesn't sell or share them, and doesn't use them for anything but showing them back to you. Your phone also keeps a copy so the app works offline. To have your Floe cloud data deleted, contact us below. Moving to Floe cloud copies your data and leaves your sheet or device copy as it was.</li>
     <li><b>Sign in with Google:</b> trades are saved to a private spreadsheet called "Trade Journal" in your own Google Drive, and screenshots to a private "Trade Journal screenshots" folder next to it. Nobody else can open them unless you share them. The app asks only for the <code>drive.file</code> permission, so it can see and change files it created and nothing else in your Drive.</li>
     <li><b>Your own Apps Script:</b> trades go to your sheet through a script you deploy yourself. Its web app URL works like a password: anyone who has it can read and change your trades.</li>
     <li><b>This device:</b> trades stay in your browser's local storage. Anyone who uses that browser can see them. Settings has a button to delete them.</li>
@@ -77,7 +78,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
   <p>The website counts visits with Cloudflare Web Analytics. It sets no cookies and doesn't follow you to other sites. It sees which page was opened, the referring site, the browser and device type, the country and how fast the page loaded. It never sees your trades, accounts or anything you type into the app.</p>
 
   <h2 id="signing-out">Signing out</h2>
-  <p>Settings, then Sign out, revokes the app's Google access and removes this app's settings from the browser.</p>
+  <p>Settings, then Sign out, revokes the app's Google access and removes this app's settings from the browser. With Floe cloud, your journal stays in the database until you ask for it to be deleted.</p>
 
   <h2 id="contact">Contact</h2>
   <p><a href="mailto:contact@ethantam.dev">contact@ethantam.dev</a></p>

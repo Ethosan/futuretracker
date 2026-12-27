@@ -68,3 +68,61 @@ test("Only Google tokens issued to Floe are accepted", async () => {
   assert.equal(await userFromRequest(r(req("").headers), env, google({ aud: "floe-client", sub: "42", exp })), null);
   assert.equal(await userFromRequest(r(req("tok-d").headers), env, google({ aud: "floe-client", exp })), null, "needs a Google account id");
 });
+
+// The app side against the real server logic, through a fake fetch.
+import { cloudApi, cloudStore, cloudMeta } from "../src/stores/cloud.js";
+function server(userFor = () => "g:1") {
+  const db = d1();
+  let clock = 1000;
+  const fetch = async (url, init) => {
+    const user = userFor(init.headers.Authorization);
+    if (!user) return { ok: false, status: 401, json: async () => ({ error: "Sign in" }) };
+    try {
+      const out = await sync(db, user, JSON.parse(init.body), (clock += 10));
+      return { ok: true, status: 200, json: async () => out };
+    } catch (e) {
+      return { ok: false, status: e.status || 500, json: async () => ({ error: e.message }) };
+    }
+  };
+  return { db, fetch };
+}
+
+test("The app's cloud store saves, edits and deletes trades", async () => {
+  const { fetch } = server();
+  const api = cloudApi({ getToken: async () => "tok", fetch });
+  const store = cloudStore(api);
+  await store.append({ id: "t1", date: "2026-12-26", instrument: "MES", netPnl: "120" });
+  await store.appendMany([{ id: "t2", date: "2026-12-26", instrument: "MNQ", netPnl: "-40" }]);
+  await store.update({ id: "t1", date: "2026-12-26", instrument: "MES", netPnl: "150" });
+  await store.remove("t2");
+  const trades = await store.loadTrades();
+  assert.deepEqual(trades.map((t) => t.id), ["t1"]);
+  assert.equal(String(trades[0].netPnl), "150");
+});
+
+test("Accounts and other records sync through the cloud meta store", async () => {
+  const { fetch } = server();
+  const meta = cloudMeta(cloudApi({ getToken: async () => "tok", fetch }));
+  await meta.save([{ id: "acc_1", kind: "account", firm: "tradeify", updatedAt: "2026-12-27T01:00:00Z" }, { id: "txn_1", kind: "txn", amount: 99, updatedAt: "2026-12-27T01:00:00Z" }]);
+  await meta.save([{ id: "txn_1", kind: "txn", deleted: true, updatedAt: "2026-12-27T02:00:00Z" }]);
+  const recs = await meta.load();
+  assert.equal(recs.find((r) => r.id === "acc_1").firm, "tradeify");
+  assert.equal(recs.find((r) => r.id === "txn_1").deleted, true);
+  assert.ok(!recs.some((r) => r.kind === "trade"));
+});
+
+test("A big move goes up in pages under the server's limit", async () => {
+  const { fetch } = server();
+  const api = cloudApi({ getToken: async () => "tok", fetch });
+  const many = Array.from({ length: 1200 }, (_, i) => ({ id: "t" + i, kind: "trade", data: { id: "t" + i } }));
+  await api.sync(many);
+  assert.equal((await api.sync([], 0)).items.length, 1200);
+});
+
+test("An expired sign-in asks Google again once, then says to sign in", async () => {
+  let expired = 0;
+  const { fetch } = server(() => null);
+  const api = cloudApi({ getToken: async () => "old", fetch, onExpired: () => expired++ });
+  await assert.rejects(api.sync([], 0), (e) => e.name === "NeedsSignIn");
+  assert.equal(expired, 2);
+});

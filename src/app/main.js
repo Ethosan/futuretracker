@@ -221,7 +221,8 @@ function onboarding() {
     <h1>Floe</h1>
     <p class="muted">Where should your journal live?</p>
     <div class="list">
-      <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Phone + computer</div></div>${icon("chev", 'class="chev"')}</button>
+      <button class="item" data-setup="cloud"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Every device, sign in with Google</div></div>${icon("chev", 'class="chev"')}</button>
+      <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Your own sheet</div></div>${icon("chev", 'class="chev"')}</button>
       <button class="item" data-setup="local"><div class="grow"><div class="title">This device only</div><div class="meta">Private</div></div>${icon("chev", 'class="chev"')}</button>
       <a class="item" href="/classic.html"><div class="grow"><div class="title">Apps Script sheet</div><div class="meta">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="/?demo"><div class="grow"><div class="title">Look around first</div><div class="meta">Demo</div></div>${icon("chev", 'class="chev"')}</a>
@@ -233,7 +234,10 @@ function onboarding() {
     if (!how) return;
     try {
       if (how === "local") saveConfig({ mode: "local" });
-      else {
+      else if (how === "cloud") {
+        await getToken({ interactive: true });
+        saveConfig({ mode: "cloud" });
+      } else {
         await getToken({ interactive: true });
         const { spreadsheetId } = await findOrCreateSpreadsheet({ getToken, onExpired: tokenExpired });
         saveConfig({ mode: "google", spreadsheetId });

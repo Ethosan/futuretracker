@@ -4,6 +4,7 @@
 import { googleFetcher } from "../google/sheets.js";
 import { getToken, tokenExpired } from "../google/auth.js";
 import { keyParam, checkAuth } from "../stores/apps-script.js";
+import { cloudApi, cloudMeta } from "../stores/cloud.js";
 
 const SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets";
 const TAB = "Meta";
@@ -128,7 +129,9 @@ export function metaStore({ cfg, mode, demo, journalKey }) {
       ? googleMeta(cfg.spreadsheetId)
       : mode === "sheet"
         ? scriptMeta(cfg.scriptUrl, cfg.scriptKey)
-        : null;
+        : mode === "cloud"
+          ? cloudMeta(cloudApi({ getToken, onExpired: tokenExpired }))
+          : null;
   let status = remote ? "idle" : "device";
 
   const all = () => read(cacheKey, []);

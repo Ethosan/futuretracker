@@ -9,6 +9,7 @@ import { sheetsStore } from "./google/sheets.js";
 import { appsScriptStore } from "./stores/apps-script.js";
 import { localStore, memoryStore } from "./stores/local.js";
 import { offlineStore } from "./stores/offline.js";
+import { cloudApi, cloudStore } from "./stores/cloud.js";
 import { filterAccounts } from "./trade.js";
 import { forStage,validateBook } from "./ledger.js";
 
@@ -76,6 +77,7 @@ function createStore(cfg) {
         }),
       ),
   };
+  if (cfg?.mode === "cloud") return offlineStore(cloudStore(cloudApi({ getToken, onExpired: tokenExpired })), opts);
   return cfg?.mode === "google"
     ? offlineStore(
         sheetsStore({
@@ -111,7 +113,7 @@ export const getStore = () => store || (store = createStore(state.cfg));
 export function storageMode() {
   return state.demo
     ? "demo"
-    : state.cfg?.mode === "local" || state.cfg?.mode === "google"
+    : state.cfg?.mode === "local" || state.cfg?.mode === "google" || state.cfg?.mode === "cloud"
       ? state.cfg.mode
       : state.cfg?.scriptUrl
         ? "sheet"

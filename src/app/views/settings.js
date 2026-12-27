@@ -61,7 +61,7 @@ let watching = false;
 
 
 
-const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
+const MODE_LABEL = { cloud: "Floe cloud, with your Google account", google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
 export function renderSettings(root, arg) {
   const smart = smartConfig(app.settings);
@@ -84,8 +84,9 @@ export function renderSettings(root, arg) {
       <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
         ${s.mode === "google" && state.cfg?.spreadsheetId ? `<a class="btn small" href="${esc(sheetUrl(state.cfg.spreadsheetId))}" target="_blank" rel="noopener noreferrer">Open sheet</a>` : ""}</div>
       <div class="item"><div class="grow"><div class="title">Accounts and payouts</div><div class="meta">${esc(
-        { synced: "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
+        { synced: s.mode === "cloud" ? "Synced with Floe cloud" : "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
       )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
+      ${s.mode === "google" || s.mode === "local" ? `<button class="item" data-move-cloud><div class="grow"><div class="title">Move to Floe cloud</div><div class="meta" data-move-meta>Same journal on every device. Your ${s.mode === "google" ? "sheet" : "device copy"} stays as it is.</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
       <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
@@ -228,6 +229,18 @@ export function renderSettings(root, arg) {
       await saveRecords({ ...app.settings, dayMode: dm });
       toast(dm === "device" ? "Days follow this phone's calendar" : "Days follow the futures session");
       return renderSettings(root);
+    }
+    if (e.target.closest("[data-move-cloud]")) {
+      const meta = root.querySelector("[data-move-meta]");
+      const { moveToCloud } = await import("../cloud-move.js");
+      try {
+        const n = await moveToCloud({ onStep: (t) => meta && (meta.textContent = t + "…") });
+        toast(`Moved ${n.trades} trades to Floe cloud`);
+        location.reload();
+      } catch (err) {
+        if (meta) meta.textContent = err.name === "NeedsSignIn" ? "Google sign-in didn't finish. Try again." : err.message;
+      }
+      return;
     }
     if (e.target.closest("[data-sync]")) {
       await loadAll();
