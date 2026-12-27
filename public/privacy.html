@@ -48,7 +48,9 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
   <div class="page">
     <article class="panel prose reveal d1">
       <p class="updated">Last updated 26 December 2026</p>
-  <h2 id="where-your-trades-go">Where your trades go</h2>
+  <h2>Floe for Android</h2>
+<p>Etos Studios stores accounts, trades, payouts and expenses locally in the native Android app. Home screen widgets use a local summary. The Android app does not send journal records to Etos Studios or third parties. Clearing app storage removes these records. For privacy questions, contact contact@ethantam.dev.</p>
+<h2 id="where-your-trades-go">Where your trades go</h2>
   <ul>
     <li><b>Floe cloud:</b> trades, accounts, payouts, notes and settings are saved in Floe's own database on Cloudflare, under your Google account's ID. The server checks your Google sign-in on every request and only ever returns your own items. Floe doesn't sell or share them, and doesn't use them for anything but showing them back to you. Your phone also keeps a copy so the app works offline. To have your Floe cloud data deleted, contact us below. Moving to Floe cloud copies your data and leaves your sheet or device copy as it was. Screenshots are not uploaded yet: they stay on the device you took them on.</li>
     <li><b>Sign in with Google:</b> trades are saved to a private spreadsheet called "Trade Journal" in your own Google Drive, and screenshots to a private "Trade Journal screenshots" folder next to it. Nobody else can open them unless you share them. The app asks only for the <code>drive.file</code> permission, so it can see and change files it created and nothing else in your Drive.</li>

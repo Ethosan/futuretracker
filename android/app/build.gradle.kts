@@ -13,12 +13,12 @@ val keystore: String? = System.getenv("FLOE_KEYSTORE")?.takeIf { it.isNotBlank()
 
 android {
     namespace = "dev.ethantam.floe"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.ethantam.floe"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
         versionName = webVersion
     }

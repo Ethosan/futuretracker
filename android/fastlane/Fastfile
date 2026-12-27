@@ -1,0 +1,19 @@
+default_platform(:android)
+
+platform :android do
+  desc "Upload the signed Floe bundle to internal testing"
+  lane :internal do
+    version = JSON.parse(File.read(File.join(ENV.fetch("CI_PROJECT_DIR"), "package.json"))).fetch("version")
+    UI.user_error!("Release tag does not match the app version") unless ENV.fetch("CI_COMMIT_TAG") == "android-v#{version}"
+    upload_to_play_store(
+      package_name: "dev.ethantam.floe",
+      json_key: ENV.fetch("PLAY_JSON_KEY"),
+      aab: File.join(ENV.fetch("CI_PROJECT_DIR"), "floe.aab"),
+      track: "internal",
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
