@@ -11,7 +11,15 @@ export async function moveToCloud({ api = null, onStep = () => {} } = {}) {
   await getToken({ interactive: true });
   const cloud = api || cloudApi({ getToken, onExpired: tokenExpired });
   onStep("Reading your journal");
-  const trades = await getStore().loadTrades();
+  // Fresh copies first, so nothing just added on another device is left behind. If the sheet
+  // can't be reached, stop rather than move an old copy.
+  const store = getStore();
+  const trades = await store.loadTrades();
+  if (store.stale || (store.outbox && store.outbox.size())) throw new Error("Couldn't reach your journal to read the latest copy. Nothing was moved; try again with a connection.");
+  if (app.meta) {
+    await app.meta.sync();
+    if (app.meta.status !== "synced" && app.meta.status !== "device") throw new Error("Couldn't read your latest accounts and payouts. Nothing was moved; try again with a connection.");
+  }
   const records = app.meta ? app.meta.everything() : [];
   onStep(`Copying ${trades.length} trades and ${records.length} other items`);
   await cloud.sync([
