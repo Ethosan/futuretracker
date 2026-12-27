@@ -1,7 +1,7 @@
 // Accounts, rule engine, migration and analytics for the new app.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { accountMetrics, migrateLegacy, newAccount, rulesFromPreset, phaseOn, cashSummary } from "../src/app/model.js";
+import { payoutEligible, accountMetrics, migrateLegacy, newAccount, rulesFromPreset, phaseOn, cashSummary } from "../src/app/model.js";
 import { applyFilters, breakdown, enrich, isGamble, rangeBounds } from "../src/app/analytics.js";
 import { FIRM_PRESETS } from "../src/app/presets.js";
 
@@ -114,16 +114,16 @@ test("date ranges", () => {
   assert.equal(rangeBounds("ytd", new Date(2026, 5, 1))[0], "2026-01-01");
 });
 
-test("evaluation presets use published floors, separate phase targets and no inferred funded limits", async () => {
+test("evaluation presets use published floors, separate phase targets and funded paths requiring verification", async () => {
   const { brandLogo } = await import("../src/app/marks.js");
   for (const firm of FIRM_PRESETS) {
     assert.ok(brandLogo(firm.id, "test-id").includes(new URL(firm.site).hostname));
-    for (const plan of firm.plans.filter(p => p.evaluationOnly)) {
+    for (const plan of firm.plans.filter(p => p.sizes.some(s => s.funded?.reviewPayout))) {
       assert.ok(plan.sources[0].startsWith("https://"));
       for (const row of plan.sizes) {
         const rules = rulesFromPreset(firm.id, plan.id, row.size);
         assert.ok(rules.eval.target > 0 && rules.eval.dd > 0);
-        assert.equal(rules.funded.dd, null);
+        assert.ok(rules.funded.dd > 0 && rules.funded.reviewPayout);
         if (rules.eval.ddType === "static") assert.equal(rules.eval.lockFloor, null);
       }
     }
@@ -132,4 +132,21 @@ test("evaluation presets use published floors, separate phase targets and no inf
   assert.equal(rulesFromPreset("apex", "apex-eval", 50000).eval.lockFloor, null);
   assert.equal(rulesFromPreset("ftmo", "ftmo-phase-1", 100000).eval.target, 10000);
   assert.equal(rulesFromPreset("ftmo", "ftmo-phase-2", 100000).eval.target, 5000);
+});
+
+test("funded floors use the correct opening balance and update on the last trade", () => {
+  function metrics(firm, profit, payouts = []) {
+    const plan = firm + "-eval";
+    const rules = rulesFromPreset(firm, plan, 50000);
+    assert.equal(payoutEligible(rules.funded, 10000, 10), false);
+    const account = newAccount({ id: "f", label: "F", status: "funded", firm, plan, rules });
+    return accountMetrics(account, [T("2026-12-01", profit, { account: "F" })], payouts);
+  }
+  assert.equal(metrics("topstep", 1000).floor, -1000);
+  const payout = { accountId: "f", type: "Payout", amount: 500, date: "2026-12-02" };
+  assert.equal(metrics("topstep", 1000, [payout]).floor, 0);
+  assert.equal(metrics("topstep", 1000, [{ ...payout, pending: true }]).floor, -1000);
+  assert.equal(metrics("mffu", 2500).floor, 100);
+  assert.equal(metrics("tpt", 3000).floor, 50000);
+  assert.equal(metrics("apex", 3000).floor, 50100);
 });

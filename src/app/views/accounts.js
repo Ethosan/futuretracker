@@ -40,8 +40,8 @@ function rowDetail(a, m, s) {
   if (size) lines.push(size);
   if (m.room != null) lines.push(["Drawdown room", `${money(Math.max(0, m.room))} of ${money(m.rules?.dd || 0)}`]);
   if (m.phase === "funded") {
-    if (m.rules?.minPayout) lines.push(["Payout threshold", `${money(Math.max(0, m.cyclePnl))} of ${money(Number(m.rules.minPayout))}`]);
-    lines.push(["Payout", s.group === "payout" ? "Ready now" : m.minDays && m.winDays != null ? `${m.winDays} of ${m.minDays} days` : "Not ready yet"]);
+    if (!m.rules?.reviewPayout && m.rules?.minPayout) lines.push(["Payout threshold", `${money(Math.max(0, m.cyclePnl))} of ${money(Number(m.rules.minPayout))}`]);
+    lines.push(["Payout", m.rules?.reviewPayout ? "Verify with firm" : s.group === "payout" ? "Ready now" : m.minDays && m.winDays != null ? `${m.winDays} of ${m.minDays} days` : "Not ready yet"]);
   } else if (m.phase === "eval") {
     if (m.target) lines.push(["Profit target", `${money(Math.max(0, m.pnl))} of ${money(m.target)}`]);
     lines.push(["Payout", "After you pass"]);
@@ -242,7 +242,7 @@ export function renderAccount(root, id) {
       </dl></div>
       ${a.firm !== "personal" ? `<div class="card"><dl class="kv">
         <dt>Stage</dt><dd>${{ eval: "Evaluation", funded: "Funded", live: "Live" }[currentPhase(a)]}</dd>
-        ${row("Start balance", r.start && usd0(r.start))}${row("Profit target", r.target && usd0(r.target))}${row("Max drawdown", r.dd && `${usd0(r.dd)} ${labelDd(r.ddType).toLowerCase()}`)}
+        ${row("Start balance", r.start != null && usd0(r.start))}${row("Profit target", r.target && usd0(r.target))}${row("Max drawdown", r.dd && `${usd0(r.dd)} ${labelDd(r.ddType).toLowerCase()}`)}
         ${row("Stops trailing at", r.lockFloor && usd0(r.lockFloor))}${row("Daily loss limit", r.dll && usd0(r.dll))}${row("Consistency", r.consistency && r.consistency + "%")}
         ${row("Minimum days", r.minDays)}${row("Max size", r.maxContracts)}${row("Profit split", r.split)}${row("Min payout", r.minPayout && usd0(r.minPayout))}${row("Payout cap", r.payoutCap && usd0(r.payoutCap))}
       </dl></div>` : ""}

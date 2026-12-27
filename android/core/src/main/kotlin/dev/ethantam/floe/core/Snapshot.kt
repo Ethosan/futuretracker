@@ -79,7 +79,7 @@ fun widgetSnapshot(j: Journal, now: Instant, thisYear: Int = java.time.LocalDate
             for (r in rows.take(4)) add(buildJsonObject {
                 val mk = Marks.markFor(r.a, j.logos)
                 val funded = r.m.phase == "funded"
-                val minPayout = r.m.rules.minPayout
+                val minPayout = r.m.rules.minPayout.takeUnless { r.m.rules.reviewPayout }
                 val mid = if (funded) (if (minPayout.set()) kotlin.math.max(0.0, r.m.cyclePnl) / minPayout!! else null) else r.m.targetPct
                 put("id", r.a.id)
                 put("name", shortName(r.a))

@@ -39,6 +39,7 @@ data class Rules(
     val lifetimeCap: Double? = null,
     val split: String = "",
     val maxContracts: String = "",
+    val reviewPayout: Boolean = false, val lockOnPayout: Boolean = false,
 )
 
 data class AccountRules(val eval: Rules, val funded: Rules, val price: Double? = null, val resetFee: Double? = null, val activationFee: Double? = null, val planType: String? = null)
@@ -128,12 +129,13 @@ object Presets {
     data class Funded(
         val dd: Double?, val ddType: String?, val dll: Double?, val consistency: Double?, val split: String?, val minPayout: Double?,
         val payoutCap: Double?, val maxPayouts: Double?, val rules: String?, val payoutMinDays: Double?, val winningDayMin: Double?, val lifetimeCap: Double?,
+        val start: Double?, val lockFloor: Double?, val reviewPayout: Boolean, val lockOnPayout: Boolean,
     )
     data class Size(
         val size: Double, val price: Double?, val target: Double?, val dd: Double?, val ddType: String?, val lock: String?, val dll: Double?,
         val consistency: Double?, val minDays: Double?, val maxContracts: String?, val resetFee: Double?, val activationFee: Double?, val funded: Funded?, val lockFloor: Double? = null,
     )
-    data class Plan(val id: String, val name: String, val type: String, val sizes: List<Size>, val evaluationOnly: Boolean = false)
+    data class Plan(val id: String, val name: String, val type: String, val sizes: List<Size>)
     data class Firm(val id: String, val name: String, val plans: List<Plan>)
 
     @Volatile private var loaded: List<Firm>? = null
@@ -159,10 +161,11 @@ object Presets {
                 Size(
                     s.d("size")!!, s.d("price"), s.d("target"), s.d("dd"), s.s("ddType"), s.s("lock"), s.d("dll"), s.d("consistency"), s.d("minDays"),
                     s.s("maxContracts"), s.d("resetFee"), s.d("activationFee"),
-                    fu?.let { Funded(it.d("dd"), it.s("ddType"), it.d("dll"), it.d("consistency"), it.s("split"), it.d("minPayout"), it.d("payoutCap"), it.d("maxPayouts"), it.s("rules"), it.d("payoutMinDays"), it.d("winningDayMin"), it.d("lifetimeCap")) },
+                    fu?.let { Funded(it.d("dd"), it.s("ddType"), it.d("dll"), it.d("consistency"), it.s("split"), it.d("minPayout"), it.d("payoutCap"), it.d("maxPayouts"), it.s("rules"), it.d("payoutMinDays"), it.d("winningDayMin"), it.d("lifetimeCap"),
+                        it.d("start"), it.d("lockFloor"), it["reviewPayout"]?.jsonPrimitive?.booleanOrNull == true, it["lockOnPayout"]?.jsonPrimitive?.booleanOrNull == true) },
                     s.d("lockFloor"),
                 )
-            }, p["evaluationOnly"]?.jsonPrimitive?.booleanOrNull == true)
+            })
         })
     }
 
@@ -189,12 +192,13 @@ fun rulesFromPreset(firmId: String, planId: String, size: Double?): AccountRules
             lockFloor = if (s.dd.set() && evalLocks) (s.lockFloor ?: s.size + 100) else null,
             dll = s.dll, consistency = s.consistency, minDays = s.minDays, maxContracts = s.maxContracts ?: "",
         ),
-        funded = if (plan.evaluationOnly) blankRules(s.size) else Rules(
-            start = s.size, target = null, dd = fDd, ddType = fType ?: "eod",
-            lockFloor = if (fDd.set() && fType != "static") s.size + 100 else null,
+        funded = Rules(
+            start = f?.start ?: s.size, target = null, dd = fDd, ddType = fType ?: "eod",
+            lockFloor = f?.lockFloor ?: if (fDd.set() && fType != "static") s.size + 100 else null,
             dll = f?.dll, consistency = f?.consistency, minDays = f?.payoutMinDays, winningDayMin = f?.winningDayMin,
             minPayout = f?.minPayout, payoutCap = f?.payoutCap, payoutPct = payoutPctFrom(f?.rules), maxPayouts = f?.maxPayouts,
-            lifetimeCap = f?.lifetimeCap, split = f?.split ?: "", maxContracts = s.maxContracts ?: "",
+            lifetimeCap = f?.lifetimeCap, split = f?.split ?: "", maxContracts = if (f?.reviewPayout == true) "" else s.maxContracts ?: "",
+            reviewPayout = f?.reviewPayout == true, lockOnPayout = f?.lockOnPayout == true,
         ),
         price = s.price, resetFee = s.resetFee, activationFee = s.activationFee, planType = plan.type,
     )
@@ -224,7 +228,7 @@ fun payoutFigures(r: Rules, cyclePnl: Double): PayoutFigures {
 
 /** Whether a funded account meets its plan's payout rules. Plans with neither minimum days nor a minimum payout aren't judged. */
 fun payoutEligible(r: Rules, cyclePnl: Double, winDays: Int): Boolean {
-    if (!(cyclePnl > 0) || (!r.minDays.set() && !r.minPayout.set())) return false
+    if (r.reviewPayout || !(cyclePnl > 0) || (!r.minDays.set() && !r.minPayout.set())) return false
     if (r.minDays.set() && !(winDays >= r.minDays!!)) return false
     if (r.minPayout.set() && payoutFigures(r, cyclePnl).gross < r.minPayout!!) return false
     return true
@@ -264,7 +268,7 @@ fun tradesForAccount(a: Account, trades: List<Trade>) = trades.filter { it.accou
 fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: String): Metrics {
     val phase = currentPhase(a)
     val r = rulesFor(a, phase)
-    val start = r.start.takeIf { it.set() } ?: a.size.takeIf { it != 0.0 } ?: 0.0
+    val start = r.start.takeIf { it.set() || (r.reviewPayout && it == 0.0) } ?: a.size.takeIf { it != 0.0 } ?: 0.0
     val from = phaseStart(a)
     val trades = tradesForAccount(a, allTrades)
         .filter { from.isEmpty() || it.date >= from }
@@ -295,9 +299,9 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
             if (r.ddType == "intraday") {
                 for (t in trades.filter { it.date == date }) {
                     balance += t.netPnl
+                    peak = max(peak, balance)
                     floor = max(floor!!, floorFrom(peak))
                     lowestRoom = min(lowestRoom!!, balance - floor)
-                    peak = max(peak, balance)
                 }
             } else {
                 balance += pnl
@@ -312,6 +316,7 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     } else {
         balance = start + trades.sumOf { it.netPnl } - payouts.sumOf { it.amount }
     }
+    if (r.lockOnPayout && payouts.isNotEmpty() && lockFloor != null && dd != 0.0) floor = lockFloor
     val pnl = trades.sumOf { it.netPnl }
     val todayPnl = days[today] ?: 0.0
     val bestDay = dayList.filter { it.second > 0 }.fold(0.0) { m, d -> max(m, d.second) }
@@ -348,7 +353,7 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
 
 /** How close a funded account is to its next payout, from winning days and profit since the last one. */
 fun payoutProgress(m: Metrics): Double? {
-    if (m.phase != "funded") return null
+    if (m.phase != "funded" || m.rules.reviewPayout) return null
     val parts = mutableListOf<Double>()
     if (m.minDays != null) parts += m.winDays / m.minDays
     if (m.rules.minPayout.set()) parts += max(0.0, m.cyclePnl) / m.rules.minPayout!!
@@ -396,6 +401,7 @@ object Records {
             dll = o.d("dll"), consistency = o.d("consistency"), minDays = o.d("minDays"), winningDayMin = o.d("winningDayMin"),
             minPayout = o.d("minPayout"), payoutCap = o.d("payoutCap"), payoutPct = o.d("payoutPct"), hasPayoutPct = o.containsKey("payoutPct"),
             maxPayouts = o.d("maxPayouts"), lifetimeCap = o.d("lifetimeCap"), split = o.s("split"), maxContracts = o.s("maxContracts"),
+            reviewPayout = o.b("reviewPayout"), lockOnPayout = o.b("lockOnPayout"),
         )
     }
 

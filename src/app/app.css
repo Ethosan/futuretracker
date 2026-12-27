@@ -1370,3 +1370,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
   outline: 2px solid #bcc9d5;
   box-shadow: 0 1px 0 3px #fff, 0 -1px 0 3px #8597a8, 0 4px 7px #1a344325;
 }
+
+.funded-guide { margin: 6px 0; overflow-wrap: anywhere; }
+.funded-guide > summary {
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.funded-guide > summary:hover, .funded-guide[open] > summary {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.funded-guide > p { margin: 8px 4px; font-size: 14px; line-height: 1.55; }

@@ -1,4 +1,4 @@
-import { ruleLinks } from "../app/ruleSources.js";
+import { fundedGuide, ruleLinks } from "../app/ruleSources.js";
 import { esc } from "../format.js";
 // Floe landing page: scroll reveals, the size-today example, the rings, the looks switcher and the footer tape.
 import "./landing.css";
@@ -210,9 +210,9 @@ if (firms) {
     if (!firm) return;
     $("[data-firm-content]").innerHTML = `
       <h2 id="firm-title">${firmIcon(id, 44)}${esc(firm.name)}</h2>
-      <p>${firm.plans[0].evaluationOnly ? "Evaluation presets only. Enter funded limits separately." : "Check the terms for your account before using a preset."}</p>
+      <p>Choose a size to see funded terms. Verify your account details with the firm.</p>
       ${firm.plans.map(p => `<section><h3>${esc(p.name)}</h3>
-        <p>${p.sizes.map(s => s.size / 1000 + "K").join(" &middot; ")}</p>
+        ${fundedGuide(p)}
         ${ruleLinks(id, p.id)}</section>`).join("")}`;
     dialog.showModal();
     dialog.scrollTop = 0;

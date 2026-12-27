@@ -32,7 +32,7 @@ fun accountState(a: Account, m: Metrics): AccountState {
         if (m.minDays != null && m.tradingDays < m.minDays) return AccountState("ok", "${jsNumber(m.minDays - m.tradingDays)} more days to pass", "")
         return AccountState("ok", "Target reached", "pos")
     }
-    if (m.phase == "funded") {
+    if (m.phase == "funded" && !m.rules.reviewPayout) {
         if (m.minDays != null && m.winDays < m.minDays) return AccountState("ok", "Payout in ${jsNumber(m.minDays - m.winDays)} days", "")
         val minPayout = m.rules.minPayout
         if (minPayout.set() && m.cyclePnl < minPayout!!) return AccountState("ok", "${money(minPayout - m.cyclePnl)} to payout", "")
@@ -50,6 +50,7 @@ fun payoutPlan(a: Account, m: Metrics, today: String, thisYear: Int = java.time.
         val left = m.target?.let { kotlin.math.max(0.0, it - m.pnl) }
         return PayoutPlan(false, null, null, if (left != null && left != 0.0) "After you pass, ${money(left)} to go" else "After you pass")
     }
+    if (r.reviewPayout) return PayoutPlan(false, null, null, "Verify payout terms with the firm")
     val s = accountState(a, m)
     if (s.group == "payout") return PayoutPlan(true, today, cut(m.cyclePnl), "Ready now")
     if (m.minDays != null && m.winDays < m.minDays) {
