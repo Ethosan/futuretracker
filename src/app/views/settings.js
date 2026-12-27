@@ -6,7 +6,7 @@ function firmIcons() {
   return `<div class="group-label">Firm icons</div><div class="list">${[...firms]
     .map(([k, a]) => {
       const m = firmMark(k, app.logos);
-      return `<div class="item firm-icon-row">${markTile(m, 34)}<div class="grow" style="margin-left:12px"><div class="title">${esc(firmOf(a))}</div><div class="meta">${m.image ? "Your logo" : "Built-in design"}</div></div>
+      return `<div class="item firm-icon-row">${markTile(m, 34)}<div class="grow" style="margin-left:12px"><div class="title">${esc(firmOf(a))}</div><div class="meta">${m.image ? "Your logo" : m.web ? "Brand logo" : "Built-in design"}</div></div>
         <label class="btn small">${m.image ? "Change logo" : "Upload logo"}<input type="file" accept="${LOGO_TYPES}" data-firm-logo="${esc(k)}" hidden></label>
         <button class="link" style="margin-left:12px" data-firm-icon="${esc(k)}">Designs</button></div>`;
     })
@@ -14,7 +14,9 @@ function firmIcons() {
 }
 
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
-import { app, saveRecords, removeRecord, syncStatus, loadAll } from "../store.js";
+import { cloudAvailable, CLOUD_HOME } from "../../stores/cloud.js";
+import { app, saveRecords, removeRecord, syncStatus, loadAll, saveTrades } from "../store.js";
+import { signalNames, cleanSignal, renameOnTrades } from "../signals.js";
 import { smartConfig } from "../smart.js";
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { tradesToCsv } from "../../csv.js";
@@ -60,9 +62,9 @@ let watching = false;
 
 
 
-const MODE_LABEL = { google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
+const MODE_LABEL = { cloud: "Floe cloud. Screenshots stay on this device", google: "Google Drive (your own sheet)", sheet: "Google Sheet via Apps Script", local: "This device only", demo: "Demo, nothing is saved" };
 
-export function renderSettings(root) {
+export function renderSettings(root, arg) {
   const smart = smartConfig(app.settings);
   if (!watching) {
     watching = true;
@@ -73,6 +75,7 @@ export function renderSettings(root) {
   }
   const s = syncStatus();
   const locs = app.settings.locations || [];
+  const sigs = signalNames(app.settings);
   root.innerHTML = `
     <div class="topbar"><div><h1>Settings</h1></div></div>
     ${lookPicker()}
@@ -82,8 +85,10 @@ export function renderSettings(root) {
       <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
         ${s.mode === "google" && state.cfg?.spreadsheetId ? `<a class="btn small" href="${esc(sheetUrl(state.cfg.spreadsheetId))}" target="_blank" rel="noopener noreferrer">Open sheet</a>` : ""}</div>
       <div class="item"><div class="grow"><div class="title">Accounts and payouts</div><div class="meta">${esc(
-        { synced: "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
+        { synced: s.mode === "cloud" ? "Synced with Floe cloud" : "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
       )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
+      ${(s.mode === "google" || s.mode === "local") && cloudAvailable() ? `<button class="item" data-move-cloud><div class="grow"><div class="title">Move to Floe cloud</div><div class="meta" data-move-meta>Same journal on every device, except screenshots</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
+      ${(s.mode === "google" || s.mode === "local") && !cloudAvailable() ? `<a class="item" href="${CLOUD_HOME}"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Open floe.ethantam.dev to move your journal to Floe cloud</div></div>${icon("chev", 'class="chev"')}</a>` : ""}
       <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
@@ -114,6 +119,15 @@ export function renderSettings(root) {
         <button class="link" style="color:var(--neg);margin-left:12px" data-remove-loc="${esc(l)}">Remove</button></div>`)
       .join("")}
       <form class="item" data-add-loc><input name="loc" class="text-input grow" placeholder="Add a place, e.g. Camp"><button class="btn small">Add</button></form>
+    </div>
+
+    <div class="group-label" id="signals">Your signals${info("What can trigger a trade. Pick one or more when you log it, then see which ones pay under Insights, Signals. Removing a signal keeps it on trades already tagged.")}</div>
+    <div class="list">${sigs
+      .map((n) => `<div class="item"><div class="grow">${esc(n)}</div>
+        <button class="link" data-sig-rename="${esc(n)}">Rename</button>
+        <button class="link" style="color:var(--neg);margin-left:12px" data-sig-remove="${esc(n)}">Remove</button></div>`)
+      .join("")}
+      <form class="item" data-add-sig><input name="sig" class="text-input grow" maxlength="40" placeholder="Add a signal, e.g. VWAP reclaim"><button class="btn small">Add</button></form>
     </div>
 
     <div class="group-label">Trades in automatically${info("With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.")}</div>
@@ -218,6 +232,18 @@ export function renderSettings(root) {
       toast(dm === "device" ? "Days follow this phone's calendar" : "Days follow the futures session");
       return renderSettings(root);
     }
+    if (e.target.closest("[data-move-cloud]")) {
+      const meta = root.querySelector("[data-move-meta]");
+      const { moveToCloud } = await import("../cloud-move.js");
+      try {
+        const n = await moveToCloud({ onStep: (t) => meta && (meta.textContent = t + "…") });
+        toast(`Moved ${n.trades} trades to Floe cloud`);
+        location.reload();
+      } catch (err) {
+        if (meta) meta.textContent = err.name === "NeedsSignIn" ? "Google sign-in didn't finish. Try again." : err.message;
+      }
+      return;
+    }
     if (e.target.closest("[data-sync]")) {
       await loadAll();
       toast(syncStatus().meta === "synced" ? "Synced" : "Saved on this device");
@@ -226,6 +252,19 @@ export function renderSettings(root) {
     if (def != null) await saveRecords({ ...app.settings, defaultLocation: app.settings.defaultLocation === def ? "" : def });
     const rm = e.target.closest("[data-remove-loc]")?.dataset.removeLoc;
     if (rm != null) await saveRecords({ ...app.settings, locations: locs.filter((l) => l !== rm), defaultLocation: app.settings.defaultLocation === rm ? "" : app.settings.defaultLocation });
+    const sigRm = e.target.closest("[data-sig-remove]")?.dataset.sigRemove;
+    if (sigRm != null) await saveRecords({ ...app.settings, signals: sigs.filter((n) => n !== sigRm) });
+    const sigRn = e.target.closest("[data-sig-rename]")?.dataset.sigRename;
+    if (sigRn != null) {
+      const to = cleanSignal(prompt("New name for this signal", sigRn));
+      if (to && to !== sigRn) {
+        if (sigs.some((n) => n !== sigRn && n.toLowerCase() === to.toLowerCase())) return toast("You already have a signal with that name", true);
+        const changed = renameOnTrades(app.trades, sigRn, to);
+        await saveRecords({ ...app.settings, signals: sigs.map((n) => (n === sigRn ? to : n)) });
+        if (changed.length) await saveTrades(changed);
+        toast(changed.length ? `Renamed on ${changed.length} ${changed.length === 1 ? "trade" : "trades"}` : "Renamed");
+      }
+    }
     if (e.target.closest("[data-export-csv]")) download("trades.csv", tradesToCsv(app.trades), "text/csv");
     if (e.target.closest("[data-export-json]"))
       download(
@@ -238,6 +277,14 @@ export function renderSettings(root) {
       toast("Script copied");
     }
   };
+  $("[data-add-sig]", root).onsubmit = async (e) => {
+    e.preventDefault();
+    const v = cleanSignal(e.target.sig.value);
+    if (!v) return;
+    if (sigs.some((n) => n.toLowerCase() === v.toLowerCase())) return toast("That signal is already on your list");
+    await saveRecords({ ...app.settings, signals: [...sigs, v] });
+  };
+  if (arg === "signals") requestAnimationFrame(() => root.querySelector("#signals")?.scrollIntoView({ block: "start" }));
   $("[data-add-loc]", root).onsubmit = async (e) => {
     e.preventDefault();
     const v = e.target.loc.value.trim();

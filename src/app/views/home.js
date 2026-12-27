@@ -17,6 +17,8 @@ import { frostCard, printNumber } from "../looks.js";
 import { smartConfig, worstHours, hourRange } from "../smart.js";
 
 const sum = (list) => list.reduce((s, t) => s + (t.netPnl || 0), 0);
+// "+$1.2K" for a day chip, so five fit across a phone.
+const short = (v) => (Math.abs(v) >= 1000 ? (v < 0 ? "−" : "+") + "$" + (Math.abs(v) / 1000).toFixed(Math.abs(v) >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "K" : money(v, { sign: true }));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PERIODS = ["day", "week", "month"];
 export const GROUPS = [
@@ -60,12 +62,17 @@ function countTo(el, from, to, fmt) {
 
 // A cumulative curve as SVG paths in a 300 by 64 box.
 function curvePaths(pts) {
-  if (pts.length < 2) return { line: "", area: "" };
+  if (pts.length < 2) return { line: "", area: "", dd: "" };
   const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts);
   const span = hi - lo || 1;
   const xy = pts.map((v, i) => [(i / (pts.length - 1)) * 300, 58 - ((v - lo) / span) * 52]);
   const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
-  return { line, area: `${line} L300 64 L0 64 Z`, xy };
+  // Running high, so the stretch under a previous high can be shaded as drawdown.
+  let peak = -Infinity;
+  const highs = pts.map((v, i) => [xy[i][0], 58 - ((Math.max((peak = Math.max(peak, v)), v) - lo) / span) * 52]);
+  const under = pts.some((v, i) => xy[i][1] - highs[i][1] > 0.5);
+  const dd = under ? `${highs.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ")} ${[...xy].reverse().map(([x, y]) => `L${x.toFixed(1)} ${y.toFixed(1)}`).join(" ")} Z` : "";
+  return { line, area: `${line} L300 64 L0 64 Z`, dd, xy };
 }
 
 let ticking = null;
@@ -75,6 +82,7 @@ let group = null;
 let todayOpen = false;
 
 export function renderHome(root) {
+  root.dataset.screen = "home";
   const today = tradingToday();
   const all = app.enriched;
   const monthStart = today.slice(0, 8) + "01";
@@ -155,6 +163,7 @@ export function renderHome(root) {
     }
     return null;
   })();
+  const lastDays = dailySeries(all).slice(-5);
   const cur = periodData(period);
   const r0 = rowsHtml();
   const mode = installHidden() ? null : installMode();
@@ -170,9 +179,16 @@ export function renderHome(root) {
       <div class="hero-s" data-hero-s>${esc(cur.sub)}</div>
       <div class="hero-c" data-scrub><svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="ftArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e8bff" stop-opacity=".22"/><stop offset="1" stop-color="#1e8bff" stop-opacity="0"/></linearGradient></defs>
-        <path data-area fill="url(#ftArea)"/><path data-line class="hc-line" fill="none" vector-effect="non-scaling-stroke"/></svg><i class="hc-dot" data-dot hidden></i></div>
+        <path data-area fill="url(#ftArea)"/><path data-dd class="hc-dd"/><path data-line class="hc-line" fill="none" vector-effect="non-scaling-stroke"/></svg><i class="hc-dot" data-dot hidden></i></div>
     </div>
     <div class="f-seg" role="group" aria-label="Period" style="--n:3;--i:${PERIODS.indexOf(period)}"><i class="thumb" aria-hidden="true"></i>${PERIODS.map((p) => `<button type="button" data-period="${p}" aria-pressed="${p === period}">${{ day: "Day", week: "Week", month: "Month" }[p]}</button>`).join("")}</div>
+    ${
+      lastDays.length
+        ? `<ul class="day-chips" aria-label="Last trading days">${lastDays
+            .map(([d, v]) => `<li><button type="button" class="day-chip ${cls(v)}" data-day="${esc(d)}"><span>${esc(niceDate(d, { weekday: "short", day: "numeric" }))}</span><b class="num">${short(v)}</b></button></li>`)
+            .join("")}</ul>`
+        : ""
+    }
     ${smartLine ? `<button type="button" class="smart-line ${smartLine.tone}" ${smartLine.action ? `data-smart="${smartLine.action}"` : "disabled"}><i></i><span>${esc(smartLine.text)}</span>${smartLine.action ? icon("chev", 'class="f-chev"') : ""}</button>` : ""}
     ${chores.length ? `<div class="pills">${chores.slice(0, 2).map((p) => (p.action ? `<button type="button" class="pill-line blue" data-smart="${p.action}"><i></i><span class="wraps">${esc(p.text)}</span></button>` : `<a class="pill-line blue" href="${p.href}"><i></i><span class="wraps">${esc(p.text)}</span></a>`)).join("")}</div>` : ""}
     ${
@@ -204,12 +220,14 @@ export function renderHome(root) {
   const hero = root.querySelector("[data-hero]");
   const lineEl = root.querySelector("[data-line]");
   const areaEl = root.querySelector("[data-area]");
+  const ddEl = root.querySelector("[data-dd]");
   const dot = root.querySelector("[data-dot]");
   let shown = cur;
   function drawCurve(d, animate) {
     const p = curvePaths(d.pts);
     lineEl.setAttribute("d", p.line);
     areaEl.setAttribute("d", p.area);
+    ddEl.setAttribute("d", p.dd);
     hero.classList.toggle("flat", !p.line);
     if (animate && !still() && p.line) {
       lineEl.classList.remove("draw");
@@ -305,6 +323,8 @@ export function renderHome(root) {
     if (sm === "habits") return openHabitReview();
     if (sm === "recap") return openRecap(weekStart, () => renderHome(root));
     if (e.target.closest("[data-daynote]")) return openDaySheet(today);
+    const dayChip = e.target.closest("[data-day]")?.dataset.day;
+    if (dayChip) return openDaySheet(dayChip);
     if (e.target.closest("[data-checkin]")) return openCheckin(today);
     if (e.target.closest("[data-install]")) {
       if (await install()) toast("Added to your home screen");

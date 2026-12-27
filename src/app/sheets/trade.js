@@ -4,10 +4,12 @@ import { tradingToday, momentIn, isoLocal } from "../market.js";
 import { computeTrade, outcomeOf } from "../../trade.js";
 import { isoDate, splitList } from "../../format.js";
 import { app, saveTrade, deleteTrade, saveRecords } from "../store.js";
-import { ACTIVE, accountName, STATUS } from "../model.js";
+import { ACTIVE, STATUS } from "../model.js";
 import { isGamble } from "../analytics.js";
-import { accountTag } from "../status.js";
+import { accountPicker, bindAccountPicker, setValue as setAccount } from "./acct-picker.js";
+import { signalsOf, signalsByUse, cleanSignal, signalNames } from "../signals.js";
 import { openSheet, esc, chips, chipValues, bindChips, seg, segValue, bindSeg, usd, cls, toast, confirmSheet, $ } from "../ui.js";
+import { formatDate } from "../../intl.js";
 
 const CONDITIONS = ["Trending", "Ranging", "Choppy", "Volatile", "News"];
 export const EMOTIONS = ["Calm", "Focused", "Confident", "Patient", "FOMO", "Revenge", "Fearful", "Anxious", "Greedy", "Impatient", "Frustrated", "Overconfident", "Hesitant", "Tired", "Bored"];
@@ -17,7 +19,7 @@ export function guessSession(date, time) {
   if (!date || !time) return "";
   const local = momentIn(date, time);
   if (!local) return "";
-  const ny = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(local));
+  const ny = Number(formatDate(local, "en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }));
   if (ny >= 18 || ny < 3) return "Asia";
   if (ny < 8) return "London";
   if (ny < 12) return "NY AM";
@@ -78,6 +80,11 @@ export function openTradeSheet(existing = null, preset = {}) {
   const strats = splitList(t?.strat);
   const mistakes = splitList(t?.mistake).filter((m) => m !== "None");
   const allStrats = [...new Set([...STRATEGIES, ...strats])];
+  // Signals: what triggered the trade. Yours, most used first; six show, the rest wait under More.
+  const sigs = signalsOf(t);
+  const sigOrder = [...new Set([...signalsByUse(app.settings, app.trades), ...sigs])];
+  const sigTop = sigOrder.length > 8 ? sigOrder.slice(0, 6) : sigOrder;
+  const sigRest = sigOrder.slice(sigTop.length);
   // Most used first, so the likely choice is one tap away.
   const tally = (pick) => {
     const m = new Map();
@@ -86,17 +93,10 @@ export function openTradeSheet(existing = null, preset = {}) {
   };
   const byUse = (list, counts) => [...list].sort((x, y) => (counts.get(y) || 0) - (counts.get(x) || 0));
   const accUse = tally((x) => [x.account || ""]);
-  // Two accounts with the same name (say two Tradeify 50K Select) also show their number, as the Accounts screen does.
-  const nameCount = new Map();
-  for (const a of tradable) nameCount.set(accountName(a), (nameCount.get(accountName(a)) || 0) + 1);
-  const accLabel = (a) => {
-    const name = accountName(a);
-    const tag = nameCount.get(name) > 1 ? accountTag(a) : "";
-    return tag ? `${name} ${tag}` : name;
-  };
-  const accOptions = byUse(tradable.map((a) => a.label), accUse).map((v) => ({ v, l: accLabel(tradable.find((a) => a.label === v)) }));
-  if (recent.account) accOptions.sort((x, y) => (y.v === recent.account) - (x.v === recent.account));
-  if (!accOptions.some((o) => o.v === account)) accOptions.unshift({ v: account, l: account });
+  // Most used first, the last one you logged to on top; the picker groups them by firm.
+  const pickList = byUse(tradable.map((a) => a.label), accUse);
+  if (recent.account) pickList.sort((x, y) => (y === recent.account) - (x === recent.account));
+  const pickAccounts = pickList.map((v) => tradable.find((a) => a.label === v));
   const stratOrder = byUse(allStrats, tally((x) => splitList(x.strat)));
   const emoOrder = byUse(EMOTIONS, tally((x) => (x.emo || "").split(" + ").map((e) => e.trim())));
   const emos = EMOTIONS.filter((e) => (t?.emo || "").toLowerCase().includes(e.toLowerCase()));
@@ -109,7 +109,7 @@ export function openTradeSheet(existing = null, preset = {}) {
     <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
     ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>Filled in from your screenshot. Check each number before you save.</span></p>` : ""}
     <div class="seg kind-seg" data-seg="kind"><button type="button" data-v="live" aria-pressed="${!isBt}">Live</button><button type="button" data-v="bt" aria-pressed="${isBt}">Backtest</button></div>
-    ${chips("acct", accOptions, [account], { clearable: false })}
+    ${accountPicker(pickAccounts, account)}
     <div class="row sheet-links"><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>
     <div class="scan-progress" data-scan-progress hidden><span></span><b>Reading the screenshot</b></div>
     <div style="margin-top:12px">${chips("ins", instruments, [instrument], { clearable: false })}</div>
@@ -128,6 +128,12 @@ export function openTradeSheet(existing = null, preset = {}) {
       ${seg("grade", ["A", "B", "C", "D"].map((g) => ({ v: g, l: g })), t?.grade || "", { optional: true })}
       ${chips("strat", stratOrder.slice(0, 4), strats, { multi: true })}
       ${chips("emo", emoOrder.slice(0, 4), emos, { multi: true })}
+    </div>
+    <div class="sig-block">
+      <div class="group-label">What triggered it</div>
+      ${chips("signal", sigTop, sigs, { multi: true })}
+      <button type="button" class="link small sig-new" data-sig-new>+ Your own signal</button>
+      <div class="row sig-add" data-sig-add hidden><input name="newSignal" class="text-input grow" placeholder="Signal name, e.g. VWAP reclaim" maxlength="40" enterkeyhint="done"><button type="button" class="btn small" data-sig-save>Add</button></div>
     </div>
     <details class="fold" data-more><summary><span>More</span></summary>
       <div class="form-group">
@@ -153,6 +159,7 @@ export function openTradeSheet(existing = null, preset = {}) {
       ${chips("emo", emoOrder.slice(4), emos, { multi: true })}
       <div class="group-label">More setups</div>
       ${chips("strat", stratOrder.slice(4), strats, { multi: true })}
+      ${sigRest.length ? `<div class="group-label">More signals</div>${chips("signal", sigRest, sigs, { multi: true })}` : ""}
       <div class="group-label">Mistakes</div>
       ${chips("mistake", MISTAKES.filter((m) => m !== "None"), mistakes, { multi: true })}
       <div class="form-group">
@@ -168,6 +175,7 @@ export function openTradeSheet(existing = null, preset = {}) {
     ${t ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete trade</button>` : ""}
   `;
   bindChips(body);
+  bindAccountPicker(body, pickAccounts, update);
   bindSeg(body, () => update());
   const f = (n) => body.elements[n];
   let pnlMode = pnlOnly;
@@ -226,6 +234,26 @@ export function openTradeSheet(existing = null, preset = {}) {
     if (done) done.disabled = c.net == null || (!pnlMode && !segValue(body, "dir"));
     if (!f("session").value) f("session").options[0].textContent = "Auto · " + (guessSession(f("date").value, f("entryTime").value) || "—");
   }
+  // A signal of your own: picked on this trade straight away and kept for the next ones.
+  function addSignal() {
+    const v = cleanSignal(f("newSignal").value);
+    if (!v) return;
+    const group = $('[data-chips="signal"]', body);
+    const have = [...body.querySelectorAll('[data-chips="signal"] .chip')].find((c) => c.dataset.v.toLowerCase() === v.toLowerCase());
+    if (have) have.setAttribute("aria-pressed", "true");
+    else group.insertAdjacentHTML("beforeend", `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="true">${esc(v)}</button>`);
+    f("newSignal").value = "";
+    $("[data-sig-add]", body).hidden = true;
+    $("[data-sig-new]", body).hidden = false;
+    const names = signalNames(app.settings);
+    if (!names.some((n) => n.toLowerCase() === v.toLowerCase())) saveRecords({ ...app.settings, signals: [...names, v] }).catch(() => {});
+  }
+  body.addEventListener("keydown", (e) => {
+    if (e.target.name === "newSignal" && e.key === "Enter") {
+      e.preventDefault();
+      addSignal();
+    }
+  });
   body.addEventListener("input", update);
   body.addEventListener("change", update);
   body.addEventListener("click", async (e) => {
@@ -238,9 +266,7 @@ export function openTradeSheet(existing = null, preset = {}) {
       const label = prompt("Account ID, as your platform shows it");
       if (label?.trim()) {
         const v = label.trim();
-        const group = $('[data-chips="acct"]', body);
-        for (const c of group.querySelectorAll(".chip")) c.setAttribute("aria-pressed", "false");
-        group.insertAdjacentHTML("afterbegin", `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="true">${esc(v)}</button>`);
+        setAccount($("[data-accpick]", body), v);
       }
     }
     if (e.target.closest("[data-toggle-pnl]")) {
@@ -251,6 +277,12 @@ export function openTradeSheet(existing = null, preset = {}) {
       e.target.closest("[data-toggle-pnl]").textContent = pnlMode ? "Use prices" : "Only the P&L";
       update();
     }
+    if (e.target.closest("[data-sig-new]")) {
+      e.target.closest("[data-sig-new]").hidden = true;
+      $("[data-sig-add]", body).hidden = false;
+      f("newSignal").focus();
+    }
+    if (e.target.closest("[data-sig-save]")) addSignal();
     if (e.target.closest("[data-add-loc]")) {
       const v = f("newLocation").value.trim();
       if (!v) return;
@@ -343,6 +375,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         conf: segValue(body, "conf") || "",
         emo: f("emoText")?.value && !emoChips.length ? f("emoText").value : emoChips.join(" + "),
         strat: [...new Set(chipValues(body, "strat"))].join(" | "),
+        signals: [...new Set(chipValues(body, "signal"))].join(" | "),
         mistake: chipValues(body, "mistake").join(" | "),
         thesis: f("thesis").value,
         lesson: f("lesson").value,

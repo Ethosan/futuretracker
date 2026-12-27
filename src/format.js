@@ -1,3 +1,4 @@
+import { formatNumber, formatDate } from "./intl.js";
 // Formatting: HTML escaping, money, dates, durations and times in a chosen time zone.
 export function esc(value) {
   return String(value ?? "").replace(
@@ -13,15 +14,14 @@ export function esc(value) {
   );
 }
 
+const CENTS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+
 export function money(value, { sign = true } = {}) {
   const num = Number(value) || 0;
   return (
     (num < 0 ? "-" : sign ? "+" : "") +
     "$" +
-    Math.abs(num).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
+    formatNumber(Math.abs(num), "en-US", CENTS)
   );
 }
 
@@ -65,11 +65,7 @@ export function timeIn(time, date, timeZone) {
     return time;
   }
   try {
-    return new Date(`${date}T${time}:00`).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone,
-    });
+    return formatDate(new Date(`${date}T${time}:00`), [], { hour: "2-digit", minute: "2-digit", timeZone });
   } catch {
     return time;
   }

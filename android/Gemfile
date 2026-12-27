@@ -1,0 +1,7 @@
+# fastlane for the Play release lanes. Pinned, with checksums in Gemfile.lock, because the
+# release job holds the upload key and the Play key: never take an unreviewed new version.
+source "https://rubygems.org"
+
+gem "fastlane", "2.241.2"
+# irb pulls in rdoc; rdoc 7+ needs rbs, a native extension (no compiler needed with rdoc 6)
+gem "rdoc", "~> 6.14"

@@ -1,38 +1,21 @@
 # Floe for Android
 
-A small Android app that opens Floe (https://floe.ethantam.dev) in Chrome, full screen, and adds three home screen widgets in the Arctic look:
+Floe runs on Android 8 and later. Home, Accounts, Trades, Money and Insights use Android views. Accounts, manual trade results, payouts and expenses are stored in a private SQLite database on the device. The Android journal starts empty. Website journals and cloud accounts are separate.
 
-- **Accounts** (4 × 2): the accounts near a rule first, with the app's rings (outer green drawdown room, middle blue target or payout threshold, inner orange payout).
-- **Today** (2 × 2): today's P&L, when New York opens or closes in your own time, and the daily loss room on your tightest account.
-- **Next payout** (2 × 2): how much, from which account, and what comes after it.
+The Accounts, Today and Next payout widgets read summaries calculated by the Kotlin rule engine. Accounts support a starting balance, stage, optional profit target, end-of-day trailing drawdown, daily loss limit and minimum payout.
 
-Previews: https://floe.ethantam.dev/widgets
+## Build and install
 
-## How the widgets get their numbers
+From the android directory, run `gradlew.bat --no-daemon :core:test assembleDebug` on Windows, or `./gradlew --no-daemon :core:test assembleDebug` on Linux. Install the resulting APK with `adb install -r app/build/outputs/apk/debug/app-debug.apk` on a device with USB debugging enabled.
 
-The app is a Trusted Web Activity: the page runs in your own Chrome, with the same sign-ins and the same data as the site. Once Chrome has checked that the app belongs to the site, it opens a message port between the page and the app. The page (`src/app/widgets.js`) sends a small summary after every change, the app keeps the latest one and redraws the widgets. Nothing goes to a server.
+GitLab CI produces floe.apk in the Android job. Release signing uses FLOE_KEYSTORE_B64 and FLOE_KEY_PASS, with an optional FLOE_KEY_ALIAS. Android requires the same signing certificate to update an existing installation.
 
-- The widgets show what the page last sent, so they're current whenever you've opened Floe since your last trade.
-- Today's P&L goes back to $0 by itself when the trading day ends (6 PM New York, or midnight if you use your phone's calendar day).
-- The New York time is shown in your own time and never goes stale.
+Inter is distributed under the SIL Open Font License in app/src/main/assets/fonts/OFL.txt.
 
-Chrome only opens the port when the app's signing key matches `public/.well-known/assetlinks.json` (fingerprint CA:8E:4E:…:66:C6, key made 26 Dec 2026). A build signed with another key still opens Floe, with a thin address bar, but the widgets stay on "Open Floe once to fill this in".
+## Google Play releases
 
-## Building
+Floe uses the package dev.ethantam.floe. The first Play Console upload uses the signed floe.aab from the default branch Android job. For people upgrading from the website APK, enroll in Play App Signing with the existing distribution signing key and test that a saved journal survives the update.
 
-GitLab CI builds `floe.apk` in the `android` job whenever `android/` changes. It's under the pipeline's artifacts ("Floe Android app").
+After the package is registered, give the Play service account access to Floe and configure PLAY_JSON_KEY as a protected GitLab file variable. Protect android-v* tags. The existing FLOE_KEYSTORE_B64 and FLOE_KEY_PASS variables sign the bundle. A protected tag matching the package version, such as android-v0.13.5, uploads to internal testing. Use a fresh version code after the initial upload.
 
-Signing: set two CI variables in GitLab (Settings > CI/CD > Variables), both masked and protected:
-
-- `FLOE_KEYSTORE_B64`: the release keystore (`.jks`), base64 encoded. Alias `floe` (or set `FLOE_KEY_ALIAS`).
-- `FLOE_KEY_PASS`: its password (used for the store and the key).
-
-The job prints the key's SHA-256 fingerprint. Put it in `public/.well-known/assetlinks.json` (package `dev.ethantam.floe`) and Chrome links the app to the site. Never commit the keystore.
-
-Locally: Android Studio, or `./gradlew assembleRelease` with the Android SDK installed. `-PfloeUrl=https://...` points the app at another copy of Floe.
-
-## Installing
-
-Download `floe.apk` on your phone, open it and allow installs from your browser when Android asks. Then long-press the home screen, pick Widgets and find Floe. Open Floe once so the widgets get their first summary.
-
-Fonts: Inter, under the SIL Open Font License (`app/src/main/assets/fonts/OFL.txt`).
+Run `bundle exec fastlane listing` from the android directory to upload the English listing and graphics using PLAY_JSON_KEY. Production rollout and the initial Play Console declarations are separate from the internal testing lane.

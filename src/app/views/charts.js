@@ -1,5 +1,6 @@
 // Chart.js, set up once with quiet defaults that follow light and dark.
 import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, BarController, BarElement } from "chart.js";
+import { formatDate } from "../../intl.js";
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, BarController, BarElement);
 
@@ -7,7 +8,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 const charts = new WeakMap();
 
 // "2026-05-11" reads as "May 11" on an axis; any other label stays as it is.
-const shortDay = (l) => (/^\d{4}-\d\d-\d\d$/.test(l) ? new Date(l + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : l);
+const shortDay = (l) => (/^\d{4}-\d\d-\d\d$/.test(l) ? formatDate(new Date(l + "T12:00:00"), "en-US", { month: "short", day: "numeric" }) : l);
 
 function base() {
   Chart.defaults.font.family = css("--font");

@@ -12,26 +12,28 @@ import { accountMetrics, accountName, nameParts, ACTIVE, INCOME, moneyByFirm } f
 import { esc, usd, usd0, cls, pct, niceDate, openSheet, toast, chips, bindChips, chipValues, money, info, icon } from "../ui.js";
 import { filterBar, tradeRow } from "./journal.js";
 import { lineChart, barChart, multiLine, inOutChart, rLine } from "./charts.js";
-import { openQuickTag } from "../sheets/quicktag.js";
+import { openQuickTag, openSignalTag } from "../sheets/quicktag.js";
+import { signalStats, signalMin, SIGNAL_MINS } from "../signals.js";
 import { openTxnSheet } from "../sheets/account.js";
 
 export const TABS = [
   ["overview", "Overview"],
   ["time", "Time"],
   ["setups", "Setups"],
+  ["signals", "Signals"],
   ["behavior", "Behaviour"],
   ["money", "Money"],
 ];
 // Opened from elsewhere: Weekly from Home, Compare from Accounts.
 const HIDDEN = { weekly: "Weekly review", compare: "Compare" };
 
-const ui = { tab: "overview", dim: "hour", view: "curve", unit: "usd", tz: "local", timeDim: "weekday", compare: null };
+const ui = { sigSource: "live", tab: "overview", dim: "hour", view: "curve", unit: "usd", tz: "local", timeDim: "weekday", compare: null };
 
 export function renderInsights(root, tab) {
   if (tab && (TABS.some(([id]) => id === tab) || HIDDEN[tab])) ui.tab = tab;
   const list = applyFilters(app.enriched, app.filters);
   const k = kpis(list);
-  const body = { overview, time, setups, behavior, weekly, compare, money: moneyTab }[ui.tab](list, k);
+  const body = { overview, time, setups, signals: signalsTab, behavior, weekly, compare, money: moneyTab }[ui.tab](list, k);
 
   root.innerHTML = `
     ${HIDDEN[ui.tab] ? `<a class="back" href="${ui.tab === "compare" ? "#accounts" : "#today"}">${icon("back", 'style="width:18px;height:18px"')} ${ui.tab === "compare" ? "Accounts" : "Home"}</a><div class="topbar"><div><h1>${HIDDEN[ui.tab]}</h1></div></div>` : `<div class="topbar"><div><h1>Insights</h1></div></div>
@@ -66,6 +68,9 @@ export function renderInsights(root, tab) {
     if (b("[data-tz] button")) (ui.tz = b("[data-tz] button").dataset.v), redraw();
     if (b("[data-timedim] button")) (ui.timeDim = b("[data-timedim] button").dataset.v), redraw();
     if (b("[data-quicktag]")) openQuickTag(list);
+    if (b("[data-sigtag]")) openSignalTag(signalTrades());
+    if (b("[data-sigsource] button")) (ui.sigSource = b("[data-sigsource] button").dataset.v), redraw();
+    if (b("[data-sigmin] button")) saveRecords({ ...app.settings, signalMin: Number(b("[data-sigmin] button").dataset.v) }).then(redraw).catch(() => {});
     if (b("[data-week]")) openWeek(b("[data-week]").dataset.week, list);
     if (b("[data-pick-compare]")) pickCompare(redraw);
     if (b("[data-add-txn]")) openTxnSheet(null);
@@ -213,6 +218,51 @@ function setups(list) {
     ${bars(rows, { extra: (r) => withR(r.key) + adherenceText(list, "strategy", r.key) })}
     <div class="h-head"><h2>Grade</h2></div>
     ${bars(breakdown(list, "grade"))}`,
+  };
+}
+
+// Live, backtest or both, under the same filters as the rest of Insights.
+function signalTrades() {
+  const src = ui.sigSource === "bt" ? app.backtests : ui.sigSource === "all" ? app.allTrades : app.enriched;
+  return applyFilters(src || [], app.filters);
+}
+
+// Signals: what triggered each trade, and which ones pay. A signal is only judged once it has enough trades.
+function signalsTab() {
+  const list = signalTrades();
+  const min = signalMin(app.settings);
+  const st = signalStats(list, min);
+  const source = app.backtests?.length
+    ? `<div class="seg inline sig-source" data-sigsource>${[["live", "Live"], ["bt", "Backtest"], ["all", "Both"]].map(([v, l]) => `<button data-v="${v}" aria-pressed="${ui.sigSource === v}">${l}</button>`).join("")}</div>`
+    : "";
+  const tagBtn = st.untagged ? `<button class="chip tag-chip" data-sigtag>${st.untagged === 1 ? "1 trade" : st.untagged + " trades"} with no signal</button>` : "";
+  if (!st.rows.length)
+    return {
+      html: `${source}<div class="panel empty sig-empty"><h3>No signals yet</h3>
+      <p class="muted">When you log a trade, pick what triggered it under the size and setup. Win rate, average R and P&amp;L for each signal show here.</p>
+      ${st.untagged ? `<button class="btn primary" data-sigtag>Tag past trades</button>` : ""}</div>`,
+    };
+  const card = (r) => `<div class="card sig-card${r.enough ? "" : " thin"}">
+      <div class="row between sig-top"><div class="title">${esc(r.key)}</div><div class="meta num">${r.n} ${r.n === 1 ? "trade" : "trades"}${r.rCount && r.rCount < r.n ? ` · R on ${r.rCount}` : ""}</div></div>
+      <div class="sig-figs">
+        <div><span class="label">Win rate</span><span class="v num">${pct(r.winRate)}</span></div>
+        <div><span class="label">Avg R</span><span class="v num ${r.avgR == null ? "" : cls(r.avgR)}">${rText(r.avgR)}</span></div>
+        <div><span class="label">P&amp;L</span><span class="v num ${cls(r.net)}">${money(r.net, { sign: true })}</span></div>
+      </div>
+      ${r.enough ? "" : `<div class="sig-thin"><div class="progress"><i style="width:${((r.n / min) * 100).toFixed(1)}%"></i></div><span>Too few to judge yet. ${r.left} more ${r.left === 1 ? "trade" : "trades"} to reach ${min}.</span></div>`}
+    </div>`;
+  const judged = st.rows.filter((r) => r.enough);
+  const early = st.rows.filter((r) => !r.enough);
+  return {
+    html: `${source}
+    <div class="sig-bar">${tagBtn}</div>
+    ${judged.length ? `<div class="h-head"><h2>Enough trades to judge</h2></div><div class="sig-list">${judged.map(card).join("")}</div>` : ""}
+    ${early.length ? `<div class="h-head"><h2>${judged.length ? "Still building up" : "Building up"}${info(`A signal's numbers can swing a lot over a handful of trades. They count here once a signal has ${min} trades.`)}</h2></div><div class="sig-list">${early.map(card).join("")}</div>` : ""}
+    <div class="sig-foot">
+      <span class="muted small">Judge a signal after</span>
+      <div class="seg inline" data-sigmin>${SIGNAL_MINS.map((n) => `<button data-v="${n}" aria-pressed="${n === min}">${n}</button>`).join("")}</div>
+    </div>
+    <p class="sig-edit"><a class="link small" href="#settings/signals">Add, remove or rename signals</a></p>`,
   };
 }
 

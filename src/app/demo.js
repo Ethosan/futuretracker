@@ -1,5 +1,6 @@
 // Demo mode: the classic demo trades, spread over a few made-up prop accounts so every screen has something to show.
 import { newAccount, rulesFromPreset, uid } from "./model.js";
+import { SIGNALS } from "../constants.js";
 
 export function demoSeed(trades) {
   let seed = 7;
@@ -21,6 +22,13 @@ export function demoSeed(trades) {
     if (c.account === "Prop") c.account = traded[Math.floor(rand() * traded.length)];
     c.location = locs[Math.floor(rand() * locs.length)];
     c.gamble = rand() < 0.08 ? "1" : "";
+    // Most trades say what triggered them; some carry two signals, a few none.
+    const r = rand();
+    if (r < 0.85) {
+      const a = SIGNALS[Math.floor(rand() * SIGNALS.length)];
+      const b = r < 0.3 ? SIGNALS[Math.floor(rand() * SIGNALS.length)] : a;
+      c.signals = [...new Set([a, b])].join(" | ");
+    }
     return c;
   });
   // A few trades copied to two more accounts, the way a trade copier does it.
@@ -57,7 +65,7 @@ export function demoSeed(trades) {
     txn(tfy2, "Payout", 650, "2026-11-18"),
     txn(tfy, "Payout", 750, "2026-10-20", { pending: true }),
   ];
-  const settings = { id: "settings", kind: "settings", locations: ["Home", "Camp", "Cafe"], defaultLocation: "Home", migratedAt: "demo" };
+  const settings = { id: "settings", kind: "settings", locations: ["Home", "Camp", "Cafe"], defaultLocation: "Home", migratedAt: "demo", signalMin: 20 };
   // One account with its own icon, to show that each account can have its own.
   const mark = { id: "logo_acc_" + tfy.id, kind: "logo", scope: "acc", key: tfy.id, image: "", glyph: "crown", color: "amber" };
   return { trades: out, records: [...accounts, ...txns, settings, mark] };

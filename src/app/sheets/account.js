@@ -166,7 +166,7 @@ export function openAccountSheet(existing = null, onSaved) {
     <div class="form-group">
       <div class="field"><label for="ac-label">Account number</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
       <div class="field"><label for="ac-nick">Nickname</label><input id="ac-nick" name="nickname" placeholder="Optional" value="${esc(a.nickname)}"></div>
-      <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate, TradeSystem" value="${esc(a.platform)}"></div>
+      <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate, Rithmic" list="ac-platforms" value="${esc(a.platform)}"><datalist id="ac-platforms">${["Tradovate", "Rithmic", "ProjectX", "NinjaTrader", "TradingView", "Quantower", "DXtrade", "Volumetrica", "TradeSystem"].map((v) => `<option value="${v}">`).join("")}</datalist></div>
     </div>
     <p class="form-note">Trades are matched to this account by its Account ID. Use the same ID the extension and imports use.</p>
     ${existing ? "" : `<details class="fold more-details"><summary><span>More details</span></summary>`}

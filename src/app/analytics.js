@@ -1,9 +1,10 @@
 // Filters and breakdowns for the Insights screen. Pure functions over normalized trades.
 import { summarize } from "../stats.js";
-import { momentIn } from "./market.js";
+import { momentIn, nyClock } from "./market.js";
 import { splitList, isoDate } from "../format.js";
 import { minutesBetween, rMultipleOf } from "../trade.js";
 import { phaseOn, accountName, STATUS } from "./model.js";
+import { signalsOf } from "./signals.js";
 
 export const isGamble = (t) => t.gamble === "1" || t.gamble === "true" || t.gamble === true;
 
@@ -100,6 +101,7 @@ export const DIMENSIONS = [
   { id: "confidence", label: "Confidence", keys: (t) => [t.conf ? String(t.conf) + " / 5" : "Not set"], sort: "key" },
   { id: "emotion", label: "Emotion", keys: (t) => [normEmotion(t.emo)] },
   { id: "strategy", label: "Setup", keys: (t) => (splitList(t.strat).length ? splitList(t.strat) : ["Not set"]) },
+  { id: "signal", label: "Signal", keys: (t) => (signalsOf(t).length ? signalsOf(t) : ["No signal"]) },
   { id: "mistake", label: "Mistakes", keys: (t) => {
       const m = splitList(t.mistake).filter((x) => x !== "None");
       return m.length ? m : ["No mistake"];
@@ -185,8 +187,6 @@ export function adherenceOf(t) {
 export const isReviewed = (t) => !!(t.strat || t.emo || (t.mistake && t.mistake !== "None") || t.adherence || t.grade || t.lesson);
 
 const WEEK_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const nyHour = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" });
-const nyDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" });
 
 // Weekday and hour a trade happened, on this device's clock or New York's.
 export function whenOf(t, tz = "local") {
@@ -195,7 +195,8 @@ export function whenOf(t, tz = "local") {
   if (tz === "et") {
     const at = t.entryAt || t.exitAt ? new Date(t.entryAt || t.exitAt) : momentIn(t.date, time) || new Date(NaN);
     if (isNaN(at)) return null;
-    return { day: nyDay.format(at), hour: Number(nyHour.format(at)) };
+    const c = nyClock(at);
+    return { day: WEEKDAYS[c.dow], hour: Math.floor(c.mins / 60) };
   }
   return { day: WEEKDAYS[new Date(t.date + "T12:00").getDay()], hour: Number(time.slice(0, 2)) };
 }
