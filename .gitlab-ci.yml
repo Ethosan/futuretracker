@@ -20,17 +20,18 @@ android:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes: [android/**/*, package.json, .gitlab-ci.yml]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: [android/**/*, package.json]
+      changes: [android/**/*, package.json, .gitlab-ci.yml]
   script:
     - cd android
     - if [ -n "$FLOE_KEYSTORE_B64" ]; then echo "$FLOE_KEYSTORE_B64" | base64 -d > "$CI_PROJECT_DIR/floe.jks"; export FLOE_KEYSTORE="$CI_PROJECT_DIR/floe.jks"; else echo "No FLOE_KEYSTORE_B64 set, so this build uses a throwaway key"; fi
-    - chmod +x gradlew && ./gradlew --no-daemon :core:test assembleRelease
+    - chmod +x gradlew && ./gradlew --no-daemon :core:test assembleRelease bundleRelease
     - cp app/build/outputs/apk/release/app-release.apk "$CI_PROJECT_DIR/floe.apk"
+    - cp app/build/outputs/bundle/release/app-release.aab "$CI_PROJECT_DIR/floe.aab"
     - rm -f "$CI_PROJECT_DIR/floe.jks"
     # The fingerprint that goes in public/.well-known/assetlinks.json.
     - $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs "$CI_PROJECT_DIR/floe.apk" | grep -i "SHA-256"
   artifacts:
     name: floe-android
     expose_as: Floe Android app
-    paths: [floe.apk]
+    paths: [floe.apk, floe.aab]
     expire_in: 90 days
