@@ -13,15 +13,17 @@ const guides = {
     ["Performance account", "https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-performance-accounts-pa/"],
     ["EOD payouts", "https://apextraderfunding.com/help-center/eod-payouts/eod-payouts/"],
   ],
-  tpt: [["PRO withdrawals", "https://takeprofittraderhelp.zendesk.com/hc/en-us/articles/15172219527581-PRO-Account-Profit-Split-Withdrawal-Rules"]],
+  tpt: [["PRO rules", "https://takeprofittraderhelp.zendesk.com/hc/en-us/articles/15171769361053-PRO-Account-Rules"], ["PRO withdrawals", "https://takeprofittraderhelp.zendesk.com/hc/en-us/articles/15172219527581-PRO-Account-Profit-Split-Withdrawal-Rules"]],
   mffu: [["Payout policy", "https://help.myfundedfutures.com/en/articles/13745661-payout-policy-overview-best-and-fastest-prop-firm-payouts"]],
-  ftmo: [["Trading objectives", "https://ftmo.com/en/trading-objectives/"]],
+  ftmo: [["Rewards", "https://ftmo.com/en/faq/how-do-i-withdraw-my-profits/"], ["Trading objectives", "https://ftmo.com/en/trading-objectives/"]],
   the5ers: [
+    ["Payouts", "https://the5ers.com/faqs/payout-policy-and-hub-credit-in-the-high-stakes-program/"],
+    ["Minimum withdrawal", "https://the5ers.com/faqs/what-are-the-minimum-withdrawal-amounts-and-limits/"],
     ["Profitable days", "https://the5ers.com/faqs/how-do-you-define-a-profitable-day-in-the-high-stakes-program/"],
     ["Drawdown", "https://the5ers.com/faqs/what-is-the-drawdown-rule-for-high-stakes/"],
   ],
   fundednext: [["Reward schedule", "https://help.fundednext.com/en/articles/10701585-how-often-will-i-receive-my-performance-reward"]],
-  breakout: [["Funded agreement", "https://www.breakoutprop.com/funded-trader-agreement/"]],
+  breakout: [["How it works", "https://www.breakoutprop.com/how-it-works/"], ["Funded agreement", "https://www.breakoutprop.com/funded-trader-agreement/"]],
 };
 
 function topic(url) {
@@ -65,6 +67,21 @@ export function accountSources(account) {
   if (!links) return "";
   return '<details class="rule-sources"><summary>' + (plan ? 'Official rules' : 'Firm website') + '</summary>' +
     (plan ? '<b>' + esc(plan.name) + '</b>' : '') +
-    (plan?.evaluationOnly ? '<p>Evaluation preset only. Enter funded limits separately.</p>' : '') +
+    (plan ? fundedGuide(plan, account.size) : "") +
     links + '</details>';
+}
+
+export function fundedGuide(plan, size) {
+  const money = n => "$" + n.toLocaleString("en-US");
+  return plan.sizes.filter(row => row.funded && (!size || row.size === Number(size))).map(row => {
+    const f = row.funded;
+    const type = { eod: "end of day", intraday: "intraday", static: "static" }[f.ddType || row.ddType || "eod"];
+    const facts = ["Start " + money(f.start ?? row.size)];
+    if (f.dd ?? row.dd) facts.push("Drawdown " + money(f.dd ?? row.dd) + " (" + type + ")");
+    if (f.dll) facts.push("Daily loss " + money(f.dll));
+    if (f.split) facts.push("Split " + f.split);
+    return `<details class="funded-guide"><summary>${money(row.size)} &middot; Funded rules</summary>
+      <p><b>${esc(f.name || plan.name)}</b></p><p>${esc(facts.join(" / "))}</p>
+      <p>${esc(f.rules)}</p>${f.reviewPayout ? "<p>Confirm eligibility with the firm. Floe tracks closed trades and cannot verify live equity or payout approval.</p>" : ""}</details>`;
+  }).join("");
 }

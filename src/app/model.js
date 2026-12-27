@@ -63,12 +63,13 @@ export function rulesFromPreset(firmId, planId, size) {
       minDays: s.minDays ?? null,
       maxContracts: s.maxContracts || "",
     },
-    funded: plan.evaluationOnly ? blankRules(s.size) : {
-      start: s.size,
+    funded: {
+      start: f.start ?? s.size,
+      ...(f.reviewPayout ? { reviewPayout: true, lockOnPayout: !!f.lockOnPayout } : {}),
       target: null,
       dd: f.dd ?? s.dd ?? null,
       ddType: f.ddType || s.ddType || "eod",
-      lockFloor: (f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null,
+      lockFloor: f.lockFloor ?? ((f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null),
       dll: f.dll ?? null,
       consistency: f.consistency ?? null,
       minDays: f.payoutMinDays ?? null,
@@ -79,7 +80,7 @@ export function rulesFromPreset(firmId, planId, size) {
       maxPayouts: f.maxPayouts ?? null,
       lifetimeCap: f.lifetimeCap ?? null,
       split: f.split || "",
-      maxContracts: s.maxContracts || "",
+      maxContracts: f.reviewPayout ? "" : s.maxContracts || "",
     },
     price: s.price ?? null,
     resetFee: s.resetFee ?? null,
@@ -113,7 +114,7 @@ export function payoutFigures(r = {}, cyclePnl = 0) {
 // Whether a funded account meets its plan's payout rules. Plans that set neither minimum days nor a
 // minimum payout aren't judged, since there's nothing to measure against.
 export function payoutEligible(r = {}, cyclePnl, winDays) {
-  if (!(cyclePnl > 0) || (!r.minDays && !r.minPayout)) return false;
+  if (r.reviewPayout || !(cyclePnl > 0) || (!r.minDays && !r.minPayout)) return false;
   if (r.minDays && !(winDays >= Number(r.minDays))) return false;
   if (r.minPayout && payoutFigures(r, cyclePnl).gross < Number(r.minPayout)) return false;
   return true;
@@ -209,7 +210,7 @@ export const tradesForAccount = (a, trades) => trades.filter((t) => t.account &&
 export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) {
   const phase = currentPhase(a);
   const r = rulesFor(a, phase);
-  const start = Number(r.start) || Number(a.size) || 0;
+  const start = r.reviewPayout && r.start === 0 ? 0 : Number(r.start) || Number(a.size) || 0;
   const from = phaseStart(a);
   const trades = tradesForAccount(a, allTrades)
     .filter((t) => !from || t.date >= from)
@@ -242,9 +243,9 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
       if (r.ddType === "intraday") {
         for (const t of trades.filter((x) => x.date === date)) {
           balance += t.netPnl || 0;
-          if (r.ddType !== "static") floor = Math.max(floor, floorFrom(peak));
-          lowestRoom = Math.min(lowestRoom, balance - floor);
           peak = Math.max(peak, balance);
+          floor = Math.max(floor, floorFrom(peak));
+          lowestRoom = Math.min(lowestRoom, balance - floor);
         }
       } else {
         balance += pnl;
@@ -259,6 +260,7 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
   } else {
     balance = start + trades.reduce((s, t) => s + (t.netPnl || 0), 0) - payouts.reduce((s, p) => s + p.amount, 0);
   }
+  if (r.lockOnPayout && payouts.length && lockFloor != null && dd) floor = lockFloor;
   const pnl = trades.reduce((s, t) => s + (t.netPnl || 0), 0);
   const todayPnl = days.get(today) || 0;
   const profitDays = dayList.filter(([, p]) => p > 0);
@@ -493,7 +495,7 @@ export function accountFromLabel(text, label, extra = {}) {
 
 // How close a funded account is to its next payout, from winning days and profit since the last one.
 export function payoutProgress(m) {
-  if (m.phase !== "funded") return null;
+  if (m.phase !== "funded" || m.rules?.reviewPayout) return null;
   const parts = [];
   if (m.minDays && m.winDays != null) parts.push(m.winDays / m.minDays);
   else if (m.minDays) parts.push(m.tradingDays / m.minDays);

@@ -1,3 +1,5 @@
+import { fundedTerms } from "./fundedTerms.js";
+
 // Selected USD evaluations. Each phase starts a separate journal. A daily
 // equity-based limit cannot be inferred from closed trades alone.
 function challenge(id, name, site, program, sizes, targets, loss, daily, minDays, notes, source) {
@@ -6,7 +8,7 @@ function challenge(id, name, site, program, sizes, targets, loss, daily, minDays
     plans: targets.map((target, i) => ({
       id: id + "-phase-" + (i + 1),
       name: program + (targets.length > 1 ? " - Phase " + (i + 1) : ""),
-      type: "eval", evaluationOnly: true, checked: "2026-12-28", notes, sources: [source],
+      type: "eval", checked: "2026-12-28", notes, sources: [source],
       sizes: sizes.map(k => ({
         size: k * 1000, target: k * 10 * target, dd: k * 10 * loss,
         ddType: "static", dll: daily ? k * 10 * daily : null, minDays,
@@ -19,13 +21,13 @@ function futures(id, name, site, program, notes, sources, rows) {
   return {
     id, name, site,
     plans: [{
-      id: id + "-eval", name: program, type: "eval", evaluationOnly: true, checked: "2026-12-28", notes, sources,
+      id: id + "-eval", name: program, type: "eval", checked: "2026-12-28", notes, sources,
       sizes: rows.map(([size, target, dd, extra]) => ({ size, target, dd, ddType: "eod", ...extra })),
     }],
   };
 }
 
-export const EVALUATIONS = [
+const evaluations = [
   futures("topstep", "Topstep", "https://topstep.com", "Trading Combine",
     "The loss floor stops at the starting balance. A best day above 55% of the target can raise your target. Check the dashboard for rounding and any optional daily limit.",
     ["https://help.topstep.com/en/articles/8284197-trading-combine-parameters", "https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit"],
@@ -65,3 +67,11 @@ export const EVALUATIONS = [
     "Crypto evaluation. The 3% daily limit resets at 00:30 UTC using the balance then. Check live equity on Breakout.",
     "https://www.breakoutprop.com/program-rules/"),
 ];
+
+export const EVALUATIONS = evaluations.map(firm => ({
+  ...firm,
+  plans: firm.plans.map(plan => ({
+    ...plan,
+    sizes: plan.sizes.map(row => ({ ...row, funded: fundedTerms(firm.id, row) })),
+  })),
+}));

@@ -573,3 +573,18 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 #android-install img { display: block; margin: 1rem auto; }
 #android-install form { text-align: right; }
 #android-install button { font: inherit; font-size: 1.5rem; min-width: 44px; min-height: 44px; cursor: pointer; border: 0; border-radius: 50%; }
+
+.funded-guide { margin: 6px 0; overflow-wrap: anywhere; }
+.funded-guide > summary {
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.funded-guide > summary:hover, .funded-guide[open] > summary {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.funded-guide > p { margin: 8px 4px; font-size: 14px; line-height: 1.55; }

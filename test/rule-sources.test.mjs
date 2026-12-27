@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FIRM_PRESETS } from "../src/app/presets.js";
-import { accountSources, ruleSources } from "../src/app/ruleSources.js";
+import { accountSources, fundedGuide, ruleSources } from "../src/app/ruleSources.js";
 import { firmMark, markTile } from "../src/app/marks.js";
 
 test("each offered size has an official plan source, with links scoped to its tier", () => {
   for (const firm of FIRM_PRESETS) for (const plan of firm.plans) {
     for (const row of plan.sizes) {
+      assert.match(fundedGuide(plan, row.size), /Funded rules/);
       const links = ruleSources(firm.id, plan.id, row.size);
       assert.ok(links.some(([, href]) => plan.sources.includes(href)), plan.id);
       for (const [, href] of links) {
@@ -18,7 +19,7 @@ test("each offered size has an official plan source, with links scoped to its ti
   }
   assert.equal(ruleSources("pace", "pace-standard", 100000)[0][0], "100K rules");
   assert.equal(ruleSources("pace", "pace-standard").length, 4);
-  assert.match(accountSources({firm: "ftmo", plan: "ftmo-phase-2", size: 50000}), /Evaluation preset only/);
+  assert.match(accountSources({firm: "ftmo", plan: "ftmo-phase-2", size: 50000}), /FTMO Account 2-Step/);
   assert.equal(accountSources({firm: "other"}), "");
 });
 
