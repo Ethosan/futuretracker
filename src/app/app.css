@@ -1359,3 +1359,14 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 :root:not([data-look="editorial"]) :where(section[data-screen="home"]) .f-hero { text-align: center; padding-top: 24px; }
 :root:not([data-look="editorial"]) :where(section[data-screen="home"]) .hero-v { margin-top: 6px; }
 :root:not([data-look="editorial"]) :where(section[data-screen="home"]) .hero-s { margin-top: 6px; }
+
+.mark > .mark-web[data-fit="fundingpips"] { transform: scale(1.38); }
+.rule-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.rule-links .btn { min-height: 38px; white-space: normal; text-align: center; }
+.rule-sources { margin: 14px 0; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); padding: 0 14px; }
+.rule-sources summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+.rule-sources p { color: var(--text2); font-size: 14px; }
+.wiz-firm .mark, .firm-tile .mark {
+  outline: 2px solid #bcc9d5;
+  box-shadow: 0 1px 0 3px #fff, 0 -1px 0 3px #8597a8, 0 4px 7px #1a344325;
+}

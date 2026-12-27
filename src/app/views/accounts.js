@@ -1,3 +1,4 @@
+import { accountSources } from "../ruleSources.js";
 // Accounts list and the account page.
 import { app, accountById, txnsFor, saveRecords, saveTrades, syncStatus } from "../store.js";
 import { smartConfig, sizeLimit } from "../smart.js";
@@ -224,6 +225,7 @@ export function renderAccount(root, id) {
       const why = `One full stop is about ${money(z.risk)} a contract, from your ${z.from === "stops" ? "logged stops" : "usual losses"} on ${z.instrument}. Today's room is ${money(z.budget)}${z.capped ? `, and the firm allows ${z.cap}` : ""}.`;
       return `<div class="size-line"><b>${z.n ? `Up to ${z.n} ${esc(z.instrument)} today` : "No room left today"}</b>${info(why)}</div>`;
     })()}
+    ${accountSources(a)}
     ${ringItems.length ? `<div class="ring-row">${ringItems.map((x) => `<div class="rr">${rings([{ v: x.v, tone: x.tone }], 64)}<b class="num">${esc(x.text)}</b><span>${esc(x.label)}${info(x.note)}</span></div>`).join("")}</div>` : a.firm !== "personal" ? `<div class="banner" style="margin-top:12px"><div class="grow">No rules yet</div><button class="btn small" data-edit>Add rules</button></div>` : ""}
     ${m.daily.length > 1 ? `<div class="card chart-card" style="margin-top:14px"><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
     <details class="fold"><summary><span>Money</span><span class="num">In ${money(cash.received)} · Out ${money(cash.spent)} · <b class="${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></summary>

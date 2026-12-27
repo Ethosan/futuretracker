@@ -1,3 +1,4 @@
+import { ruleLinks, accountSources } from "../ruleSources.js";
 // Add or edit a prop firm account: firm and plan presets fill the rules, which stay editable.
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { app, saveRecords, removeRecord, saveTrades } from "../store.js";
@@ -117,6 +118,7 @@ export function openAccountSheet(existing = null, onSaved) {
       ${c.sizes.length > 1 ? `<div class="wiz-sizes">${c.sizes.map((z) => `<button type="button" data-size-pick="${z}" aria-pressed="${z === size}">${shortSize(z)}</button>`).join("")}</div>` : ""}
       ${facts.length ? `<dl class="wiz-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>` : `<p class="wiz-custom">Type the rules once on the next step, and they're saved as your plan.</p>`}
       ${plan?.evaluationOnly ? `<p class="form-note">${shortSize(size)} evaluation only. ${esc(plan.notes)}</p>` : ""}
+      ${plan ? ruleLinks(a.firm, plan.id, size) : ""}
       <button type="button" class="btn primary block" data-plan-go>Use this</button></div>`;
   }
   let cards = [];
@@ -164,6 +166,7 @@ export function openAccountSheet(existing = null, onSaved) {
         (s) => `<option value="${s.id}" ${a.status === s.id ? "selected" : ""}>${s.label}</option>`,
       ).join("")}</select></div>
     </div>
+    ${accountSources(a)}
     <p class="form-note">${planById(a.firm, a.plan)?.evaluationOnly ? "Evaluation only. Enter funded rules separately and verify limits with the firm. " + esc(planById(a.firm, a.plan).notes) : isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
     <div class="form-group">
       <div class="field"><label for="ac-label">Account number</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
