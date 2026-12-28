@@ -9,7 +9,7 @@ export function cardFacts(t, demo) {
   const entry = price(t.entry), exit = price(t.exit);
   const r = rMultipleOf(t);
   return {
-    symbol: t.contract || t.instrument || "Trade",
+    symbol: t.instrument || "Trade",
     caption: [demo && "Demo", t._bt && "Backtest", t.dir, t.date].filter(Boolean).join("   ·   "),
     entry, exit,
     pnl: t.netPnl == null || t.netPnl === "" || !Number.isFinite(Number(t.netPnl)) ? "—" : usd(t.netPnl),

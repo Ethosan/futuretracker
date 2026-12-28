@@ -337,7 +337,7 @@ export function groupCopies(trades) {
       out.push({ kind: "single", t });
       continue;
     }
-    const k = [t.date, t.instrument, t.dir, entryKey(t)].join("|");
+    const k = [t.date, t.instrument, t.contract || "", t.dir, entryKey(t)].join("|");
     if (!buckets.has(k)) {
       const g = { kind: "group", key: k, trades: [] };
       buckets.set(k, g);

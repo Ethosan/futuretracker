@@ -6,7 +6,7 @@ import {
   exitDate,
   pastedTrades,
 } from "../src/closed-trades.js";
-import { filterAccounts } from "../src/trade.js";
+import { filterAccounts, normalizeTrade, tradeToRow } from "../src/trade.js";
 
 const row = {
   name: "A1",
@@ -18,6 +18,29 @@ const row = {
   n: 1,
   observed: Date.UTC(2026, 11, 17, 10),
 };
+
+test("execution expiry survives storage and overrides stale expiry on legacy recorder rows", () => {
+  const { trade } = fromTradeSystem({ ...row, symbol: "CME_MINI:MNQH7" });
+  assert.equal(trade.instrument, "MNQ");
+  assert.equal(trade.contract, "MNQH7");
+  const saved = tradeToRow(trade);
+  assert.equal(saved.instrument, "MNQ");
+  assert.equal(saved.contract, "MNQH7");
+  assert.equal(normalizeTrade({ ...saved, contract: "MNQM7" }).contract, "MNQH7");
+  assert.equal(normalizeTrade({ ...saved, contract: "" }).contract, "MNQH7");
+  assert.equal(normalizeTrade({ ...saved, contract: "", id: "closed-opaque" }).contract, "");
+});
+
+test("expiry requires an explicit symbol and stays separate from the root", () => {
+  for (const [symbol, expected] of [["MNQ", ""], ["CME:MNQ1!", ""], ["/mnq mar27", "MNQH27"], ["MNQM2027", "MNQM2027"]]) {
+    const { trade } = fromTradeSystem({ ...row, symbol, sourceId: "opaque" });
+    assert.equal(trade.instrument, "MNQ");
+    assert.equal(trade.contract, expected);
+  }
+  const saved = tradeToRow({ instrument: "M2KZ6", contract: "M2KH7" });
+  assert.equal(saved.instrument, "M2K");
+  assert.equal(saved.contract, "M2KZ6");
+});
 
 test("plan labels and plain account IDs resolve to the same account", () => {
   const close = (name) => fromTradeSystem({ ...row, name });
@@ -97,6 +120,10 @@ test("TradingView balance history excludes commission rows and separates paper a
   assert.equal(trades[0].netPnl, -100);
   assert.equal(trades[0].entry, 27025);
   assert.equal(trades[0].instrument, "MNQ");
+  assert.equal(trades[0].contract, "");
+  const [exact] = fromTradingView(csv.replace("MNQ1!", "MNQZ6"), "Paper A").trades;
+  assert.equal(exact.contract, "MNQZ6");
+  assert.equal(normalizeTrade({ ...exact, contract: "" }).contract, "MNQZ6");
   assert.notEqual(trades[0].id, fromTradingView(csv, "Paper B").trades[0].id);
   assert.throws(() => fromTradingView("wrong,file", "Paper"));
 });

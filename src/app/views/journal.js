@@ -207,7 +207,7 @@ let calYear = null;
 const log = { q: "", sort: "date", result: "all" };
 const SORTS = [["date", "Date"], ["pnl", "P&L"], ["r", "R"]];
 const RESULTS = [["all", "All"], ["win", "Wins"], ["loss", "Losses"], ["be", "Even"]];
-const matches = (t, q) => [t.instrument, t.strat, t.signals, t.notes, t.thesis, t.lesson, t.mistake, t.account, t._acc ? accountName(t._acc) : "", t.session].join(" ").toLowerCase().includes(q);
+const matches = (t, q) => [t.instrument, t.contract, t.strat, t.signals, t.notes, t.thesis, t.lesson, t.mistake, t.account, t._acc ? accountName(t._acc) : "", t.session].join(" ").toLowerCase().includes(q);
 function refine(list) {
   const q = log.q.trim().toLowerCase();
   let out = q ? list.filter((t) => matches(t, q)) : list;

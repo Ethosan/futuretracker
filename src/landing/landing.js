@@ -265,7 +265,7 @@ const panel = $("[data-sample]");
 const canvas = document.createElement("canvas");
 canvas.width = 1920;
 canvas.height = 1080;
-canvas.setAttribute("aria-label", "Sample trade card for " + featured.contract);
+canvas.setAttribute("aria-label", "Sample trade card for " + featured.instrument);
 const background = new Image(), logo = new Image();
 background.src = "/card-art/apex.webp";
 logo.src = "/icon-192.png";

@@ -1,5 +1,6 @@
 // Reads a trade from the text of a platform screenshot (Tradovate, TopstepX, NinjaTrader, Rithmic, ProjectX).
 // The text comes from OCR, so it is messy: this looks for the few things a trade needs and leaves the rest blank.
+import { scannedContract } from "../contracts.js";
 import { INSTRUMENTS } from "../constants.js";
 
 // Longest first, so MNQ wins over NQ and MGC over GC.
@@ -110,6 +111,7 @@ export function parseTradeText(raw) {
   const times = findTimes(text);
   const out = {
     instrument,
+    contract: scannedContract(text, instrument),
     dir,
     contracts: findQty(text),
     entry: prices[0] ?? null,

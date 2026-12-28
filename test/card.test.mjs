@@ -4,7 +4,7 @@ import { cardFacts, landscape, paintCard } from "../src/app/card.js";
 
 test("trade card uses net P&L and initial risk without including private fields", () => {
   const facts = cardFacts({
-    instrument: "MNQ", dir: "Short", entry: "18200", exit: "18190", stop: "18205",
+    instrument: "MNQ", contract: "MNQH7", dir: "Short", entry: "18200", exit: "18190", stop: "18205",
     contracts: "2", netPnl: 38, account: "Private", notes: "Private",
     chart: "https://example.org/private", date: "2026-10-09",
   }, true);
