@@ -47,3 +47,15 @@ test("every image on the landing page has alt text, for Bing's SEO check", () =>
   assert.ok(imgs.length > 0);
   for (const img of imgs) assert.match(img, /\balt="[^"]+"/, img);
 });
+
+test("the phone preview and MNQ walkthrough have separate controls", () => {
+  const home = readFileSync("index.html", "utf8");
+  const hero = home.match(/<section class="hero scene"[\s\S]*?<\/section>/)[0];
+  for (const hook of ["data-hero-img", "data-floats", "data-pager", "data-tilt"]) {
+    assert.ok(hero.includes(hook), hook);
+  }
+  assert.match(hero, /href="\/app\?demo"/);
+  assert.doesNotMatch(hero, /data-sample/);
+  assert.match(home, /data-sample/);
+  assert.match(home, /\/app\?demo&session=trade#trades/);
+});
