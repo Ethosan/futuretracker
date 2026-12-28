@@ -22,9 +22,12 @@ export async function showSandboxBilling(root) {
   for(const [action,label] of state.manage?[["portal","Manage test subscription"]]:
     [["monthly","Test monthly · US$8.99"],["annual","Test annual · US$79.99"]]){
     const button=document.createElement("button");
-    button.className="item link";
+    button.className="link";
     button.textContent=label;
-    list.append(button);
+    const row=document.createElement("div");
+    row.className="item";
+    row.append(button);
+    list.append(row);
     button.onclick=async()=>{
       const buttons=[...list.querySelectorAll("button")];
       buttons.forEach(b=>b.disabled=true);
