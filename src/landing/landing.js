@@ -272,11 +272,65 @@ background.src = "/card-art/apex.webp";
 logo.src = "/icon-192.png";
 Promise.all([background.decode(), logo.decode()]).then(() =>
   paintCard(canvas, cardFacts(featured, true), { background, logo, wide: true, name: "", shade: 18 }));
+const sessionNet = net(sample);
+const target = sampleRules.minPayout;
+const dateLabel = new Date(featured.date + "T00:00:00Z").toLocaleDateString("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+const resultClass = value => value < 0 ? "negative" : "positive";
+
+function accountSummary() {
+  return `<div class="session-account">
+    <header><b>${esc(featured.account)}</b><span>Sample rules</span></header>
+    <div class="session-figures">
+      <div>Drawdown room<strong>${usd0(sampleRules.dd + sessionNet)}</strong></div>
+      <div>Net profit<strong class="${resultClass(sessionNet)}">${usd0(sessionNet, true)}</strong></div>
+    </div>
+    <div class="session-progress">
+      <div><b>Payout minimum</b><b>${usd0(target)}</b></div>
+      <progress aria-label="Profit toward payout minimum" value="${Math.max(0, sessionNet)}" max="${target}"></progress>
+      <div><span>${usd0(Math.max(0, target - sessionNet))} to go</span><span>${Math.round(100 * sessionNet / target)}%</span></div>
+    </div>
+  </div>`;
+}
+
+// Plot the running result after each close, starting at break-even.
+function sessionCurve() {
+  const totals = [0];
+  for (const trade of sample) totals.push(totals.at(-1) + trade.netPnl);
+  const high = Math.max(...totals);
+  const range = high - Math.min(...totals) || 1;
+  const points = totals.map((value, i) => [4 + i * 108 / sample.length, 5 + (high - value) * 32 / range]);
+  return `<svg class="session-curve" viewBox="0 0 116 42" role="img"
+    aria-label="Cumulative net profit after each trade: ${totals.slice(1).map(v => usd0(v, true)).join(", ")}">
+    <path d="M0 ${points[0][1]}h116" stroke="#b8c8d8" stroke-dasharray="3 3"/>
+    <polyline points="${points.join(" ")}" stroke="currentColor" stroke-width="2.5" fill="none"/>
+    ${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="white" stroke="currentColor" stroke-width="2"/>`).join("")}
+  </svg>`;
+}
+
+function tradeReview() {
+  return `<div class="session-review">
+    <header>
+      <div><b>${dateLabel}</b><span>Chicago time</span></div>
+      ${sessionCurve()}
+      <div><b class="${resultClass(sessionNet)}">${usd0(sessionNet, true)}</b><span>Session net</span></div>
+    </header>
+    ${sample.map(t => `<a href="/app?demo&session=${t.id}#trades">
+      <time>${t.entryTime}</time>
+      <span>${esc(t.mistake || t.strat)}</span>
+      <b class="${resultClass(t.netPnl)}">${usd0(t.netPnl, true)}</b>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+    </a>`).join("")}
+  </div>`;
+}
+
 function showSession(step) {
-  for (const button of $$("[data-step]", $(".session-nav"))) button.setAttribute("aria-pressed", button.dataset.step === step);
+  for (const button of $$("[data-step]", $(".session-nav"))) {
+    button.setAttribute("aria-pressed", button.dataset.step === step);
+  }
   if (step === "0") panel.replaceChildren(canvas);
-  else if (step === "1") panel.innerHTML = `<small>${featured.account} · Sample rules</small><strong>${usd0(sampleRules.dd + net(sample))} room left</strong>Net profit is ${usd0(net(sample))}. Another ${usd0(sampleRules.minPayout - net(sample))} reaches the ${usd0(sampleRules.minPayout)} payout minimum.`;
-  else panel.innerHTML = `<small>28 Dec 2026 · Chicago time</small>${sample.map(t => `<a href="/app?demo&session=${t.id}#trades">${t.entryTime} · ${t.mistake || t.strat}<b>${usd0(t.netPnl,true)} ↗</b></a>`).join("")}`;
+  else panel.innerHTML = step === "1" ? accountSummary() : tradeReview();
 }
 $(".session-nav").onclick = e => { if (e.target.dataset.step) showSession(e.target.dataset.step); };
 showSession("0");
