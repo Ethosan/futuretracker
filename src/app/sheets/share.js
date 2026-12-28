@@ -193,7 +193,7 @@ export function openTradeCard(trade, demo) {
     get("[data-pan]").hidden = get("[data-crop]").hidden = !real;
     get("[data-flip]").hidden = !style.wide;
     style.horizontal = Number(get("[data-pan] input").value) / 100;
-    const privateBars = facts.chart?.source === "LSE-CME";
+    const privateBars = ["LSE-CME","Databento"].includes(facts.chart?.source);
     get("[data-layout]").disabled = !facts.chart || privateBars || style.hideMoney;
     if (get("[data-layout]").disabled) style.layout = get("[data-layout]").value = "Art";
     style.position = Number(get("[data-crop] input").value) / 100;

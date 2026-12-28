@@ -12,7 +12,7 @@ export function fillWindow(trade) {
 
 // Accept one instrument per file. Never infer an expiry from a continuous future.
 export function readBars(csv, symbol, endStamped = false) {
-  const [header, ...rows] = parseCsv(csv);
+  const [header, ...rows] = typeof csv === "string" ? parseCsv(csv) : csv;
   const names = (header || []).map(x => x.trim().toUpperCase());
   const indices = [["TIME","TIMESTAMP","DATE-TIME","DATETIME","DATE"], ["OPEN","OPEN_PRC"],
     ["HIGH","HIGH_1"], ["LOW","LOW_1"], ["CLOSE","TRDPRC_1"]]
@@ -45,6 +45,8 @@ export function readBars(csv, symbol, endStamped = false) {
     const [date, ...prices] = indices.map(i => row[i]?.trim() || "");
     const time = timestamp(date.replace(" ", "T")) - (endStamped ? minute : 0);
     if (!Number.isFinite(time) || time % minute) throw Error("Use whole-minute ISO timestamps with Z or an offset.");
+    if (!prices.every(p => /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(p)))
+      throw Error("Check the OHLC prices at " + date + ".");
     const [o,h,l,c] = prices.map(Number);
     if (!prices.every(p => p && Number.isFinite(Number(p))) || h < Math.max(o,c) || l > Math.min(o,c))
       throw Error("Check the OHLC prices at " + date + ".");
@@ -53,6 +55,7 @@ export function readBars(csv, symbol, endStamped = false) {
     if (byTime.has(time)) throw Error("Duplicate timestamp at " + date + ".");
     byTime.set(time, { time, o, h, l, c });
   }
+  if (!byTime.size) throw Error("No candle rows found.");
   return { byTime, contract, source, exact: expiry >= 0 };
 }
 
