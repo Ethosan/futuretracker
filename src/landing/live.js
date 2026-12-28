@@ -66,35 +66,53 @@ export function initLive(k) {
 
   // ---- Hero: the phone cycles through four screens, with notes that change with it ----
   const SCREENS = [
-    { src: "/landing/shots/accounts-aurora.webp", alt: "The Accounts screen: accounts grouped by firm, worst news first", notes: [["ok", "Lucid 50K", "Payout in 2 days"], ["blue", "Up to 32 MES", "Size limit for today"], ["warn", "2 at risk", "Near the drawdown floor"]] },
-    { src: "/landing/shots/trades-aurora.webp", alt: "The Trades screen: trades by day with copied trades grouped", notes: [["ok", "MNQ long, copied to 3", "+$549, $183 each"], ["warn", "Revenge?", "Back in 6 minutes after a loss"], ["blue", "Best day", "+$740 on Aug 12"]] },
+    { src: "/landing/shots/accounts-aurora.webp", alt: "The Accounts screen: accounts grouped by firm, worst news first", notes: [["ok", "Lucid 50K", "Payout progress"], ["blue", "32 MES", "Sample size limit"], ["warn", "2 at risk", "Near the drawdown floor"]] },
+    { src: "/landing/shots/trades-aurora.webp", alt: "The Trades screen: trades by day with copied trades grouped", notes: [["ok", "MNQ long, copied to 3", "+$549, $183 each"], ["warn", "Quick re-entry", "6 min after a loss"], ["blue", "Best day", "+$740 on Aug 12"]] },
     { src: "/landing/shots/insights-aurora.webp", alt: "The Insights screen: net, win rate, profit factor and the curve", notes: [["ok", "Best session: Asia", "+$53 a trade"], ["warn", "Worst day: Monday", "−$34 a trade"], ["blue", "Profit factor", "1.19 across all time"]] },
-    { src: "/landing/shots/money-aurora.webp", alt: "The Money screen: payouts ready now and in the next two weeks", notes: [["ok", "Paid out", "$2,650 so far"], ["blue", "Next 2 weeks", "$145 on Tue, Dec 29"], ["warn", "Spent on fees", "$1,476 across 10 accounts"]] },
+    { src: "/landing/shots/money-aurora.webp", alt: "The Money screen: payouts ready now and in the next two weeks", notes: [["ok", "Paid out", "$2,650 so far"], ["blue", "Upcoming payout", "$145 scheduled"], ["warn", "Spent on fees", "$1,476 across 10 accounts"]] },
   ];
   const heroImg = $("[data-hero-img]");
   const floats = $("[data-floats]");
   const pager = $("[data-pager]");
   if (heroImg && floats && pager) {
     const DUR = 4500;
-    let at = 0, timer = null, paused = false;
-    pager.innerHTML = SCREENS.map((s, i) => `<button role="tab" aria-label="Screen ${i + 1} of ${SCREENS.length}" aria-selected="${i === 0}" style="--dur:${DUR}ms"></button>`).join("");
-    const tabs = $$("button", pager);
-    const show = (i) => {
-      at = (i + SCREENS.length) % SCREENS.length;
-      const S = SCREENS[at];
-      tabs.forEach((t, j) => t.setAttribute("aria-selected", String(j === at)));
-      heroImg.classList.add("swap");
-      setTimeout(() => { heroImg.src = S.src; heroImg.alt = S.alt; heroImg.onload = () => heroImg.classList.remove("swap"); }, still ? 0 : 220);
-      floats.innerHTML = S.notes.map(([tone, b, s], j) => `<div class="float f${j + 1}"><i class="dot ${tone}"></i><b>${b}</b><span>${s}</span></div>`).join("");
-      $$(".float", floats).forEach((f, j) => setTimeout(() => f.classList.add("in", "bob"), still ? 0 : 280 + j * 140));
-    };
-    const tick = () => { clearTimeout(timer); if (!still && !paused) timer = setTimeout(() => { show(at + 1); tick(); }, DUR); };
-    tabs.forEach((t, i) => t.addEventListener("click", () => { show(i); tick(); }));
+
+    let at = 0, timer;
     const holder = heroImg.closest(".hero-phone");
-    holder.addEventListener("pointerenter", () => { paused = true; pager.classList.add("paused"); clearTimeout(timer); });
-    holder.addEventListener("pointerleave", () => { paused = false; pager.classList.remove("paused"); show(at); tick(); });
+    const labels = ["Accounts", "Trades", "Insights", "Money"];
+    pager.innerHTML = labels.map(label => `<button aria-label="Show ${label}" style="--dur:${DUR}ms"></button>`).join("");
+    const buttons = $$("button", pager);
+    function show(i, animate = !still) {
+      at = i;
+      const screen = SCREENS[i];
+      buttons.forEach((button, j) => button.setAttribute("aria-pressed", String(i === j)));
+      heroImg.src = screen.src;
+      heroImg.alt = screen.alt;
+      if (animate && !still) heroImg.animate([{ opacity: .45 }, { opacity: 1 }], 230);
+      floats.innerHTML = screen.notes.map(([tone, title, detail], j) =>
+        `<div class="float f${j + 1}"><i class="dot ${tone}"></i><b>${title}</b><span>${detail}</span></div>`).join("");
+      if (animate && !still) $$(".float", floats).forEach((note, j) =>
+        note.animate([{ opacity: 0, transform: "translateY(10px) scale(.96)" }, { opacity: 1, transform: "none" }],
+          { duration: 250, delay: j * 65, easing: "cubic-bezier(.23,1,.32,1)", fill: "backwards" }));
+    }
+    function schedule() {
+      clearTimeout(timer);
+      const paused = still || document.hidden || holder.matches(":focus-within") ||
+        (matchMedia("(hover: hover)").matches && holder.matches(":hover"));
+      holder.classList.toggle("paused", paused);
+      if (!paused) timer = setTimeout(() => {
+        show((at + 1) % SCREENS.length);
+        schedule();
+      }, DUR);
+    }
+    buttons.forEach((button, i) => button.addEventListener("click", e => {
+      show(i, e.detail > 0);
+      schedule();
+    }));
+    for (const event of ["pointerenter", "pointerleave", "focusin", "focusout"]) holder.addEventListener(event, schedule);
+    document.addEventListener("visibilitychange", schedule);
     show(0);
-    tick();
+    schedule();
     SCREENS.slice(1).forEach((S) => { const im = new Image(); im.src = S.src; });
   }
 

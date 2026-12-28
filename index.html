@@ -37,7 +37,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/landing/dawn-1920.webp" imagesrcset="/landing/dawn-1920.webp 1x, /landing/dawn-3840.webp 2x">
 <script type="module" src="/src/landing/landing.js"></script>
-  <meta name="app-version" content="0.27.0">
+  <meta name="app-version" content="0.27.1">
 </head>
 <body>
 <div class="intro" data-intro aria-hidden="true">
@@ -78,23 +78,43 @@
     <div class="wrap hero-in">
       <div class="hero-copy reveal">
         <p class="chip-live" data-status><span class="paren">(</span><i class="pulse"></i><span data-status-text>Futures prop firm tracker</span><span class="paren">)</span></p>
-        <h1><span class="h-a">One good trade.</span> <span class="h-b">Two costly entries.</span></h1>
-        <p class="lede" data-insight>Review a sample MNQ session, from the first fill to the final card.</p>
-        <div class="cta"><a class="btn btn-solid" href="/app?demo&session=trade#trades">Explore the MNQ trade →</a></div>
-        <p class="fine">Sample session · No sign-in required · <a data-android-info href="/android">Get Android</a></p>
-      </div>
-      <div class="session-tour reveal" data-tilt>
-        <div class="session-nav" role="group" aria-label="Sample session">
-          <button data-step="0">Trade</button><button data-step="1">Account</button><button data-step="2">Review</button>
+        <h1><span class="h-a">Every prop account.</span> <span class="h-b">One journal.</span></h1>
+        <p class="lede">Track drawdown and payouts across your futures accounts. Import closed trades with Floe Recorder and review each setup.</p>
+        <div class="cta">
+          <a class="btn btn-solid" data-open-journal href="/app">Open web journal <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+          <a class="btn btn-glass" data-android-info href="/android">Get Android</a>
+          <a href="/app?demo" class="btn btn-glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Try demo</a>
         </div>
-        <div data-sample aria-live="polite"></div>
-      </div></div>
+        <p class="fine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3 3 7-7.5"/></svg>Explore sample trades without signing in.</p>
+      </div>
+      <div class="hero-phone reveal" data-tilt>
+        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" alt="Floe prop firm tracker, Accounts screen: money spent and paid out, pinned accounts and every account grouped by firm with the closest to its drawdown first"></figure>
+        <div class="floats" data-floats aria-hidden="true"></div>
+        <div class="pager" role="group" aria-label="Journal previews" data-pager></div>
+      </div>
+    </div>
     <div class="wrap">
       <dl class="stats reveal">
-        <div><dt>Firms with rules built in</dt><dd data-count="3">3</dd></div>
+        <div><dt>Firms with rules built in</dt><dd data-count="12">12</dd></div>
         <div><dt>Ways to break down your trades</dt><dd data-count="24">24</dd></div>
-        <div><dt>Servers holding your trades</dt><dd>0</dd></div>
+        <div><dt>Storage options on the web</dt><dd>3</dd></div>
       </dl>
+    </div>
+  </section>
+
+  <section class="wrap sample-review" aria-label="Sample MNQ session">
+    <div class="reveal">
+      <p class="eyebrow">Sample MNQ session</p>
+      <h2><span class="h-a">One good trade.</span> <span class="h-b">Two costly entries.</span></h2>
+      <p class="lede" data-insight>Review a sample MNQ session, from the first fill to the final card.</p>
+      <div class="cta"><a class="btn btn-solid" href="/app?demo&session=trade#trades">Explore the MNQ trade →</a></div>
+      <p class="fine">Sample session · No sign-in required · <a data-android-info href="/android">Get Android</a></p>
+    </div>
+    <div class="session-tour reveal">
+      <div class="session-nav" role="group" aria-label="Sample session">
+        <button data-step="0">Trade</button><button data-step="1">Account</button><button data-step="2">Review</button>
+      </div>
+      <div data-sample aria-live="polite"></div>
     </div>
   </section>
 
@@ -276,8 +296,8 @@
       <p>Log by hand when you want to. Most days you won't need to.</p>
     </header>
     <ul class="ways">
-      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><path d="m17 15 2.5 2.5L23 13"/></svg><div><h3>Browser extension</h3><p>Closed trades from TradeSystem save themselves while the app is open.</p></div></li>
-      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M14 3.5V8h4.5M9.5 13h5M9.5 16.5h5"/></svg><div><h3>TradingView paper</h3><p>Bring in the balance history file, one per account.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><path d="m17 15 2.5 2.5L23 13"/></svg><div><h3>Floe Recorder</h3><p><a href="/extension">Set up Recorder</a> to preview a sample report or watch a folder for new CSV exports.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M14 3.5V8h4.5M9.5 13h5M9.5 16.5h5"/></svg><div><h3>Broker reports</h3><p>Import supported reports from Tradovate, NinjaTrader, ProjectX or TradingView Paper Trading, one account per file.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2"/><rect x="9.5" y="11" width="11" height="8" rx="2"/></svg><div><h3>Copy trading</h3><p>Same contract, side and minute on several accounts becomes one trade idea.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg><div><h3>Screenshot</h3><p>Snap the trade window on your platform. Floe reads it on your phone and fills in the trade.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><div><h3>By hand</h3><p>One short form with the setup, your confidence and how you felt.</p></div></li>
@@ -353,7 +373,7 @@
       <details class="reveal"><summary>Which firms does it know?</summary><p>Floe includes selected plans from 12 firms. Choose your evaluation and size when adding an account. Review the funded path for your size and check payout eligibility with your firm.</p></details>
       <details class="reveal"><summary>Can it handle a lot of accounts?</summary><p>Yes. It's made for 10 to 30 accounts and more: search by firm, size or number, a folder per firm, and copied trades folded into one line.</p></details>
       <details class="reveal"><summary>Does it work on my phone?</summary><p>Floe for Android works offline and saves your journal on the phone. It starts with an empty journal. You can also use the web journal in your mobile browser.</p></details>
-      <details class="reveal"><summary>Does it place trades or need my broker login?</summary><p>No. It records closed trades. The extension reads the trades table you open and never sends orders.</p></details>
+      <details class="reveal"><summary>Does Floe place trades?</summary><p>No. Recorder captures closed trades from supported tables and reports. The optional Tradovate connection needs your authorization to read fills.</p></details>
       <details class="reveal"><summary>Is it the final word on my account?</summary><p>No, the firm's own numbers are. Floe estimates from the trades it has, so check with the firm before you request a payout.</p></details>
       <nav class="faq-links" aria-label="Help and policies"><a href="/support">Browse support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     </div>
