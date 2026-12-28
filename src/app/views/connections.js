@@ -16,7 +16,7 @@ const sources = {
   TradingView:["TV","Paper trading","Export Account History for paper trades in your device time zone. For broker trades, choose the account that filled the order."],
   NinjaTrader:["NT","Trade Performance","Export the Trades grid for a single account. Include entry and exit prices and times."],
   ProjectX:["TX","TopstepX · API or file","Use a TopstepX trades export or connect an active API account."],
-  TradeSystem:["TS","Paste execution or import history","Open one TradeSystem trade. Copy from Execution through the replay times under Selected Trade. No export needed."],
+  TradeSystem:["TS","Paste a Trades page","Copy the entire Trades page, including the last row. Paste one page at a time. For prices and entry time, paste an individual Execution with its replay times."],
   Closed:["+","Other platforms","Import closed trades or individual fills. For executions, include the full position from the first fill through the last close."]
 };
 const labels={Tradovate:"Tradovate",TradingView:"TradingView",ProjectX:"TopstepX",Closed:"Other platforms",FIFO:"Executions",CSV:"Fill pairs",NinjaTrader:"NinjaTrader",TradeSystem:"TradeSystem"};

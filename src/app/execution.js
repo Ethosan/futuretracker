@@ -1,4 +1,5 @@
-import { exitDate, explorerDate } from "../closed-trades.js";
+import { exitDate, explorerDate, pastedTrades } from "../closed-trades.js";
+import { onTradingDay } from "../import-history.js";
 import { executionSymbol } from "../contracts.js";
 import { isoLocal, tradingDayOf } from "./market.js";
 import { POINT_VALUE } from "../../extension/symbols.js";
@@ -63,4 +64,39 @@ export function sameExecution(a,b) {
       (a.entryAt && Date.parse(a.entryAt) === Date.parse(b.entryAt)) ||
       (b.exitTime && a.date === b.date && a.exitTime?.slice(0,5) === b.exitTime && +a.netPnl === b.netPnl)
     ));
+}
+
+// A Trades page has a close time and reported result, never an inferred entry.
+export function parseTradePaste(text, account, observed = Date.now()) {
+  if (!/\bExit\s+[A-Za-z]{3}\s+\d/.test(text))
+    return { trades:[parseExecution(text,account)], page:false };
+  if (/\bEntry\s+[A-Za-z]{3}\s+\d/.test(text))
+    throw Error("Paste a Trades page or one execution at a time.");
+  const headers = [...text.matchAll(/([^\r\n|]+?)\s*\|\s*([\w-]{6,64})\b/g)];
+  const footers = [...text.matchAll(/Showing\s+([\d,]+)\s*[–-]\s*([\d,]+)\s+of\s+([\d,]+)\s+trades/gi)];
+  if (footers.length > 1 || headers.length > 1) throw Error("Paste one page from one account at a time.");
+  const source = headers[0]?.[2] || "manual";
+  const {items,skipped} = pastedTrades(text,source,observed);
+  const footer = footers[0];
+  const expected = footer && Number(footer[2].replaceAll(",","")) - Number(footer[1].replaceAll(",","")) + 1;
+  if (skipped || (footer && items.length !== expected))
+    throw Error("Read " + items.length + " of " + (expected || items.length+skipped) + " trades. Copy the complete page, including every exit and P&L.");
+  const trades = items.map(({trade,stamp})=>{
+    const t=onTradingDay({...trade,exitAt:isoLocal(new Date(stamp))});
+    const [,key]=JSON.parse(decodeURIComponent(t.id.slice(7)));
+    t.account=account;
+    t.id="closed-"+encodeURIComponent(JSON.stringify([account,key]));
+    return t;
+  });
+  return {page:true,trades,source:headers[0]?.[0].replace(/\s+/g," ").trim(),range:footer?.[0]};
+}
+
+export function newExecutions(trades, saved) {
+  const matched=new Set();
+  return trades.filter(t=>{
+    const index=saved.findIndex((a,i)=>!matched.has(i) && sameExecution(a,t));
+    if(index<0)return true;
+    matched.add(index);
+    return false;
+  });
 }

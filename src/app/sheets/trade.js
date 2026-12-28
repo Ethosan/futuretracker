@@ -115,7 +115,7 @@ export function openTradeSheet(existing = null, preset = {}) {
   body.innerHTML = `
     <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
     ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>${esc(fill.note || "Filled in from your screenshot. Check each number before you save.")}</span></p>` : ""}
-    ${t ? "" : '<button type="button" class="cx-btn block" data-paste-trade>Paste TradeSystem execution</button>'}
+    ${t ? "" : '<button type="button" class="cx-btn block" data-paste-trade>Paste TradeSystem trades</button>'}
     <div class="seg kind-seg" data-seg="kind"><button type="button" data-v="live" aria-pressed="${!isBt}">Live</button><button type="button" data-v="bt" aria-pressed="${isBt}">Backtest</button></div>
     ${accountPicker(pickAccounts, account)}
     <div class="row sheet-links"><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>

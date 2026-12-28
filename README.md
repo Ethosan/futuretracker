@@ -110,9 +110,11 @@ Open **Connect trades** outside demo mode. The account filter applies to the log
 
 Check results against the platform. Only supported instruments are imported. Identical rows without execution IDs can be ambiguous across pages. Avoid mixing overlapping sources or importing the same activity under different labels.
 
-### Paste one TradeSystem execution
+### Paste TradeSystem trades
 
-In New trade, choose **Paste TradeSystem execution**. Copy the English Execution section from a single trade, including the replay times under Selected Trade. Paste it, check the account and reported P&L, then save. Without replay times the exit time stays blank. Average prices can include partial ticks.
+In New trade, choose **Paste TradeSystem trades**. Paste a whole Trades page, check the destination and page total, then save. Repeat for the next page. Expanded legs are already included in each trade total. The list only provides exits and results, so entry times and fill prices stay blank.
+
+For a single trade with prices, copy the English Execution section from a single trade, including the replay times under Selected Trade. Paste it, check the account and reported P&L, then save. Without replay times the exit time stays blank. Average prices can include partial ticks.
 
 ### Import TradeSystem history
 

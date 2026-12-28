@@ -132,6 +132,12 @@ try{
   await page.getByText("Trade saved.",{exact:true}).first().waitFor();
   await previewTrade();
   await page.getByText(/Possible duplicate/).waitFor();
+  const pageText="Exit Oct 22, 11:00 AM EDT\nMNQ2\n2 qty\nlong win $50.00\nReview\nExit Oct 22, 11:00 AM EDT Leg 1 long 1 qty win $20.00\nExit Oct 22, 10:57 AM EDT Leg 2 long 1 qty win $30.00\nExit Oct 22, 11:15 AM EDT MNQ 1 qty short loss -$10.00\nShowing 1–2 of 5 trades";
+  await page.fill("[name=execution]",pageText);
+  await page.getByRole("button",{name:"Save 2 new trades"}).click();
+  await page.locator("[data-summary]").getByText(/2 trades saved/).waitFor();
+  await page.fill("[name=execution]",pageText);
+  await page.getByText(/2 already logged/).waitFor();
   await page.goto(site+"/app#trades");
   await page.locator("[data-new-trade]:visible").first().click();
   await page.click("[data-paste-trade]");

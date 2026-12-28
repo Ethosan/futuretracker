@@ -42,7 +42,7 @@ const when = (t) => t.entryTime || t.exitTime || "";
 export function tradeRow(t) {
   return `<div class="quick-share"><button class="item trade" data-trade="${esc(t.id)}">
     <span class="dir ${t.dir === "Short" ? "short" : t.dir === "Long" ? "long" : ""}" aria-label="${esc(t.dir || "")}">${t.dir === "Short" ? "▼" : t.dir === "Long" ? "▲" : "·"}</span>
-    <span class="grow wraps"><b>${esc(t.instrument || "—")}</b>${countsAsTrade(t) ? "" : '<i class="bt-tag">P&amp;L only</i>'}${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""} <span class="faint">${esc(when(t))}</span></span>
+    <span class="grow wraps"><b>${esc(t.instrument || "—")}</b>${countsAsTrade(t) ? "" : '<i class="bt-tag">P&amp;L only</i>'}${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""} <span class="faint">${!t.entryTime && t.exitTime?"Exit ":""}${esc(when(t))}</span></span>
     <span class="num ${cls(t.netPnl)}" style="font-weight:650">${money(t.netPnl, { sign: true })}</span>
   </button><button class="link" data-share-id="${esc(t.id)}">Share</button></div>`;
 }
@@ -88,7 +88,7 @@ export function openTradeDetail(id) {
     ["Account", t._acc ? accountName(t._acc) : t.account],
     ["Contract", t.contract],
     ["Date", niceDate(t.date)],
-    ["Time", [t.entryTime, t.exitTime].filter(Boolean).join(" → ")],
+    [!t.entryTime && t.exitTime ? "Exit time" : "Time", [t.entryTime, t.exitTime].filter(Boolean).join(" → ")],
     ["Session", t.session],
     ["Contracts", t.contracts],
     ["Entry → exit", t.entry && t.exit ? `${displayPrice(t.entry)} → ${displayPrice(t.exit)}` : ""],
