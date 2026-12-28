@@ -35,7 +35,6 @@ import { firmOf } from "../status.js";
 import { lookPicker, setLook, setEffects } from "../looks.js";
 import { backdropPicker, setBackdrop, usePhoto, removePhoto } from "../backdrop.js";
 import { alertConfig, notifyAllowed } from "../alerts.js";
-import { movedMessage, NEW_HOME } from "../moved.js";
 
 function alertSummary() {
   const c = alertConfig();
@@ -48,11 +47,6 @@ function installRow() {
   const mode = installMode();
   if (!mode) return "";
   return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow"><div class="title">Add to home screen</div>${mode === "ios" ? `<div class="meta">Share, then Add to Home Screen</div>` : ""}</div>${mode === "prompt" ? `<button class="btn small primary" data-install>Install</button>` : ""}</div></div>`;
-}
-
-function movedNotice(mode) {
-  const m = movedMessage(location.hostname, mode);
-  return m ? `<div class="list"><a class="item" href="${NEW_HOME}"><div class="grow"><div class="title">${esc(m.title)}</div><div class="meta">${esc(m.meta)}</div></div>${icon("chev", 'class="chev"')}</a></div>` : "";
 }
 
 function receiverText() {
@@ -87,7 +81,6 @@ export function renderSettings(root, arg) {
     <div class="topbar"><div><h1>Settings</h1></div></div>
     ${lookPicker()}
     ${backdropPicker()}
-    ${movedNotice(s.mode)}
     <div class="group-label">Your data</div>
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>

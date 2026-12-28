@@ -32,16 +32,16 @@ Floe checks both fills against the corresponding candle ranges, groups longer tr
 | --- | --- |
 | **Live** | https://floejournal.com |
 | **Demo** | https://floejournal.com/?demo |
-| **Hosting** | Cloudflare Pages project `floe` (custom domains floejournal.com, www.floejournal.com redirected to it, and floe.ethantam.dev): build `npm run build`, publish `dist`, headers in `public/_headers` |
+| **Hosting** | Cloudflare Pages project `floe` (custom domain floejournal.com; www.floejournal.com redirects to it): build `npm run build`, publish `dist`, headers in `public/_headers` |
 | **Email** | contact@floejournal.com, Cloudflare Email Routing (forward only; Floe sends no mail of its own) |
-| **Older addresses** | floe.ethantam.dev (until 28 Dec 2026): the same Pages project. `public/moved.js` sends anyone with no journal saved there to floejournal.com; anyone with one stays, and Settings shows how to move it. Its public pages redirect with a Cloudflare rule on the ethantam.dev zone. [futuretracker.ethantam.dev](https://futuretracker.ethantam.dev): a Netlify site built from `main` (`netlify.toml`) |
+| **Older addresses** | floe.ethantam.dev (until 28 Dec 2026) redirects every path to floejournal.com with a Cloudflare rule on the ethantam.dev zone. [futuretracker.ethantam.dev](https://futuretracker.ethantam.dev): a Netlify site built from `main` (`netlify.toml`) |
 | **Data** | Your own Google Drive (Google sign-in, `drive.file` scope), a Google Sheet through your own Apps Script, or this device (`localStorage` / IndexedDB) |
 | **Run locally** | `npm install && npm run dev`, then open http://localhost:5173 (add `?demo` for demo data) |
 | **Source** | [Floe on GitLab](https://gitlab.com/eatentam/futuretracker). Read-only mirror: [Floe on GitHub](https://github.com/Ethosan/futuretracker), which GitLab updates on every push |
 
 Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth client ID. Without it the build uses the ID the live site has always used. Its authorised JavaScript origins in Google Cloud Console must include `https://floejournal.com`, or Google sign-in is refused there.
 
-> **About the name.** Your Google Sheet is still named "Trade Journal", because the app finds it by that name. "This device only" trades belong to the address they were saved at. From floe.ethantam.dev, choose **Move to Floe cloud** in Settings, then sign in at floejournal.com. From futuretracker.ethantam.dev, which has no Floe cloud, move them yourself: there, export the trades CSV and the backup from Settings; at the new one, import the CSV in the classic view's trade log and choose **Restore accounts and payouts** in Settings.
+> **About the name.** Your Google Sheet is still named "Trade Journal", because the app finds it by that name. "This device only" trades belong to the address they were saved at. From futuretracker.ethantam.dev, which has no Floe cloud, move them yourself: there, export the trades CSV and the backup from Settings; at the new one, import the CSV in the classic view's trade log and choose **Restore accounts and payouts** in Settings.
 
 > **About this source.** The original source was only on GitHub, and that account was suspended in October 2026. This code was rebuilt on 19 Oct 2026 from the live site's built files. The account came back on 28 Oct 2026, and the original source is now kept on the tag [`archive/github-main-2026-10-17`](https://gitlab.com/eatentam/futuretracker/-/tree/archive/github-main-2026-10-17) for reference; `main` (this rebuild) is the one to work on. The names, comments and file layout are new, but the behaviour is the same: the rebuilt app was checked against the live one in demo mode, screen by screen (139 screens, including charts pixel for pixel, logging a trade, and the first-run setup screen), with no differences.
 
