@@ -1,12 +1,11 @@
 // Google sign-in (Google Identity Services token client) for Sheets and Drive.
+import { GOOGLE_SCOPES } from "../constants.js";
 import { NeedsSignIn } from "./sheets.js";
 
 // OAuth web client ID (not a secret). Set VITE_GOOGLE_CLIENT_ID to use another one.
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   "827053407069-8kqvukftrtufd4q7scst7bonnuo08qan.apps.googleusercontent.com";
-
-const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 const TOKEN_KEY = "tj_gtoken";
 
@@ -62,7 +61,7 @@ export async function getToken({
   await loadGsi();
   tokenClient ||= window.google.accounts.oauth2.initTokenClient({
     client_id: GOOGLE_CLIENT_ID,
-    scope: DRIVE_SCOPE,
+    scope: GOOGLE_SCOPES,
     callback: (res) => pendingRequest?.done(res),
     error_callback: () => pendingRequest?.fail(),
   });

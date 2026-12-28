@@ -1,4 +1,8 @@
 // Fixed lists: sheet columns, instruments and their $ per point, sessions, strategies, mistakes, time zones.
+// What Google sign-in asks for. "openid" lets Google tell Floe's server which account a token belongs to:
+// without it the token has no account id and Floe cloud refuses every request. "drive.file" is the sheet.
+export const GOOGLE_SCOPES = "openid https://www.googleapis.com/auth/drive.file";
+
 export const COLUMNS = [
   "id",
   "date",
