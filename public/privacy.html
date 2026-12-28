@@ -25,7 +25,7 @@
   .scene { --scene: image-set(url(/landing/noon-1920.webp) 1x, url(/landing/noon-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
-  <meta name="app-version" content="0.33.1">
+  <meta name="app-version" content="0.33.2">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -75,7 +75,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
   <h3>How Floe shares it</h3>
   <p>Floe does not sell Google user data. It does not transfer or disclose it to third parties, except to Cloudflare, which hosts Floe cloud for us, or where the law requires it. Floe does not use Google user data for advertising, to judge creditworthiness, or to develop, improve or train AI or machine learning models. Nobody at Floe reads your Google user data unless you give permission for specific data, or it is needed for security or to comply with the law.</p>
   <h3>How Floe stores and protects it</h3>
-  <p>Google access tokens stay in your browser tab's session storage and expire after about an hour. Floe's server uses the token to check your sign-in, may hold it in memory for up to 30 minutes to avoid repeating that check, and does not write it to a database.</p>
+  <p>Google access tokens are kept in this browser's local storage, so other Floe tabs stay signed in. They expire after about an hour, and signing out removes them. Floe's server uses the token to check your sign-in, may hold it in memory for up to 30 minutes to avoid repeating that check, and does not write it to a database.</p>
   <h3>How to remove access and delete it</h3>
   <p>You can remove Floe's access at any time from <a href="https://myaccount.google.com/permissions">your Google account permissions</a>. The "Trade Journal" spreadsheet and screenshots folder belong to you and stay in your Drive until you delete them there. To delete your Google account ID and journal from Floe cloud, follow Keeping and deleting your data below.</p>
   <h3>Limited Use</h3>

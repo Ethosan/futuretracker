@@ -92,7 +92,7 @@ export function rulesFromPreset(firmId, planId, size) {
       target: null,
       dd: f.dd ?? s.dd ?? null,
       ddType: f.ddType || s.ddType || "eod",
-      lockFloor: f.lockFloor ?? ((f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null),
+      lockFloor: f.neverLocks ? null : f.lockFloor ?? ((f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null),
       dll: f.dll ?? null,
       consistency: f.consistency ?? guardDefaults(firmId,planId,s.size).consistency ?? null,
       minDays: f.payoutMinDays ?? null,

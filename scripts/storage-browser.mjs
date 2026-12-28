@@ -54,7 +54,7 @@ try {
   await page.evaluate((rows) => {
     localStorage.tj_trades = JSON.stringify(rows);
     localStorage.tj_meta_local = JSON.stringify([{ id: "txn_1", kind: "txn", type: "fee", amount: 99, date: "2026-12-29", updatedAt: "2026-12-29T01:00:00Z" }]);
-    sessionStorage.tj_gtoken = JSON.stringify({ value: "example", expires: Date.now() + 3600000 });
+    localStorage.tj_gtoken = JSON.stringify({ value: "example", expires: Date.now() + 3600000 });
   }, rows);
 
   const mode = () => page.evaluate(() => JSON.parse(localStorage.tj_config).mode);

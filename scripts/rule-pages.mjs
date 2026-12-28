@@ -3,7 +3,7 @@
 // out on purpose: they change with every discount, and the pages only state what the firms' own
 // rule pages say. Used by the rule-pages plugin in vite.config.js.
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../src/app/presets.js";
-import { ruleSources } from "../src/app/ruleSources.js";
+import { fundedPoints, ruleSources } from "../src/app/ruleSources.js";
 
 export const SITE = "https://floejournal.com";
 
@@ -94,7 +94,8 @@ function fundedDetail(firm, plan) {
   const rows = plan.sizes.filter((s) => s.funded?.rules);
   if (!rows.length) return "";
   const same = rows.every((s) => s.funded.rules === rows[0].funded.rules);
-  const body = same ? `<p>${esc(rows[0].funded.rules)}</p>` : rows.map((s) => `<p><b>${size(s.size)}:</b> ${esc(s.funded.rules)}</p>`).join("");
+  const list = (s) => fundedPoints(s.funded.rules).map(([label, items]) => `<p><b>${label}</b></p><ul>${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`).join("");
+  const body = same ? list(rows[0]) : rows.map((s) => `<h3>${size(s.size)}</h3>${list(s)}`).join("");
   const review = rows.some((s) => s.funded.reviewPayout) ? `<p class="rt-check">${esc(firm.name)} approves every payout itself. Check that you qualify with ${esc(firm.name)} before you ask.</p>` : "";
   return `<details class="rt-more"><summary>Funded account fine print</summary>${body}${review}</details>`;
 }

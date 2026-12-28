@@ -27,11 +27,11 @@
 .cx-grid form {margin:20px 0}
 .cx-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin:18px 0}
 .cx-fields label {font-size:13px;font-weight:600}
-.cx-fields input {display:block;background:var(--panel-solid);border:1px solid var(--line);padding:12px;border-radius:11px;width:100%;font:400 16px var(--font);color:var(--text);margin-top:7px}
+.cx-fields :is(input,textarea) {display:block;background:var(--panel-solid);border:1px solid var(--line);padding:12px;border-radius:11px;width:100%;font:400 16px var(--font);color:var(--text);margin-top:7px}
 .cx-drop {position:relative;display:grid;justify-items:center;gap:5px;text-align:center;border:1px dashed var(--accent);border-radius:16px;padding:30px 12px;background:var(--accent-bg)}
 .cx-drop svg {width:26px;color:var(--accent)}
 .cx-drop input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.cx-drop:focus-within,.cx-fields input:focus {outline:2px solid var(--accent);outline-offset:3px}
+.cx-drop:focus-within,.cx-fields :is(input,textarea):focus {outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:740px){
  .cx-grid {display:block}
  .connections:not(.cx-detail) article,.cx-detail nav {display:none}
@@ -46,3 +46,10 @@
 .connections .topbar > div:first-child {flex-basis:auto}
 .cx-grid article {background:color-mix(in srgb,var(--panel-solid) 80%,var(--panel))}
 [data-look="midnight"] .cx-btn.primary {background:#a9dbff;color:#07131d}
+.cx-history {border-top:1px solid var(--line);margin-top:24px;padding-top:22px}
+.cx-history textarea {resize:vertical}
+.cx-history output {display:block;font-size:14px;line-height:1.55;white-space:pre-line}
+.cx-history output:empty {display:none}
+.cx-history progress {width:100%}
+.cx-history summary {cursor:pointer;font-size:14px;font-weight:600;padding:12px 0}
+.cx-history pre {overflow-x:auto;font:13px var(--mono);margin:0 0 14px}

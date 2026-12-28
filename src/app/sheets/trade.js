@@ -50,6 +50,9 @@ function applyFill(body, fill) {
   set("contracts", fill.contracts);
   set("entry", fill.entry);
   set("exit", fill.exit);
+  set("stop", fill.stop);
+  set("target", fill.target);
+  set("chart", fill.chart);
   set("entryTime", fill.entryTime);
   set("exitTime", fill.exitTime);
   set("date", fill.date);
@@ -110,7 +113,7 @@ export function openTradeSheet(existing = null, preset = {}) {
   body.className = "trade-entry";
   body.innerHTML = `
     <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
-    ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>Filled in from your screenshot. Check each number before you save.</span></p>` : ""}
+    ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>${esc(fill.note || "Filled in from your screenshot. Check each number before you save.")}</span></p>` : ""}
     <div class="seg kind-seg" data-seg="kind"><button type="button" data-v="live" aria-pressed="${!isBt}">Live</button><button type="button" data-v="bt" aria-pressed="${isBt}">Backtest</button></div>
     ${accountPicker(pickAccounts, account)}
     <div class="row sheet-links"><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>

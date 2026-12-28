@@ -25,15 +25,16 @@ import { openAccountSheet } from "./sheets/account.js";
 import { openFilterSheet } from "./sheets/filters.js";
 import { setFilters } from "./store.js";
 import { startReceiver } from "./receiver.js";
+import { extensionLink, receiveChartDraft } from "./extension-link.js";
 import { maybeCheckin } from "./sheets/checkin.js";
 import { checkAlerts } from "./alerts.js";
 import { startWidgetLink } from "./widgets.js";
 import { dropBrokenBrand } from "./marks.js";
 dropBrokenBrand();
 
-// Links from the extension and old bookmarks still open the classic view, which handles them.
-const params = new URLSearchParams(location.search);
-if (params.has("connect") || params.has("draft")) location.replace("/classic.html" + location.search + location.hash);
+// Links from the extension open here, in the same layout as everything else.
+const linked = extensionLink(location.href);
+if (linked) history.replaceState(null, "", linked);
 const OLD_HASH = { "#heatmap": "#today", "#log-trade": "#today", "#trade-log": "#trades", "#stats": "#insights", "#charts": "#insights", "#review": "#insights", "#finance": "#accounts" };
 if (OLD_HASH[location.hash]) history.replaceState(null, "", location.pathname + location.search + OLD_HASH[location.hash]);
 
@@ -291,8 +292,10 @@ async function start() {
     route();
   }
   startReceiver({ toast });
+  const drafting = !app.demo && new URLSearchParams(location.search).has("draft");
+  if (drafting) receiveChartDraft({ toast, open: (fill) => openTradeSheet(null, { fill }) });
   // After New York's close, a short check-in on the day (once a day, only if you traded).
-  if (!app.demo && /^#?(today|home)?$/.test(location.hash)) setTimeout(() => !document.querySelector("dialog[open]") && maybeCheckin(), 900);
+  if (!app.demo && !drafting && /^#?(today|home)?$/.test(location.hash)) setTimeout(() => !document.querySelector("dialog[open]") && maybeCheckin(), 900);
   checkAlerts();
   onChange(checkAlerts);
   onCaptureChange(()=>{refreshNotice();checkAlerts()});

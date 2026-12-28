@@ -9,10 +9,35 @@ const GOOGLE_CLIENT_ID =
 
 const TOKEN_KEY = "tj_gtoken";
 
+// Kept for this browser, so a new tab (one the extension opens, say) is already signed in.
 let token = null;
+let tabOnly = false;
 
+// Read again each time: another tab may have signed in or out since.
+function savedToken() {
+  if (tabOnly) return token;
+  try {
+    return JSON.parse(localStorage.getItem(TOKEN_KEY));
+  } catch {
+    return token;
+  }
+}
+
+function saveToken(next) {
+  token = next;
+  try {
+    localStorage.setItem(TOKEN_KEY, JSON.stringify(next));
+  } catch {
+    // Storage is full or blocked: this tab stays signed in until it closes.
+    tabOnly = true;
+  }
+}
+
+// Tabs signed in before this change kept it to themselves.
 try {
-  token = JSON.parse(sessionStorage.getItem(TOKEN_KEY));
+  const old = JSON.parse(sessionStorage.getItem(TOKEN_KEY));
+  sessionStorage.removeItem(TOKEN_KEY);
+  if (old && !savedToken()) saveToken(old);
 } catch {}
 
 let tokenClient = null;
@@ -37,11 +62,16 @@ export function loadGsi() {
   }));
 }
 
-const tokenValid = () => token && Date.now() < token.expires - 60000;
+function tokenValid() {
+  token = savedToken();
+  return token && Date.now() < token.expires - 60000;
+}
 
 function clearToken() {
   token = null;
-  sessionStorage.removeItem(TOKEN_KEY);
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {}
 }
 
 function signInNeeded() {
@@ -73,11 +103,10 @@ export async function getToken({
           reject(signInNeeded());
           return;
         }
-        token = {
+        saveToken({
           value: res.access_token,
           expires: Date.now() + Number(res.expires_in) * 1000,
-        };
-        sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
+        });
         resolve(token.value);
       },
       fail() {
@@ -93,11 +122,13 @@ export async function getToken({
 }
 
 export function tokenExpired() {
-  clearToken();
+  // Don't drop a newer sign-in made in another tab.
+  if (savedToken()?.value === token?.value) clearToken();
   signInNeeded();
 }
 
 export function signOut() {
+  token = savedToken();
   if (token && window.google?.accounts?.oauth2) {
     window.google.accounts.oauth2.revoke(token.value, () => {});
   }

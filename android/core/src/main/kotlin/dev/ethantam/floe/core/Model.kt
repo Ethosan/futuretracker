@@ -148,6 +148,7 @@ object Presets {
         val dd: Double?, val ddType: String?, val dll: Double?, val consistency: Double?, val split: String?, val minPayout: Double?,
         val payoutCap: Double?, val maxPayouts: Double?, val rules: String?, val payoutMinDays: Double?, val winningDayMin: Double?, val lifetimeCap: Double?,
         val start: Double?, val lockFloor: Double?, val reviewPayout: Boolean, val lockOnPayout: Boolean,
+        val neverLocks: Boolean = false,
     )
     data class Size(
         val size: Double, val price: Double?, val target: Double?, val dd: Double?, val ddType: String?, val lock: String?, val dll: Double?,
@@ -180,7 +181,8 @@ object Presets {
                     s.d("size")!!, s.d("price"), s.d("target"), s.d("dd"), s.s("ddType"), s.s("lock"), s.d("dll"), s.d("consistency"), s.d("minDays"),
                     s.s("maxContracts"), s.d("resetFee"), s.d("activationFee"),
                     fu?.let { Funded(it.d("dd"), it.s("ddType"), it.d("dll"), it.d("consistency"), it.s("split"), it.d("minPayout"), it.d("payoutCap"), it.d("maxPayouts"), it.s("rules"), it.d("payoutMinDays"), it.d("winningDayMin"), it.d("lifetimeCap"),
-                        it.d("start"), it.d("lockFloor"), it["reviewPayout"]?.jsonPrimitive?.booleanOrNull == true, it["lockOnPayout"]?.jsonPrimitive?.booleanOrNull == true) },
+                        it.d("start"), it.d("lockFloor"), it["reviewPayout"]?.jsonPrimitive?.booleanOrNull == true, it["lockOnPayout"]?.jsonPrimitive?.booleanOrNull == true,
+                        it["neverLocks"]?.jsonPrimitive?.booleanOrNull == true) },
                     s.d("lockFloor"),
                 )
             })
@@ -229,7 +231,7 @@ fun rulesFromPreset(firmId: String, planId: String, size: Double?): AccountRules
         ),
         funded = Rules(
             start = f?.start ?: s.size, target = null, dd = fDd, ddType = fType ?: "eod",
-            lockFloor = f?.lockFloor ?: if (fDd.set() && fType != "static") s.size + 100 else null,
+            lockFloor = if (f?.neverLocks == true) null else f?.lockFloor ?: if (fDd.set() && fType != "static") s.size + 100 else null,
             dll = f?.dll, consistency = f?.consistency, minDays = f?.payoutMinDays, winningDayMin = f?.winningDayMin,
             minPayout = f?.minPayout, payoutCap = f?.payoutCap, payoutPct = payoutPctFrom(f?.rules), maxPayouts = f?.maxPayouts,
             lifetimeCap = f?.lifetimeCap, split = f?.split ?: "", maxContracts = if (f?.reviewPayout == true) "" else s.maxContracts ?: "",

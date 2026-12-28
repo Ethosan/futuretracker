@@ -47,7 +47,7 @@ Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth clie
 
 ## The app at `/`
 
-The app at `/` is a rebuild for phone and desktop around prop firm accounts. The previous layout is kept at `/classic.html`, unchanged, and still handles the browser extension, **Connect trades** (TradeSystem history, TradingView paper imports), split fills and screenshots. Links with `?connect=` or `?draft=` (from the extension) open the classic view automatically. Both views read and write the same journal.
+The app at `/` is a rebuild for phone and desktop around prop firm accounts. The previous layout is kept at `/classic.html`, unchanged, and still handles **Connect trades** (TradingView paper imports), split fills and adding screenshots. Links from the extension (`?connect=` and `?draft=`) open in this app: past TradeSystem trades and Recorder on **Connections → TradeSystem**, a chart plan in the trade form. Both views read and write the same journal.
 
 - **Today:** today and this week, account counts, money in and out, accounts that need a look (near a breach, target reached, payout looks eligible), a dashboard that lists every active account (balance, P&L, today, drawdown left, daily loss left, target or payout progress; a table on wide screens, two-line rows on phones), and recent trades.
 - **Trades:** one list grouped by day, a month calendar with week totals, or a year of small months with a dot for every trading day. One filter for everything: dates, gamble trades (include, leave out, only), firms, accounts, the stage the account was in when traded, current account status, instruments. Trades without a setup can be tagged one after another with **Tag them**.
@@ -112,7 +112,7 @@ Check results against the platform. Only supported instruments are imported. Ide
 
 ### Import TradeSystem history
 
-Open [Import all historical trades](https://floejournal.com/?connect=history#trade-log) from the extension or choose **Connect trades → TradeSystem** outside demo mode. Use the same account ID as automatic capture. Paste one page of complete rows or add multiple TXT or TSV files, one page per file. You can also prepare CSV files using this format with Eastern exit dates and times, positive whole quantities and signed dollar amounts.
+Open [Import all historical trades](https://floejournal.com/?connect=history#trade-log) from the extension or choose **Connections → TradeSystem** outside demo mode (in the classic view, **Connect trades → TradeSystem**). Use the same account ID as automatic capture. Paste one page of complete rows or add multiple TXT or TSV files, one page per file. You can also prepare CSV files using this format with Eastern exit dates and times, positive whole quantities and signed dollar amounts.
 
 ```csv
 symbol,side,day,time,qty,pnl

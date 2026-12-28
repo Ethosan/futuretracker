@@ -127,94 +127,114 @@
   "firm": "tradeify",
   "blocked": "HTTP 403"
  },
+ "https://helpfutures.fundednext.com/en/articles/18568699-fundednext-futures-rapid-pro": {
+  "firm": "fundednext-futures",
+  "hash": "3aa09b1fa7942ad0",
+  "checked": "2026-12-29"
+ },
  "https://pacefutures.com/faq": {
   "firm": "pace",
-  "hash": "117f82e1a961c1b1",
+  "hash": "452e389f8354b354",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/labs": {
+  "firm": "pace",
+  "hash": "6a20988837f05686",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c40-100k-account-rules": {
   "firm": "pace",
-  "hash": "35f6caf4ea8f04fb",
+  "hash": "80e315a234da5f72",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c40-150k-account-rules": {
   "firm": "pace",
-  "hash": "8a3a315393095301",
+  "hash": "c2142adfca6724e4",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c40-25k-account-rules": {
   "firm": "pace",
-  "hash": "f2341b11f28288c8",
+  "hash": "55c9fb0fa74bc989",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c40-50k-account-rules": {
   "firm": "pace",
-  "hash": "03b194ec7db5a467",
+  "hash": "a6fbb22b8a7746a7",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c40-daily-payouts": {
   "firm": "pace",
-  "hash": "6fc328e39b525486",
+  "hash": "7712a0a830853c96",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c50-100k-account-rules": {
   "firm": "pace",
-  "hash": "3aa35d3485bde6c7",
+  "hash": "e3fb0827cc865863",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c50-150k-account-rules": {
   "firm": "pace",
-  "hash": "161110c4e65c49b5",
+  "hash": "508112554f3966fe",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c50-25k-account-rules": {
   "firm": "pace",
-  "hash": "7987d11d3e60acc0",
+  "hash": "dc506a2afa23d9ee",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=flex-c50-50k-account-rules": {
   "firm": "pace",
-  "hash": "64bf5ddc167bfc6e",
+  "hash": "01dc24bf12518a32",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=instant-100k-account-rules": {
   "firm": "pace",
-  "hash": "758f8f256b8275a6",
+  "hash": "486dd731d82e1639",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=instant-150k-account-rules": {
   "firm": "pace",
-  "hash": "37f9b120b8c013dc",
+  "hash": "d86f4def6be361fa",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=instant-25k-account-rules": {
   "firm": "pace",
-  "hash": "0fe828fbfc913618",
+  "hash": "2682956f9899aee0",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=instant-50k-account-rules": {
   "firm": "pace",
-  "hash": "3c49374cb562e290",
+  "hash": "9c9a9d870dff5d1f",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=pace-labs-drop-001": {
+  "firm": "pace",
+  "hash": "6198a04eeda39ad8",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=pace-labs-drop-002": {
+  "firm": "pace",
+  "hash": "f7b2d93897ad366b",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=standard-100k-account-rules": {
   "firm": "pace",
-  "hash": "170c481c88fd8245",
+  "hash": "b81a849aea9540b8",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=standard-150k-account-rules": {
   "firm": "pace",
-  "hash": "b18ed1e085fa5212",
+  "hash": "b0ccf122c0eb45ea",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=standard-25k-account-rules": {
   "firm": "pace",
-  "hash": "82c87ee285a53b75",
+  "hash": "9eb6a277df95178d",
   "checked": "2026-12-28"
  },
  "https://pacefutures.com/rules?article=standard-50k-account-rules": {
   "firm": "pace",
-  "hash": "9f3a9580ae4dcf9e",
+  "hash": "f300579732b0f972",
   "checked": "2026-12-28"
  },
  "https://support.lucidtrading.com/en/articles/12890029-lucidpro-evaluation-account": {
@@ -349,10 +369,5 @@
   "firm": "the5ers",
   "hash": "18546d41ac37cb7b",
   "checked": "2026-12-28"
- },
- "https://helpfutures.fundednext.com/en/articles/18568699-fundednext-futures-rapid-pro": {
-  "firm": "fundednext-futures",
-  "hash": "3aa09b1fa7942ad0",
-  "checked": "2026-12-29"
  }
 }

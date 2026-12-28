@@ -1,8 +1,10 @@
 import {updateCapture} from "../capture-health.js";
 import { getStore } from "../../state.js";
-import { app, journalKey } from "../store.js";
-import { esc, icon, usd } from "../ui.js";
-import { receive, receiver, onReceiver, checkExtension, setReceiving } from "../receiver.js";
+import { app, journalKey, ensureHeaders, refreshTrades } from "../store.js";
+import { esc, icon, usd, toast } from "../ui.js";
+import { setupHistory } from "../../import-history.js";
+import { tradeToRow } from "../../trade.js";
+import { receive, details, receiver, onReceiver, checkExtension, setReceiving } from "../receiver.js";
 import { reportFor, detectReport, reportKey } from "../../../extension/reports.js";
 import { projectLogin, tradovate, tradovateFeed, reconcile } from "../feeds.js";
 import { platformBadge } from "../marks.js";
@@ -72,6 +74,20 @@ function recorderStatus(){
 }
 onReceiver(recorderStatus);
 
+// Past trades, pasted or from files. The ids (ts-*) are the ones setupHistory works with on both layouts.
+const pastTrades=`<section id="source-ts" class="cx-history"><h2>Past trades</h2>
+  <p>Paste rows from Trade Explorer or add files, one account at a time. Trades you already have are skipped.</p>
+  <div class="cx-fields"><label>Account ID<input id="ts-name" maxlength="64" autocomplete="off" placeholder="Same ID as automatic capture"></label></div>
+  <div class="cx-fields"><label>Trades<textarea id="ts-rows" rows="4" placeholder="Paste complete rows"></textarea></label></div>
+  <div class="cx-row"><button type="button" class="cx-btn" id="ts-open">Add files</button><input type="file" id="ts-files" accept=".txt,.tsv,.csv" multiple hidden>
+  <button type="button" class="cx-btn" id="ts-clear" hidden>Clear files</button><output id="ts-files-info"></output></div>
+  <div class="cx-fields"><label>From<input id="ts-from" type="date"></label><label>Through<input id="ts-to" type="date"></label></div>
+  <button type="button" class="cx-btn" id="ts-reset" hidden>All dates</button>
+  <details><summary>Supported formats</summary><p>Complete English Trade Explorer or Trades rows, as text or TSV, one page per file. For CSV, use this header with Eastern exit times.</p>
+  <pre>symbol,side,day,time,qty,pnl\nMES,SHORT,2026-07-14,09:04:03,1,-6.25</pre></details>
+  <output id="ts-preview" aria-live="polite"></output><progress id="ts-progress" aria-label="Import progress" hidden></progress><output id="ts-result" role="status"></output>
+  <div class="cx-row"><button type="button" class="cx-btn primary" id="ts-import" disabled>Import all historical trades</button><button type="button" class="cx-btn" id="ts-cancel" hidden>Stop after this batch</button></div></section>`;
+
 export function renderConnections(root,arg){
   const selected=Object.hasOwn(sources,arg)?arg:"Tradovate";
   const key=journalKey(),store=app.demo?null:getStore();
@@ -89,7 +105,7 @@ export function renderConnections(root,arg){
     <h2>${labels[selected]}</h2><p>${hint}</p>
     ${selected==="TradingView"?link("Tradovate","I trade through Tradovate"):""}
     <div data-broker></div>
-    ${selected==="TradeSystem"?`<p data-recorder></p><div class="cx-row"><a class="cx-btn primary" href="/extension">Get Recorder</a>${button("check","Check again")}${!receiver.wanted?button("enable","Receive trades"):""}</div>`:`
+    ${selected==="TradeSystem"?`<p data-recorder></p><div class="cx-row"><a class="cx-btn primary" href="/extension">Get Recorder</a>${button("check","Check again")}${!receiver.wanted?button("enable","Receive trades"):""}</div>${pastTrades}`:`
     <form data-file>
     <label class="cx-drop">${icon("trades")} <strong data-filename>Choose a report</strong><small>CSV or TSV · One account · Up to 5 MB</small><input type="file" accept=".csv,.tsv,.txt" required></label>
     <div data-format class="cx-row"></div>
@@ -144,6 +160,14 @@ export function renderConnections(root,arg){
       }catch{msg("Save interrupted. Preview again to check which trades were saved.")}
     });
   }
+  if(selected==="TradeSystem")setupHistory({
+    $:id=>$("#"+id),toast,getStore,
+    state:{get trades(){return app.trades}},
+    enabled:()=>app.loaded && !app.demo,
+    hideMoney:()=>app.hideMoney,
+    prepare:async trades=>{await ensureHeaders();return trades.map(t=>tradeToRow(details(t)))},
+    render:refreshTrades
+  });
   const form=$("[data-file]");
   if(form){
     let source=selected,text="";

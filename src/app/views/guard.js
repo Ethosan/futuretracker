@@ -137,7 +137,7 @@ export function bindGuard(root,m){
     p.innerHTML='<div class="fg-stats">'+stat("New best day",money(s.best))+stat("Consistency",pct(s.share))+
       stat("Target balance",s.target?money(s.requiredBalance):"—")+stat("Still needed",money(s.remaining))+
       stat("After withdrawal",money(s.afterBalance))+stat("Room after payout",money(s.afterRoom))+
-      (r.split?stat("Your share",money(Math.round(amount*splitShare(r.split)*100)/100)):"")+'</div>'+
+      (/^\d+\/\d+$/.test(r.split)?stat("Your share",money(Math.round(amount*splitShare(r.split)*100)/100)):"")+'</div>'+
       (warnings.length?'<p class="fg-alert">'+warnings.join(" ")+'</p>':"");
   };
   get("sim-toggle").onclick=e=>{

@@ -43,7 +43,7 @@ export const FIRM_PRESETS = [
        "minPayout": 100,
        "payoutCap": 500,
        "maxPayouts": 5,
-       "rules": "Soft DLL starts $300, rises to $600 once balance reaches $10,600 (6% profit), next session. Payout every 3 days; min payout $100; cap $500/payout; max 5 payouts (gross $2,500), account closes on 5th approved payout. Must hold min balance $11,000 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: >50% of trades and profit from trades held >10s. No min trading days. No resets; no live path (does not count toward Elite Live)."
+       "rules": "Soft daily loss limit starts $300, rises to $600 once balance reaches $10,600 (6% profit), next session. Payout every 3 days. Minimum payout $100. Up to $500 per payout. Max 5 payouts (gross $2,500), account closes on 5th approved payout. Hold a balance of at least $11,000 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: more than 50% of trades and profit from trades held longer than 10 seconds. No minimum trading days. No resets. No live path (does not count toward Elite Live)."
       }
      },
      {
@@ -66,7 +66,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 1000,
        "maxPayouts": 5,
-       "rules": "Soft DLL starts $600, rises to $1,000 once balance reaches $26,500 (6% profit), next session. Payout every 3 days; min payout $250; cap $1,000/payout; max 5 payouts (gross $5,000), account closes on 5th approved payout. Must hold min balance $26,500 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: >50% of trades and profit from trades held >10s. No min trading days. No resets; no live path (does not count toward Elite Live)."
+       "rules": "Soft daily loss limit starts $600, rises to $1,000 once balance reaches $26,500 (6% profit), next session. Payout every 3 days. Minimum payout $250. Up to $1,000 per payout. Max 5 payouts (gross $5,000), account closes on 5th approved payout. Hold a balance of at least $26,500 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: more than 50% of trades and profit from trades held longer than 10 seconds. No minimum trading days. No resets. No live path (does not count toward Elite Live)."
       }
      },
      {
@@ -89,7 +89,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 1500,
        "maxPayouts": 5,
-       "rules": "Soft DLL starts $1,250, rises to $2,000 once balance reaches $53,000 (6% profit), next session. Payout every 3 days; min payout $500; cap $1,500/payout; max 5 payouts (gross $7,500), account closes on 5th approved payout. Must hold min balance $53,000 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: >50% of trades and profit from trades held >10s. No min trading days. No resets; no live path (does not count toward Elite Live)."
+       "rules": "Soft daily loss limit starts $1,250, rises to $2,000 once balance reaches $53,000 (6% profit), next session. Payout every 3 days. Minimum payout $500. Up to $1,500 per payout. Max 5 payouts (gross $7,500), account closes on 5th approved payout. Hold a balance of at least $53,000 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: more than 50% of trades and profit from trades held longer than 10 seconds. No minimum trading days. No resets. No live path (does not count toward Elite Live)."
       }
      },
      {
@@ -112,7 +112,7 @@ export const FIRM_PRESETS = [
        "minPayout": 1000,
        "payoutCap": 2000,
        "maxPayouts": 5,
-       "rules": "Soft DLL starts $2,500, rises to $3,500 once balance reaches $106,000 (6% profit), next session. Payout every 3 days; min payout $1,000; cap $2,000/payout; max 5 payouts (gross $10,000), account closes on 5th approved payout. Must hold min balance $104,500 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: >50% of trades and profit from trades held >10s. No min trading days. No resets; no live path (does not count toward Elite Live)."
+       "rules": "Soft daily loss limit starts $2,500, rises to $3,500 once balance reaches $106,000 (6% profit), next session. Payout every 3 days. Minimum payout $1,000. Up to $2,000 per payout. Max 5 payouts (gross $10,000), account closes on 5th approved payout. Hold a balance of at least $104,500 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: more than 50% of trades and profit from trades held longer than 10 seconds. No minimum trading days. No resets. No live path (does not count toward Elite Live)."
       }
      },
      {
@@ -135,7 +135,7 @@ export const FIRM_PRESETS = [
        "minPayout": 1500,
        "payoutCap": 2500,
        "maxPayouts": 5,
-       "rules": "Soft DLL starts $3,750, rises to $5,000 once balance reaches $159,000 (6% profit), next session. Payout every 3 days; min payout $1,500; cap $2,500/payout; max 5 payouts (gross $12,500), account closes on 5th approved payout. Must hold min balance $156,500 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: >50% of trades and profit from trades held >10s. No min trading days. No resets; no live path (does not count toward Elite Live)."
+       "rules": "Soft daily loss limit starts $3,750, rises to $5,000 once balance reaches $159,000 (6% profit), next session. Payout every 3 days. Minimum payout $1,500. Up to $2,500 per payout. Max 5 payouts (gross $12,500), account closes on 5th approved payout. Hold a balance of at least $156,500 until approval. Payout consistency 40% (best day vs profit since last payout; blocks request only). 10-second rule: more than 50% of trades and profit from trades held longer than 10 seconds. No minimum trading days. No resets. No live path (does not count toward Elite Live)."
       }
      }
     ]
@@ -173,7 +173,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 1250,
        "winningDayMin": 100,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $100); up to 50% of total profit, cap $1,250/payout (accounts bought on/after 2026-09-01; earlier: $1,250); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $100 each. Up to 50% of total profit, up to $1,250 per payout (accounts bought on/after 2026-09-01; earlier: $1,250). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -197,7 +197,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 2500,
        "winningDayMin": 150,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $150); up to 50% of total profit, cap $2,500/payout (accounts bought on/after 2026-09-01; earlier: $3,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $150 each. Up to 50% of total profit, up to $2,500 per payout (accounts bought on/after 2026-09-01; earlier: $3,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -221,7 +221,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 3500,
        "winningDayMin": 200,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $200); up to 50% of total profit, cap $3,500/payout (accounts bought on/after 2026-09-01; earlier: $4,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $200 each. Up to 50% of total profit, up to $3,500 per payout (accounts bought on/after 2026-09-01; earlier: $4,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -245,7 +245,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 4500,
        "winningDayMin": 250,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $250); up to 50% of total profit, cap $4,500/payout (accounts bought on/after 2026-09-01; earlier: $5,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $250 each. Up to 50% of total profit, up to $4,500 per payout (accounts bought on/after 2026-09-01; earlier: $5,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -269,7 +269,7 @@ export const FIRM_PRESETS = [
        "payoutMinDays": 5,
        "payoutCap": 10000,
        "winningDayMin": 750,
-       "rules": "Select Flex 300K: winning day >= $750; payout every 5 winning days; up to 50% of profit, max $10,000/payout; contracts start 3 minis/30 micros scaling to 16/160; locks at $300,100 once EOD balance reaches $308,100 (or on Flex payout approval). Min payout not stated."
+       "rules": "Select Flex 300K: a winning day is at least $750. Payout every 5 winning days. Up to 50% of profit, up to $10,000 per payout. Contract size starts at 3 minis or 30 micros and scales to 16 minis or 160 micros. Locks at $300,100 once end-of-day balance reaches $308,100 (or on Flex payout approval). Minimum payout not stated."
       }
      }
     ]
@@ -307,7 +307,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 1250,
        "winningDayMin": 100,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $100); up to 50% of total profit, cap $1,250/payout (accounts bought on/after 2026-09-01; earlier: $1,250); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $100 each. Up to 50% of total profit, up to $1,250 per payout (accounts bought on/after 2026-09-01; earlier: $1,250). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -331,7 +331,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 2500,
        "winningDayMin": 150,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $150); up to 50% of total profit, cap $2,500/payout (accounts bought on/after 2026-09-01; earlier: $3,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $150 each. Up to 50% of total profit, up to $2,500 per payout (accounts bought on/after 2026-09-01; earlier: $3,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -355,7 +355,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 3500,
        "winningDayMin": 200,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $200); up to 50% of total profit, cap $3,500/payout (accounts bought on/after 2026-09-01; earlier: $4,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $200 each. Up to 50% of total profit, up to $3,500 per payout (accounts bought on/after 2026-09-01; earlier: $4,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -379,7 +379,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 4500,
        "winningDayMin": 250,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $250); up to 50% of total profit, cap $4,500/payout (accounts bought on/after 2026-09-01; earlier: $5,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $250 each. Up to 50% of total profit, up to $4,500 per payout (accounts bought on/after 2026-09-01; earlier: $5,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      }
     ]
@@ -417,7 +417,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 1250,
        "winningDayMin": 100,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $100); up to 50% of total profit, cap $1,250/payout (accounts bought on/after 2026-09-01; earlier: $1,250); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $100 each. Up to 50% of total profit, up to $1,250 per payout (accounts bought on/after 2026-09-01; earlier: $1,250). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -441,7 +441,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 2000,
        "winningDayMin": 150,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $150); up to 50% of total profit, cap $2,000/payout (accounts bought on/after 2026-09-01; earlier: $3,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $150 each. Up to 50% of total profit, up to $2,000 per payout (accounts bought on/after 2026-09-01; earlier: $3,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -465,7 +465,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 3000,
        "winningDayMin": 200,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $200); up to 50% of total profit, cap $3,000/payout (accounts bought on/after 2026-09-01; earlier: $4,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $200 each. Up to 50% of total profit, up to $3,000 per payout (accounts bought on/after 2026-09-01; earlier: $4,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      },
      {
@@ -489,7 +489,7 @@ export const FIRM_PRESETS = [
        "minPayout": 250,
        "payoutCap": 4000,
        "winningDayMin": 250,
-       "rules": "Select Flex (5-day): payout every 5 winning days (winning day >= $250); up to 50% of total profit, cap $4,000/payout (accounts bought on/after 2026-09-01; earlier: $5,000); min payout $250; no buffer; no DLL; no funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
+       "rules": "Select Flex (5-day): payout every 5 winning days of at least $250 each. Up to 50% of total profit, up to $4,000 per payout (accounts bought on/after 2026-09-01; earlier: $5,000). Minimum payout $250. No buffer. No daily loss limit. No funded consistency. Positive net profit required each cycle after first payout. Live consideration after 3 payouts on one account or 10 total since last live transition."
       }
      }
     ]
@@ -520,7 +520,7 @@ export const FIRM_PRESETS = [
        "ddType": "static",
        "split": "70/80/90% chosen at checkout (10% of each payout to Live Fund; Tradeify gets remainder)",
        "minPayout": 200,
-       "rules": "Daily payouts any time, no cycle; min payout $200; no per-payout cap; up to $20,000 total payouts per account. Live Fund (10% share) capped $5,000; move to Miami Live at $20k gross on one account or $50k gross total (live starts with Live Fund balance, static DD, split over 2 accounts; all sim accounts close) or withdraw 50% of Live Fund instead. Max 5 funded at this size."
+       "rules": "Daily payouts any time, no cycle. Minimum payout $200. No per-payout cap. Up to $20,000 total payouts per account. Live Fund (10% share) capped $5,000. Move to Miami Live at $20k gross on one account or $50k gross total (live starts with Live Fund balance, static drawdown, split over 2 accounts; all sim accounts close) or withdraw 50% of Live Fund instead. Max 5 funded at this size."
       }
      },
      {
@@ -538,7 +538,7 @@ export const FIRM_PRESETS = [
        "ddType": "static",
        "split": "70/80/90% chosen at checkout (10% of each payout to Live Fund; Tradeify gets remainder)",
        "minPayout": 400,
-       "rules": "Daily payouts any time, no cycle; min payout $400; no per-payout cap; up to $20,000 total payouts per account. Live Fund (10% share) capped $5,000; move to Miami Live at $20k gross on one account or $50k gross total (live starts with Live Fund balance, static DD, split over 2 accounts; all sim accounts close) or withdraw 50% of Live Fund instead. Max 3 funded at this size."
+       "rules": "Daily payouts any time, no cycle. Minimum payout $400. No per-payout cap. Up to $20,000 total payouts per account. Live Fund (10% share) capped $5,000. Move to Miami Live at $20k gross on one account or $50k gross total (live starts with Live Fund balance, static drawdown, split over 2 accounts; all sim accounts close) or withdraw 50% of Live Fund instead. Max 3 funded at this size."
       }
      },
      {
@@ -556,7 +556,7 @@ export const FIRM_PRESETS = [
        "ddType": "static",
        "split": "70/80/90% chosen at checkout (10% of each payout to Live Fund; Tradeify gets remainder)",
        "minPayout": 600,
-       "rules": "Daily payouts any time, no cycle; min payout $600; no per-payout cap; up to $20,000 total payouts per account. Live Fund (10% share) capped $5,000; move to Miami Live at $20k gross on one account or $50k gross total (live starts with Live Fund balance, static DD, split over 2 accounts; all sim accounts close) or withdraw 50% of Live Fund instead. Max 2 funded at this size."
+       "rules": "Daily payouts any time, no cycle. Minimum payout $600. No per-payout cap. Up to $20,000 total payouts per account. Live Fund (10% share) capped $5,000. Move to Miami Live at $20k gross on one account or $50k gross total (live starts with Live Fund balance, static drawdown, split over 2 accounts; all sim accounts close) or withdraw 50% of Live Fund instead. Max 2 funded at this size."
       }
      }
     ]
@@ -590,7 +590,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 1000,
        "payoutCap": 1000,
-       "rules": "Profit goal $1,500 for payout 1, $1,000 for payout 2+ (resets each payout, no carryover). Progressive consistency 20% / 25% / 30% (payout 1/2/3+, best day vs goal). Min payout $1,000 (25K fixed at $1,000). Cap $1,000 payouts 1-3, $1,000 payout 4+. No min days. Soft DLL rises at 6% profit. May be moved to live after any payout (discretionary)."
+       "rules": "Profit goal $1,500 for payout 1, $1,000 from payout 2 (resets each payout, no carryover). Consistency limit (best day against the goal) of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Minimum payout $1,000 (25K fixed at $1,000). Up to $1,000 on every payout. No minimum days. Soft daily loss limit rises at 6% profit. May be moved to live after any payout (discretionary)."
       }
      },
      {
@@ -612,7 +612,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 1000,
        "payoutCap": 2000,
-       "rules": "Profit goal $3,000 for payout 1, $2,000 for payout 2+ (resets each payout, no carryover). Progressive consistency 20% / 25% / 30% (payout 1/2/3+, best day vs goal). Min payout $1,000 (25K fixed at $1,000). Cap $2,000 payouts 1-3, $2,500 payout 4+. No min days. Soft DLL rises at 6% profit. May be moved to live after any payout (discretionary)."
+       "rules": "Profit goal $3,000 for payout 1, $2,000 from payout 2 (resets each payout, no carryover). Consistency limit (best day against the goal) of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Minimum payout $1,000 (25K fixed at $1,000). Up to $2,000 on payouts 1 to 3, then $2,500 from payout 4. No minimum days. Soft daily loss limit rises at 6% profit. May be moved to live after any payout (discretionary)."
       }
      },
      {
@@ -634,7 +634,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 1000,
        "payoutCap": 2500,
-       "rules": "Profit goal $6,000 for payout 1, $3,500 for payout 2+ (resets each payout, no carryover). Progressive consistency 20% / 25% / 30% (payout 1/2/3+, best day vs goal). Min payout $1,000 (25K fixed at $1,000). Cap $2,500 payouts 1-3, $3,000 payout 4+. No min days. Soft DLL rises at 6% profit. May be moved to live after any payout (discretionary)."
+       "rules": "Profit goal $6,000 for payout 1, $3,500 from payout 2 (resets each payout, no carryover). Consistency limit (best day against the goal) of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Minimum payout $1,000 (25K fixed at $1,000). Up to $2,500 on payouts 1 to 3, then $3,000 from payout 4. No minimum days. Soft daily loss limit rises at 6% profit. May be moved to live after any payout (discretionary)."
       }
      },
      {
@@ -656,7 +656,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 1000,
        "payoutCap": 3000,
-       "rules": "Profit goal $9,000 for payout 1, $4,500 for payout 2+ (resets each payout, no carryover). Progressive consistency 20% / 25% / 30% (payout 1/2/3+, best day vs goal). Min payout $1,000 (25K fixed at $1,000). Cap $3,000 payouts 1-3, $3,500 payout 4+. No min days. Soft DLL rises at 6% profit. May be moved to live after any payout (discretionary)."
+       "rules": "Profit goal $9,000 for payout 1, $4,500 from payout 2 (resets each payout, no carryover). Consistency limit (best day against the goal) of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Minimum payout $1,000 (25K fixed at $1,000). Up to $3,000 on payouts 1 to 3, then $3,500 from payout 4. No minimum days. Soft daily loss limit rises at 6% profit. May be moved to live after any payout (discretionary)."
       }
      }
     ]
@@ -672,7 +672,7 @@ export const FIRM_PRESETS = [
     "id": "pace-standard",
     "name": "Standard",
     "type": "eval",
-    "notes": "Eval DLL counts closed + open losses 6 PM-6 PM ET; hit = positions closed, locked until 6 PM, account stays active. Live/sim-to-live transition not documented.",
+    "notes": "In the evaluation, the daily loss limit counts closed trades and open losses from 6 PM to 6 PM ET. Hitting it closes positions and locks trading until 6 PM; the account stays active.",
     "sources": [
      "https://pacefutures.com/rules?article=standard-25k-account-rules",
      "https://pacefutures.com/rules?article=standard-50k-account-rules",
@@ -689,7 +689,7 @@ export const FIRM_PRESETS = [
       "target": 1500,
       "dd": 1000,
       "ddType": "eod",
-      "lock": "Not stated. Page says funded drawdown 'upgrades to $1,000 after an EOD balance of $26,500' (same figure as listed; unclear).",
+      "lock": "Not stated",
       "dll": 600,
       "minDays": 1,
       "maxContracts": "1 mini / 10 micros",
@@ -704,7 +704,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1000,
        "lifetimeCap": 3000,
        "winningDayMin": 100,
-       "rules": "5 winning days >= $100 each; 35% consistency; min funded balance $26,500; min gross payout $250; gross = min(50% of eligible profit, per-payout cap [1000] (payout 1/2/3+), remaining lifetime cap); lifetime gross cap $3,000 then account closes as completed; split applied after cap. Up to 4 active funded at this size."
+       "rules": "5 winning days of at least $100 each. 35% consistency limit. Hold a funded balance of at least $26,500. Request at least $250 before the split. Take 50% of eligible profit, up to $1,000 each time, within what is left of the account's total. Total payouts of $3,000 before the split, then the account closes as completed. The split is applied after the cap. Up to 4 active funded accounts at this size. The daily loss limit rises to $1,000 for good after an end-of-day balance of $26,500, from the next session."
       }
      },
      {
@@ -716,7 +716,7 @@ export const FIRM_PRESETS = [
       "target": 3000,
       "dd": 2000,
       "ddType": "eod",
-      "lock": "Not stated. Page says funded drawdown 'upgrades to $2,000 after an EOD balance of $53,000' (same figure as listed; unclear).",
+      "lock": "Not stated",
       "dll": 1250,
       "minDays": 1,
       "maxContracts": "4 minis / 40 micros",
@@ -731,7 +731,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1000,
        "lifetimeCap": 4000,
        "winningDayMin": 150,
-       "rules": "5 winning days >= $150 each; 35% consistency; min funded balance $53,000; min gross payout $500; gross = min(50% of eligible profit, per-payout cap [1000, 1500, 1500] (payout 1/2/3+), remaining lifetime cap); lifetime gross cap $4,000 then account closes as completed; split applied after cap. Up to 4 active funded at this size."
+       "rules": "5 winning days of at least $150 each. 35% consistency limit. Hold a funded balance of at least $53,000. Request at least $500 before the split. Take 50% of eligible profit, up to $1,000 on payout 1 and $1,500 from payout 2, within what is left of the account's total. Total payouts of $4,000 before the split, then the account closes as completed. The split is applied after the cap. Up to 4 active funded accounts at this size. The daily loss limit rises to $2,000 for good after an end-of-day balance of $53,000, from the next session."
       }
      },
      {
@@ -743,7 +743,7 @@ export const FIRM_PRESETS = [
       "target": 6000,
       "dd": 3500,
       "ddType": "eod",
-      "lock": "Not stated. Page says funded drawdown 'upgrades to $3,500 after an EOD balance of $104,500' (same figure as listed; unclear).",
+      "lock": "Not stated",
       "dll": 2500,
       "minDays": 1,
       "maxContracts": "8 minis / 80 micros",
@@ -758,7 +758,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1250,
        "lifetimeCap": 5000,
        "winningDayMin": 200,
-       "rules": "5 winning days >= $200 each; 35% consistency; min funded balance $104,500; min gross payout $1,000; gross = min(50% of eligible profit, per-payout cap [1250, 1750, 2000] (payout 1/2/3+), remaining lifetime cap); lifetime gross cap $5,000 then account closes as completed; split applied after cap. Up to 4 active funded at this size."
+       "rules": "5 winning days of at least $200 each. 35% consistency limit. Hold a funded balance of at least $104,500. Request at least $1,000 before the split. Take 50% of eligible profit, up to $1,250 on payout 1, $1,750 on payout 2 and $2,000 from payout 3, within what is left of the account's total. Total payouts of $5,000 before the split, then the account closes as completed. The split is applied after the cap. Up to 4 active funded accounts at this size. The daily loss limit rises to $3,500 for good after an end-of-day balance of $106,000, from the next session."
       }
      },
      {
@@ -770,7 +770,7 @@ export const FIRM_PRESETS = [
       "target": 9000,
       "dd": 5000,
       "ddType": "eod",
-      "lock": "Not stated. Page says funded drawdown 'upgrades to $5,000 after an EOD balance of $159,000' (same figure as listed; unclear).",
+      "lock": "Not stated",
       "dll": 3750,
       "minDays": 1,
       "maxContracts": "12 minis / 120 micros",
@@ -785,7 +785,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1500,
        "lifetimeCap": 6000,
        "winningDayMin": 250,
-       "rules": "5 winning days >= $250 each; 35% consistency; min funded balance $156,500; min gross payout $1,000; gross = min(50% of eligible profit, per-payout cap [1500, 2000, 2500] (payout 1/2/3+), remaining lifetime cap); lifetime gross cap $6,000 then account closes as completed; split applied after cap. Up to 3 active funded at this size."
+       "rules": "5 winning days of at least $250 each. 35% consistency limit. Hold a funded balance of at least $156,500. Request at least $1,000 before the split. Take 50% of eligible profit, up to $1,500 on payout 1, $2,000 on payout 2 and $2,500 from payout 3, within what is left of the account's total. Total payouts of $6,000 before the split, then the account closes as completed. The split is applied after the cap. Up to 3 active funded accounts at this size. The daily loss limit rises to $5,000 for good after an end-of-day balance of $159,000, from the next session."
       }
      }
     ]
@@ -794,7 +794,7 @@ export const FIRM_PRESETS = [
     "id": "pace-flex-c40",
     "name": "FLEX C40",
     "type": "eval",
-    "notes": "Eval: no DLL, best day <= 40% of net profit (losing days count). Funded path 5-Day.",
+    "notes": "The evaluation has no daily loss limit, and your best day can be at most 40% of net profit (losing days count). Funded accounts follow the 5-Day path.",
     "sources": [
      "https://pacefutures.com/rules?article=flex-c40-25k-account-rules",
      "https://pacefutures.com/rules?article=flex-c40-50k-account-rules",
@@ -824,7 +824,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1000,
        "lifetimeCap": 3000,
        "winningDayMin": 100,
-       "rules": "5-Day funded: 5 winning days >= $100; min gross payout $250; gross = min(50% eligible profit, cap [1000] (payout 1/2/3+), remaining lifetime); lifetime gross cap $3,000 then closes as completed; no buffer. Scaling: start 1/10, max 2/20 at +$1,500 EOD profit. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $100 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,000 each time, within what is left of the account's total. Total payouts of $3,000 before the split, then the account closes as completed. No buffer. Contract size starts at 1 mini or 10 micros, then a maximum of 2 minis or 20 micros from $1,500 end-of-day profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      },
      {
@@ -849,7 +849,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1000,
        "lifetimeCap": 3500,
        "winningDayMin": 150,
-       "rules": "5-Day funded: 5 winning days >= $150; min gross payout $250; gross = min(50% eligible profit, cap [1000, 1250, 1250] (payout 1/2/3+), remaining lifetime); lifetime gross cap $3,500 then closes as completed; no buffer. Scaling: start 2/20; 3/30 at +$1,500; 4/40 at +$2,000. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $150 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,000 on payout 1 and $1,250 from payout 2, within what is left of the account's total. Total payouts of $3,500 before the split, then the account closes as completed. No buffer. Contract size starts at 2 minis or 20 micros, then 3 minis or 30 micros from $1,500 profit, then 4 minis or 40 micros from $2,000 profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      },
      {
@@ -874,7 +874,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1250,
        "lifetimeCap": 4000,
        "winningDayMin": 200,
-       "rules": "5-Day funded: 5 winning days >= $200; min gross payout $250; gross = min(50% eligible profit, cap [1250, 1250, 1500] (payout 1/2/3+), remaining lifetime); lifetime gross cap $4,000 then closes as completed; no buffer. Scaling: start 3/30; 4/40 at +$1,500; 5/50 at +$2,000; 8/80 at +$3,000. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $200 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,250 on payouts 1 and 2 and $1,500 from payout 3, within what is left of the account's total. Total payouts of $4,000 before the split, then the account closes as completed. No buffer. Contract size starts at 3 minis or 30 micros, then 4 minis or 40 micros from $1,500 profit, then 5 minis or 50 micros from $2,000 profit, then 8 minis or 80 micros from $3,000 profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      },
      {
@@ -899,7 +899,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1500,
        "lifetimeCap": 5000,
        "winningDayMin": 250,
-       "rules": "5-Day funded: 5 winning days >= $250; min gross payout $250; gross = min(50% eligible profit, cap [1500, 1750, 1750] (payout 1/2/3+), remaining lifetime); lifetime gross cap $5,000 then closes as completed; no buffer. Scaling: start 3/30; 4/40 +$1,500; 5/50 +$2,000; 8/80 +$3,000; 12/120 +$4,500. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $250 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,500 on payout 1 and $1,750 from payout 2, within what is left of the account's total. Total payouts of $5,000 before the split, then the account closes as completed. No buffer. Contract size starts at 3 minis or 30 micros, then 4 minis or 40 micros from $1,500 profit, then 5 minis or 50 micros from $2,000 profit, then 8 minis or 80 micros from $3,000 profit, then 12 minis or 120 micros from $4,500 profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      }
     ]
@@ -908,7 +908,7 @@ export const FIRM_PRESETS = [
     "id": "pace-flex-c50",
     "name": "FLEX C50",
     "type": "eval",
-    "notes": "Eval: no DLL, best day <= 50% of net profit. Funded path 5-Day.",
+    "notes": "The evaluation has no daily loss limit, and your best day can be at most 50% of net profit. Funded accounts follow the 5-Day path.",
     "sources": [
      "https://pacefutures.com/rules?article=flex-c50-25k-account-rules",
      "https://pacefutures.com/rules?article=flex-c50-50k-account-rules",
@@ -938,7 +938,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1000,
        "lifetimeCap": 3000,
        "winningDayMin": 100,
-       "rules": "5-Day funded: 5 winning days >= $100; min gross payout $250; gross = min(50% eligible profit, cap [1000] (payout 1/2/3+), remaining lifetime); lifetime gross cap $3,000 then closes as completed; no buffer. Scaling: start 1/10, max 2/20 at +$1,500 EOD profit. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $100 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,000 each time, within what is left of the account's total. Total payouts of $3,000 before the split, then the account closes as completed. No buffer. Contract size starts at 1 mini or 10 micros, then a maximum of 2 minis or 20 micros from $1,500 end-of-day profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      },
      {
@@ -963,7 +963,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1000,
        "lifetimeCap": 3500,
        "winningDayMin": 150,
-       "rules": "5-Day funded: 5 winning days >= $150; min gross payout $250; gross = min(50% eligible profit, cap [1000, 1250, 1250] (payout 1/2/3+), remaining lifetime); lifetime gross cap $3,500 then closes as completed; no buffer. Scaling: start 2/20; 3/30 at +$1,500; 4/40 at +$2,000. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $150 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,000 on payout 1 and $1,250 from payout 2, within what is left of the account's total. Total payouts of $3,500 before the split, then the account closes as completed. No buffer. Contract size starts at 2 minis or 20 micros, then 3 minis or 30 micros from $1,500 profit, then 4 minis or 40 micros from $2,000 profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      },
      {
@@ -988,7 +988,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1250,
        "lifetimeCap": 4000,
        "winningDayMin": 200,
-       "rules": "5-Day funded: 5 winning days >= $200; min gross payout $250; gross = min(50% eligible profit, cap [1250, 1250, 1500] (payout 1/2/3+), remaining lifetime); lifetime gross cap $4,000 then closes as completed; no buffer. Scaling: start 3/30; 4/40 at +$1,500; 5/50 at +$2,000; 8/80 at +$3,000. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $200 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,250 on payouts 1 and 2 and $1,500 from payout 3, within what is left of the account's total. Total payouts of $4,000 before the split, then the account closes as completed. No buffer. Contract size starts at 3 minis or 30 micros, then 4 minis or 40 micros from $1,500 profit, then 5 minis or 50 micros from $2,000 profit, then 8 minis or 80 micros from $3,000 profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      },
      {
@@ -1013,7 +1013,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1500,
        "lifetimeCap": 5000,
        "winningDayMin": 250,
-       "rules": "5-Day funded: 5 winning days >= $250; min gross payout $250; gross = min(50% eligible profit, cap [1500, 1750, 1750] (payout 1/2/3+), remaining lifetime); lifetime gross cap $5,000 then closes as completed; no buffer. Scaling: start 3/30; 4/40 +$1,500; 5/50 +$2,000; 8/80 +$3,000; 12/120 +$4,500. Funded DLL/consistency not stated."
+       "rules": "5-Day funded: 5 winning days of at least $250 each. Request at least $250 before the split. Take 50% of eligible profit, up to $1,500 on payout 1 and $1,750 from payout 2, within what is left of the account's total. Total payouts of $5,000 before the split, then the account closes as completed. No buffer. Contract size starts at 3 minis or 30 micros, then 4 minis or 40 micros from $1,500 profit, then 5 minis or 50 micros from $2,000 profit, then 8 minis or 80 micros from $3,000 profit, then 12 minis or 120 micros from $4,500 profit. The firm doesn't state a funded daily loss or consistency limit."
       }
      }
     ]
@@ -1022,7 +1022,7 @@ export const FIRM_PRESETS = [
     "id": "pace-flex-daily",
     "name": "FLEX Daily",
     "type": "eval",
-    "notes": "Price and reset not shown anywhere on the site; FAQ program list omits FLEX Daily, so it may not be on sale. Funded DLL not separately stated.",
+    "notes": "Price and reset not shown anywhere on the site; FAQ program list omits FLEX Daily, so it may not be on sale. A funded daily loss limit is not separately stated.",
     "sources": [
      "https://pacefutures.com/rules?article=flex-c40-daily-payouts",
      "https://pacefutures.com/faq"
@@ -1049,7 +1049,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 750,
        "lifetimeCap": 3000,
-       "rules": "Daily payouts on any day balance is above buffer $26,100; min payout $500; cap $750/payout; lifetime cap $3,000; best day <= 40% of profit since last payout; no min days. Scaling: start 1/10; 2/20 at +$1,100."
+       "rules": "Payouts on any day your balance is above the $26,100 buffer. Minimum payout $500. Up to $750 per payout. $3,000 in total payouts. Best day at most 40% of profit since last payout. No minimum days. Contract size starts at 1 mini or 10 micros, then 2 minis or 20 micros from $1,100 profit."
       }
      },
      {
@@ -1073,7 +1073,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 1500,
        "lifetimeCap": 6000,
-       "rules": "Daily payouts on any day balance is above buffer $52,100; min payout $500; cap $1,500/payout; lifetime cap $6,000; best day <= 40% of profit since last payout; no min days. Scaling: start 1/10; 2/20 at +$1,050; 4/40 at +$2,100."
+       "rules": "Payouts on any day your balance is above the $52,100 buffer. Minimum payout $500. Up to $1,500 per payout. $6,000 in total payouts. Best day at most 40% of profit since last payout. No minimum days. Contract size starts at 1 mini or 10 micros, then 2 minis or 20 micros from $1,050 profit, then 4 minis or 40 micros from $2,100 profit."
       }
      },
      {
@@ -1097,7 +1097,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 1500,
        "lifetimeCap": 6000,
-       "rules": "Daily payouts on any day balance is above buffer $103,100; min payout $500; cap $1,500/payout; lifetime cap $6,000; best day <= 40% of profit since last payout; no min days. Scaling: start 1/10; 3/30 at +$1,550; 6/60 at +$3,100."
+       "rules": "Payouts on any day your balance is above the $103,100 buffer. Minimum payout $500. Up to $1,500 per payout. $6,000 in total payouts. Best day at most 40% of profit since last payout. No minimum days. Contract size starts at 1 mini or 10 micros, then 3 minis or 30 micros from $1,550 profit, then 6 minis or 60 micros from $3,100 profit."
       }
      },
      {
@@ -1121,7 +1121,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 1950,
        "lifetimeCap": 7800,
-       "rules": "Daily payouts on any day balance is above buffer $154,600; min payout $500; cap $1,950/payout; lifetime cap $7,800; best day <= 40% of profit since last payout; no min days. Scaling: start 1/10; 5/50 at +$2,300; 10/100 at +$4,600."
+       "rules": "Payouts on any day your balance is above the $154,600 buffer. Minimum payout $500. Up to $1,950 per payout. $7,800 in total payouts. Best day at most 40% of profit since last payout. No minimum days. Contract size starts at 1 mini or 10 micros, then 5 minis or 50 micros from $2,300 profit, then 10 minis or 100 micros from $4,600 profit."
       }
      }
     ]
@@ -1130,7 +1130,7 @@ export const FIRM_PRESETS = [
     "id": "pace-instant",
     "name": "Instant (Direct Funded)",
     "type": "instant",
-    "notes": "No evaluation, no resets. 50K page: DLL upgrades to $2,000 after EOD $53,000 (permanent).",
+    "notes": "No evaluation and no resets. Hitting the daily loss limit ends the account.",
     "sources": [
      "https://pacefutures.com/rules?article=instant-25k-account-rules",
      "https://pacefutures.com/rules?article=instant-50k-account-rules",
@@ -1145,7 +1145,7 @@ export const FIRM_PRESETS = [
       "activationFee": 0,
       "dd": 1000,
       "ddType": "eod",
-      "lock": "Not stated (page mentions an 'upgrade' at start+6% EOD balance; unclear whether drawdown or DLL)",
+      "lock": "Not stated",
       "dll": 600,
       "consistency": 20,
       "maxContracts": "1 mini / 10 micros",
@@ -1158,7 +1158,7 @@ export const FIRM_PRESETS = [
        "minPayout": 1000,
        "payoutCap": 1000,
        "lifetimeCap": 3000,
-       "rules": "Fresh-profit goal 2,000 (payout 1) then 2,000 (payout 2+); consistency 20%/25%/30% (payout 1/2/3+); min gross payout $1,000; gross = min(50% eligible profit, cap [1000], remaining lifetime); lifetime gross cap $3,000 then closes as completed; buffer required (amount not stated)."
+       "rules": "$2,000 of new profit before every payout. Consistency limit of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Request at least $1,000 before the split. Take 50% of eligible profit, up to $1,000 each time, within what is left of the account's total. Total payouts of $3,000 before the split, then the account closes as completed. A buffer is required, but the firm doesn't state how much."
       }
      },
      {
@@ -1168,7 +1168,7 @@ export const FIRM_PRESETS = [
       "activationFee": 0,
       "dd": 2000,
       "ddType": "eod",
-      "lock": "Not stated (page mentions an 'upgrade' at start+6% EOD balance; unclear whether drawdown or DLL)",
+      "lock": "Not stated",
       "dll": 1250,
       "consistency": 20,
       "maxContracts": "4 minis / 40 micros",
@@ -1181,7 +1181,7 @@ export const FIRM_PRESETS = [
        "minPayout": 1000,
        "payoutCap": 1000,
        "lifetimeCap": 3000,
-       "rules": "Fresh-profit goal 3,000 (payout 1) then 2,000 (payout 2+); consistency 20%/25%/30% (payout 1/2/3+); min gross payout $1,000; gross = min(50% eligible profit, cap [1000], remaining lifetime); lifetime gross cap $3,000 then closes as completed; buffer required (amount not stated)."
+       "rules": "$3,000 of new profit before payout 1, then $2,000 before each later payout. Consistency limit of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Request at least $1,000 before the split. Take 50% of eligible profit, up to $1,000 each time, within what is left of the account's total. Total payouts of $3,000 before the split, then the account closes as completed. A buffer is required, but the firm doesn't state how much. The daily loss limit rises to $2,000 for good after an end-of-day balance of $53,000, from the next session."
       }
      },
      {
@@ -1191,7 +1191,7 @@ export const FIRM_PRESETS = [
       "activationFee": 0,
       "dd": 4000,
       "ddType": "eod",
-      "lock": "Not stated (page mentions an 'upgrade' at start+6% EOD balance; unclear whether drawdown or DLL)",
+      "lock": "Not stated",
       "dll": 2500,
       "consistency": 20,
       "maxContracts": "8 minis / 80 micros",
@@ -1204,7 +1204,7 @@ export const FIRM_PRESETS = [
        "minPayout": 1000,
        "payoutCap": 1250,
        "lifetimeCap": 4000,
-       "rules": "Fresh-profit goal 6,000 (payout 1) then 3,500 (payout 2+); consistency 20%/25%/30% (payout 1/2/3+); min gross payout $1,000; gross = min(50% eligible profit, cap [1250, 1250, 1500], remaining lifetime); lifetime gross cap $4,000 then closes as completed; buffer required (amount not stated)."
+       "rules": "$6,000 of new profit before payout 1, then $3,500 before each later payout. Consistency limit of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Request at least $1,000 before the split. Take 50% of eligible profit, up to $1,250 on payouts 1 and 2 and $1,500 from payout 3, within what is left of the account's total. Total payouts of $4,000 before the split, then the account closes as completed. A buffer is required, but the firm doesn't state how much. The daily loss limit rises to $4,000 for good after an end-of-day balance of $106,000, from the next session."
       }
      },
      {
@@ -1214,7 +1214,7 @@ export const FIRM_PRESETS = [
       "activationFee": 0,
       "dd": 5250,
       "ddType": "eod",
-      "lock": "Not stated (page mentions an 'upgrade' at start+6% EOD balance; unclear whether drawdown or DLL)",
+      "lock": "Not stated",
       "dll": 3000,
       "consistency": 20,
       "maxContracts": "12 minis / 120 micros",
@@ -1227,7 +1227,77 @@ export const FIRM_PRESETS = [
        "minPayout": 1000,
        "payoutCap": 1500,
        "lifetimeCap": 5000,
-       "rules": "Fresh-profit goal 9,000 (payout 1) then 4,500 (payout 2+); consistency 20%/25%/30% (payout 1/2/3+); min gross payout $1,000; gross = min(50% eligible profit, cap [1500, 1750, 1750], remaining lifetime); lifetime gross cap $5,000 then closes as completed; buffer required (amount not stated)."
+       "rules": "$9,000 of new profit before payout 1, then $4,500 before each later payout. Consistency limit of 20% on payout 1, 25% on payout 2 and 30% from payout 3. Request at least $1,000 before the split. Take 50% of eligible profit, up to $1,500 on payout 1 and $1,750 from payout 2, within what is left of the account's total. Total payouts of $5,000 before the split, then the account closes as completed. A buffer is required, but the firm doesn't state how much. The daily loss limit rises to $5,250 for good after an end-of-day balance of $159,000, from the next session."
+      }
+     }
+    ]
+   },
+   {
+    "id": "pace-labs-drop-001",
+    "name": "Labs Drop 001",
+    "checked": "2026-12-29",
+    "type": "eval",
+    "notes": "One-time fee, micros only, no resets. Pass by closing flat above the target. No minimum days or consistency limit in the evaluation. Drops can sell out or end.",
+    "sources": [
+     "https://pacefutures.com/rules?article=pace-labs-drop-001",
+     "https://pacefutures.com/labs"
+    ],
+    "sizes": [
+     {
+      "size": 10000,
+      "price": 199,
+      "billing": "one-time",
+      "activationFee": 0,
+      "target": 1000,
+      "dd": 1000,
+      "ddType": "eod",
+      "lock": "Never locks in evaluation or once funded. It keeps following your highest end-of-day balance.",
+      "dll": 600,
+      "maxContracts": "4 micros",
+      "funded": {
+       "start": 10000,
+       "dd": 1000,
+       "ddType": "eod",
+       "neverLocks": true,
+       "dll": 600,
+       "split": "35% to 100%",
+       "reviewPayout": true,
+       "rules": "No profit target and no minimum days once funded. No payout cap and no minimum request. One open request at a time, paid the same day. Your share grows with total profit: 35% from $0, 50% from $1,000, 75% from $2,000 and 100% from $5,000. The firm doesn't say how the shares combine across those steps. The drawdown never locks. A payout that takes the balance down to the drawdown floor closes the account. ID and tax checks and a payout method are needed before the first payout. Contract size starts at 1 micro, then 2 micros from $200 profit, 3 micros from $500 and 4 micros from $1,000."
+      }
+     }
+    ]
+   },
+   {
+    "id": "pace-labs-drop-002",
+    "name": "Labs Drop 002 (coming soon)",
+    "checked": "2026-12-29",
+    "type": "eval",
+    "notes": "Not on sale when checked: Pace's Labs page says coming soon, with terms to be announced. These figures come from its help article and could change. One-time fee, micros only, no resets. Pass by closing flat above the target. No minimum days or consistency limit in the evaluation. Drops can sell out or end.",
+    "sources": [
+     "https://pacefutures.com/rules?article=pace-labs-drop-002",
+     "https://pacefutures.com/labs"
+    ],
+    "sizes": [
+     {
+      "size": 25000,
+      "price": 299,
+      "billing": "one-time",
+      "activationFee": 0,
+      "target": 2500,
+      "dd": 2500,
+      "ddType": "eod",
+      "lock": "Never locks in evaluation or once funded. It keeps following your highest end-of-day balance.",
+      "dll": 1500,
+      "maxContracts": "10 micros",
+      "funded": {
+       "start": 25000,
+       "dd": 2500,
+       "ddType": "eod",
+       "neverLocks": true,
+       "dll": 1500,
+       "split": "35% to 100%",
+       "reviewPayout": true,
+       "rules": "No profit target and no minimum days once funded. No payout cap and no minimum request. One open request at a time, paid the same day. Your share grows with total profit: 35% from $0, 50% from $2,500, 75% from $5,000 and 100% from $12,500. The firm doesn't say how the shares combine across those steps. The drawdown never locks. A payout that takes the balance down to the drawdown floor closes the account. ID and tax checks and a payout method are needed before the first payout. Contract size starts at 2 micros, then 5 micros from $500 profit, 7 micros from $1,250 and 10 micros from $2,500."
       }
      }
     ]
@@ -1272,7 +1342,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 1000,
        "maxPayouts": 5,
        "winningDayMin": 100,
-       "rules": "5 trading days each >= $100 profit per cycle (resets after payout) and positive net profit for cycle; min request $500; max 50% of profit up to $1,000/request (does not increase); no buffer; no funded consistency; max 5 payouts then moves live. Scaling plan in funded (see notes)."
+       "rules": "5 trading days of at least $100 profit each per cycle (resets after payout) and positive net profit for cycle. Minimum request $500. Max 50% of profit up to $1,000 per request (does not increase). No buffer. No funded consistency. Max 5 payouts then moves live. Scaling plan in funded (see notes)."
       }
      },
      {
@@ -1296,7 +1366,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 2000,
        "maxPayouts": 5,
        "winningDayMin": 150,
-       "rules": "5 trading days each >= $150 profit per cycle (resets after payout) and positive net profit for cycle; min request $500; max 50% of profit up to $2,000/request (does not increase); no buffer; no funded consistency; max 5 payouts then moves live. Scaling plan in funded (see notes)."
+       "rules": "5 trading days of at least $150 profit each per cycle (resets after payout) and positive net profit for cycle. Minimum request $500. Max 50% of profit up to $2,000 per request (does not increase). No buffer. No funded consistency. Max 5 payouts then moves live. Scaling plan in funded (see notes)."
       }
      },
      {
@@ -1320,7 +1390,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 2500,
        "maxPayouts": 5,
        "winningDayMin": 200,
-       "rules": "5 trading days each >= $200 profit per cycle (resets after payout) and positive net profit for cycle; min request $500; max 50% of profit up to $2,500/request (does not increase); no buffer; no funded consistency; max 5 payouts then moves live. Scaling plan in funded (see notes)."
+       "rules": "5 trading days of at least $200 profit each per cycle (resets after payout) and positive net profit for cycle. Minimum request $500. Max 50% of profit up to $2,500 per request (does not increase). No buffer. No funded consistency. Max 5 payouts then moves live. Scaling plan in funded (see notes)."
       }
      },
      {
@@ -1344,7 +1414,7 @@ export const FIRM_PRESETS = [
        "payoutCap": 3000,
        "maxPayouts": 5,
        "winningDayMin": 250,
-       "rules": "5 trading days each >= $250 profit per cycle (resets after payout) and positive net profit for cycle; min request $500; max 50% of profit up to $3,000/request (does not increase); no buffer; no funded consistency; max 5 payouts then moves live. Scaling plan in funded (see notes)."
+       "rules": "5 trading days of at least $250 profit each per cycle (resets after payout) and positive net profit for cycle. Minimum request $500. Max 50% of profit up to $3,000 per request (does not increase). No buffer. No funded consistency. Max 5 payouts then moves live. Scaling plan in funded (see notes)."
       }
      }
     ]
@@ -1380,7 +1450,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 500,
        "payoutCap": 1000,
-       "rules": "Buffer $26,100 (initial MLL + $100; payouts can't come from it). Min profit goal $250 per cycle; best day <= 40% of cycle profit; min request $500; max $1,000 payout 1, $1,500 payout 2+; request any day once eligible; goal/consistency/buffer reset after each payout. Optional DLL: fixed $600 or scaling (60% of peak EOD balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
+       "rules": "Buffer $26,100 (starting max loss + $100; payouts can't come from it). Minimum profit goal $250 per cycle. Best day at most 40% of cycle profit. Minimum request $500. Up to $1,000 on payout 1, then $1,500 from payout 2. Request any day once eligible. Goal/consistency/buffer reset after each payout. Optional daily loss limit: fixed $600 or scaling (60% of peak end-of-day balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
       }
      },
      {
@@ -1403,7 +1473,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 500,
        "payoutCap": 2000,
-       "rules": "Buffer $52,100 (initial MLL + $100; payouts can't come from it). Min profit goal $500 per cycle; best day <= 40% of cycle profit; min request $500; max $2,000 payout 1, $2,500 payout 2+; request any day once eligible; goal/consistency/buffer reset after each payout. Optional DLL: fixed $1,200 or scaling (60% of peak EOD balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
+       "rules": "Buffer $52,100 (starting max loss + $100; payouts can't come from it). Minimum profit goal $500 per cycle. Best day at most 40% of cycle profit. Minimum request $500. Up to $2,000 on payout 1, then $2,500 from payout 2. Request any day once eligible. Goal/consistency/buffer reset after each payout. Optional daily loss limit: fixed $1,200 or scaling (60% of peak end-of-day balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
       }
      },
      {
@@ -1426,7 +1496,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 500,
        "payoutCap": 2500,
-       "rules": "Buffer $103,100 (initial MLL + $100; payouts can't come from it). Min profit goal $750 per cycle; best day <= 40% of cycle profit; min request $500; max $2,500 payout 1, $3,000 payout 2+; request any day once eligible; goal/consistency/buffer reset after each payout. Optional DLL: fixed $1,800 or scaling (60% of peak EOD balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
+       "rules": "Buffer $103,100 (starting max loss + $100; payouts can't come from it). Minimum profit goal $750 per cycle. Best day at most 40% of cycle profit. Minimum request $500. Up to $2,500 on payout 1, then $3,000 from payout 2. Request any day once eligible. Goal/consistency/buffer reset after each payout. Optional daily loss limit: fixed $1,800 or scaling (60% of peak end-of-day balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
       }
      },
      {
@@ -1449,7 +1519,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "minPayout": 500,
        "payoutCap": 3000,
-       "rules": "Buffer $154,600 (initial MLL + $100; payouts can't come from it). Min profit goal $1,000 per cycle; best day <= 40% of cycle profit; min request $500; max $3,000 payout 1, $3,500 payout 2+; request any day once eligible; goal/consistency/buffer reset after each payout. Optional DLL: fixed $2,700 or scaling (60% of peak EOD balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
+       "rules": "Buffer $154,600 (starting max loss + $100; payouts can't come from it). Minimum profit goal $1,000 per cycle. Best day at most 40% of cycle profit. Minimum request $500. Up to $3,000 on payout 1, then $3,500 from payout 2. Request any day once eligible. Goal/consistency/buffer reset after each payout. Optional daily loss limit: fixed $2,700 or scaling (60% of peak end-of-day balance). No scaling plan (full size immediately). Live after Payout 5 (per New Live Structure). Accounts bought/reset before 2025-11-28 keep 100% of first $10k."
       }
      }
     ]
@@ -1482,7 +1552,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "payoutMinDays": 0,
        "minPayout": 500,
-       "rules": "Buffer $26,100 (initial MLL + $100). Payout any day once above buffer and net profit since last payout positive; min $500; max = profit above buffer, no per-request cap. Reaching max daily sim profit $6,000 moves account live automatically. No funded consistency."
+       "rules": "Buffer $26,100 (starting max loss + $100). Payout any day once above buffer and net profit since last payout positive. Minimum $500. Take any profit above the buffer, with no cap per request. Reaching max daily sim profit $6,000 moves account live automatically. No funded consistency."
       }
      },
      {
@@ -1501,7 +1571,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "payoutMinDays": 0,
        "minPayout": 500,
-       "rules": "Buffer $52,100 (initial MLL + $100). Payout any day once above buffer and net profit since last payout positive; min $500; max = profit above buffer, no per-request cap. Reaching max daily sim profit $8,000 moves account live automatically. No funded consistency."
+       "rules": "Buffer $52,100 (starting max loss + $100). Payout any day once above buffer and net profit since last payout positive. Minimum $500. Take any profit above the buffer, with no cap per request. Reaching max daily sim profit $8,000 moves account live automatically. No funded consistency."
       }
      },
      {
@@ -1520,7 +1590,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "payoutMinDays": 0,
        "minPayout": 500,
-       "rules": "Buffer $103,100 (initial MLL + $100). Payout any day once above buffer and net profit since last payout positive; min $500; max = profit above buffer, no per-request cap. Reaching max daily sim profit $10,000 moves account live automatically. No funded consistency."
+       "rules": "Buffer $103,100 (starting max loss + $100). Payout any day once above buffer and net profit since last payout positive. Minimum $500. Take any profit above the buffer, with no cap per request. Reaching max daily sim profit $10,000 moves account live automatically. No funded consistency."
       }
      },
      {
@@ -1539,7 +1609,7 @@ export const FIRM_PRESETS = [
        "split": "90/10",
        "payoutMinDays": 0,
        "minPayout": 500,
-       "rules": "Buffer $154,600 (initial MLL + $100). Payout any day once above buffer and net profit since last payout positive; min $500; max = profit above buffer, no per-request cap. Reaching max daily sim profit $12,000 moves account live automatically. No funded consistency."
+       "rules": "Buffer $154,600 (starting max loss + $100). Payout any day once above buffer and net profit since last payout positive. Minimum $500. Take any profit above the buffer, with no cap per request. Reaching max daily sim profit $12,000 moves account live automatically. No funded consistency."
       }
      }
     ]
@@ -1573,7 +1643,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 1000,
        "maxPayouts": 5,
-       "rules": "Profit goal $1,500 (payout 1), $1,250 (payout 2+), resets to $0 after each payout; best day <= 20% of cycle profit; min request $500; max $1,000 payouts 1-3, $1,000 payouts 4-5; live after Payout 5. DLL fixed or scaling (60% of peak EOD) where offered."
+       "rules": "Profit goal $1,500 for payout 1, then $1,250 from payout 2, resets to $0 after each payout. Best day at most 20% of cycle profit. Minimum request $500. Up to $1,000 on payouts 1 to 5. Live after Payout 5. Daily loss limit fixed or scaling (60% of peak end-of-day) where offered."
       }
      },
      {
@@ -1595,7 +1665,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 2000,
        "maxPayouts": 5,
-       "rules": "Profit goal $3,000 (payout 1), $2,500 (payout 2+), resets to $0 after each payout; best day <= 20% of cycle profit; min request $500; max $2,000 payouts 1-3, $2,500 payouts 4-5; live after Payout 5. DLL fixed or scaling (60% of peak EOD) where offered."
+       "rules": "Profit goal $3,000 for payout 1, then $2,500 from payout 2, resets to $0 after each payout. Best day at most 20% of cycle profit. Minimum request $500. Up to $2,000 on payouts 1 to 3, then $2,500 on payouts 4 and 5. Live after Payout 5. Daily loss limit fixed or scaling (60% of peak end-of-day) where offered."
       }
      },
      {
@@ -1617,7 +1687,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 2500,
        "maxPayouts": 5,
-       "rules": "Profit goal $6,000 (payout 1), $3,500 (payout 2+), resets to $0 after each payout; best day <= 20% of cycle profit; min request $500; max $2,500 payouts 1-3, $3,000 payouts 4-5; live after Payout 5. DLL fixed or scaling (60% of peak EOD) where offered."
+       "rules": "Profit goal $6,000 for payout 1, then $3,500 from payout 2, resets to $0 after each payout. Best day at most 20% of cycle profit. Minimum request $500. Up to $2,500 on payouts 1 to 3, then $3,000 on payouts 4 and 5. Live after Payout 5. Daily loss limit fixed or scaling (60% of peak end-of-day) where offered."
       }
      },
      {
@@ -1639,7 +1709,7 @@ export const FIRM_PRESETS = [
        "minPayout": 500,
        "payoutCap": 3000,
        "maxPayouts": 5,
-       "rules": "Profit goal $9,000 (payout 1), $4,500 (payout 2+), resets to $0 after each payout; best day <= 20% of cycle profit; min request $500; max $3,000 payouts 1-3, $3,500 payouts 4-5; live after Payout 5. DLL fixed or scaling (60% of peak EOD) where offered."
+       "rules": "Profit goal $9,000 for payout 1, then $4,500 from payout 2, resets to $0 after each payout. Best day at most 20% of cycle profit. Minimum request $500. Up to $3,000 on payouts 1 to 3, then $3,500 on payouts 4 and 5. Live after Payout 5. Daily loss limit fixed or scaling (60% of peak end-of-day) where offered."
       }
      }
     ]

@@ -126,7 +126,7 @@ export function openAccountSheet(existing = null, onSaved) {
     const e = r?.eval || {};
     const plan = c.preset && planById(a.firm, c.v);
     const facts = r
-      ? [["Profit target", money1(e.target)], ["Drawdown", e.dd ? `${money1(e.dd)} ${{ eod: "end of day", intraday: "intraday", static: "static" }[e.ddType] || ""}` : "None"], ["Daily loss", plan && r.funded?.reviewPayout && !e.dll ? "Check plan" : money1(e.dll)], ["Price", plan && r.funded?.reviewPayout ? "Check firm" : money1(r.price ?? c.saved?.price)]]
+      ? [["Profit target", money1(e.target)], ["Drawdown", e.dd ? `${money1(e.dd)} ${{ eod: "end of day", intraday: "intraday", static: "static" }[e.ddType] || ""}` : "None"], ["Daily loss", plan && r.funded?.reviewPayout && !e.dll ? "Check plan" : money1(e.dll)], ["Price", plan && r.funded?.reviewPayout && r.price == null ? "Check firm" : money1(r.price ?? c.saved?.price)]]
       : [];
     return `<div class="wiz-card-in"><span class="wiz-kind">${esc(c.kind)}</span><h4>${esc(c.l)}</h4>
       ${c.sizes.length > 1 ? `<div class="wiz-sizes">${c.sizes.map((z) => `<button type="button" data-size-pick="${z}" aria-pressed="${z === size}">${shortSize(z)}</button>`).join("")}</div>` : ""}

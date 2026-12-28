@@ -81,7 +81,16 @@ export async function writeHistory(store, trades, active, progress) {
   return { saved, queued, total, duplicates: trades.length - total };
 }
 
-export function setupHistory({ $, state, enabled, getStore, render, toast }) {
+export function setupHistory({
+  $,
+  state,
+  enabled,
+  getStore,
+  render,
+  toast,
+  prepare = (trades) => trades,
+  hideMoney = () => false,
+}) {
   const field = (name) => $("ts-" + name);
   const button = field("import"),
     preview = field("preview"),
@@ -134,7 +143,9 @@ export function setupHistory({ $, state, enabled, getStore, render, toast }) {
       const first = trades[0]?.date,
         last = trades.at(-1)?.date;
       preview.textContent = [
-        trades.length + " new · " + amount + " net P&L",
+        trades.length +
+          " new" +
+          (hideMoney() ? "" : " · " + amount + " net P&L"),
         first === last ? first : first + " — " + last,
         [
           duplicates &&
@@ -212,10 +223,10 @@ export function setupHistory({ $, state, enabled, getStore, render, toast }) {
     try {
       const outcome = await navigator.locks.request(
         "floe-import",
-        () =>
+        async () =>
           writeHistory(
             store,
-            snapshot.trades,
+            await prepare(snapshot.trades),
             () => !stop && store === getStore(),
             ({ batch, pending, saved, total }) => {
               if (store !== getStore()) return;

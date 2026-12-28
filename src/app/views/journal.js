@@ -19,6 +19,7 @@ import { openFilterSheet } from "../sheets/filters.js";
 import { openQuickTag } from "../sheets/quicktag.js";
 import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
 import { formatDate } from "../../intl.js";
+import { showImage } from "../../screenshots.js";
 
 const masked = format => (...args) => app.hideMoney ? "•••" : format(...args);
 const usd = masked(dollars), money = masked(amount), compact = masked(shortAmount);
@@ -142,7 +143,7 @@ export function openTradeDetail(id) {
     <button class="btn primary trade-share" data-card>Share trade</button>
     ${tags.length ? `<div class="chips wrap tags">${tags.map((x) => `<span class="chip static">${esc(x)}</span>`).join("")}</div>` : ""}
     ${splitList(t.signals).length ? `<div class="chips wrap tags sig-tags" aria-label="Signals">${splitList(t.signals).map((x) => `<span class="chip static sig">${esc(x)}</span>`).join("")}</div>` : ""}
-    ${t.chart && /^https:\/\//.test(t.chart) ? `<a href="${esc(t.chart)}" target="_blank" rel="noopener noreferrer"><img src="${esc(t.chart)}" alt="Chart for this trade" class="td-chart" loading="lazy"></a>` : ""}
+    ${t.chart && /^https:\/\//.test(t.chart) ? `<a href="${esc(t.chart)}" target="_blank" rel="noopener noreferrer"><img src="${esc(t.chart)}" alt="Chart for this trade" class="td-chart" loading="lazy"></a>` : t.chart ? `<img alt="Chart for this trade" class="td-chart" data-shot>` : ""}
     <details class="fold"><summary><span>More</span></summary>
       <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
       ${legsHtml(t)}
@@ -150,6 +151,8 @@ export function openTradeDetail(id) {
     </details>
   `;
   const detail = openSheet({ title: niceDate(t.date), body, cancelLabel: "Close", doneLabel: "Edit", onDone: () => setTimeout(() => openTradeSheet(t), 50) });
+  const shot = detail.querySelector("[data-shot]");
+  if (shot) showImage(shot, t.chart);
   const timed = timedTrade(t);
   const facts = cardFacts(t, app.demo);
   const canvas = detail.querySelector("[data-review-chart]");

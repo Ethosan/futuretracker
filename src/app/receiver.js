@@ -76,16 +76,20 @@ export function checkExtension() {
 }
 
 // Fills what can be worked out, so a delivered trade needs no typing.
-function complete(trade) {
+export function details(trade) {
   const t = { ...trade };
   t.session = t.session || guessSession(t.date, t.exitTime);
+  t.outcome = t.outcome || outcomeOf(Number(t.netPnl) || 0);
+  if (app.settings.defaultLocation && !t.location) t.location = app.settings.defaultLocation;
+  t.source ||= "TradeSystem";
+  return t;
+}
+function complete(trade) {
+  const t = details(trade);
   // The extension reads the exit on this device's calendar. Keep the exact moment, then file the trade
   // under its futures trading day.
   if (!t.exitAt && t.date && t.exitTime) t.exitAt = isoLocal(new Date(`${t.date}T${t.exitTime.length === 5 ? t.exitTime + ":00" : t.exitTime}`));
   t.date = tradingDayOf(t.date, t.exitTime);
-  t.outcome = t.outcome || outcomeOf(Number(t.netPnl) || 0);
-  if (app.settings.defaultLocation && !t.location) t.location = app.settings.defaultLocation;
-  t.source ||= "TradeSystem";
   return t;
 }
 

@@ -27,6 +27,8 @@ export const RULE_GUIDES = {
 };
 
 function topic(url) {
+  if (url.includes("pace-labs-drop")) return "Labs rules";
+  if (url.endsWith("/labs")) return "Labs drops";
   if (url.includes("300k-select")) return "300K rules";
   if (url.includes("meet-the-growth")) return "Plan changes";
   if (/payout|12945796/.test(url)) return "Payouts";
@@ -71,17 +73,40 @@ export function accountSources(account) {
     links + '</details>';
 }
 
+// A plan's funded rules, sentence by sentence, sorted under plain headings. The first match wins.
+const GROUPS = [
+  ["Payout size", /^(?:up to (?!\d+ active)|gross cap|the minimum request|caps for|the first requires|the trader keeps|keep \$|the firm doesn't say how the shares)/i],
+  ["Contract size", /contract size|scaling plan/i],
+  ["Good to know", /10-second|stated?\b(?! limit)|doesn't state|moved? (?:to )?live|moves (?:account )?live|\blive (?:after|consideration|fund|path)|accounts bought|active funded|funded at this size|resets\b(?=\.|$)|account closes on|closes the account|never locks|^locks|daily loss limit/i],
+  ["Payout size", /^(?:up to|max|minimum (?:\$|payout|request)|request (?:at least|\d)|take|total payouts|\$[\d,]+ in total|the split|your share|no (?:payout|per-payout) cap)|share \d|split/i],
+  ["Before you request", /days?\b|consistency|balance|buffer|goal|profit|cycle|before the first payout|open request/i],
+];
+const ORDER = ["Before you request", "Payout size", "Contract size", "Good to know"];
+
+export function fundedPoints(rules) {
+  const groups = new Map(ORDER.map(label => [label, []]));
+  // Sentences end at a full stop outside brackets.
+  for (const raw of String(rules || "").match(/(?:\([^)]*\)|[^.(]|\.(?=\S))+\.?/g) || []) {
+    const text = raw.trim();
+    if (text) groups.get(GROUPS.find(([, re]) => re.test(text))?.[0] || "Good to know").push(text);
+  }
+  return [...groups].filter(([, items]) => items.length);
+}
+
 export function fundedGuide(plan, size) {
   const money = n => "$" + n.toLocaleString("en-US");
   return plan.sizes.filter(row => row.funded && (!size || row.size === Number(size))).map(row => {
     const f = row.funded;
     const type = { eod: "end of day", intraday: "intraday", static: "static" }[f.ddType || row.ddType || "eod"];
-    const facts = ["Start " + money(f.start ?? row.size)];
-    if (f.dd ?? row.dd) facts.push("Drawdown " + money(f.dd ?? row.dd) + " (" + type + ")");
-    if (f.dll) facts.push("Daily loss " + money(f.dll));
-    if (f.split) facts.push("Split " + f.split);
-    return `<details class="funded-guide"><summary>${money(row.size)} &middot; Funded rules</summary>
-      <p><b>${esc(f.name || plan.name)}</b></p><p>${esc(facts.join(" / "))}</p>
-      <p>${esc(f.rules)}</p>${f.reviewPayout ? "<p>Confirm eligibility with the firm. Floe tracks closed trades and cannot verify live equity or payout approval.</p>" : ""}</details>`;
+    const split = /^(\d+)\/\d+$/.exec(f.split || "");
+    const facts = [["Starts at", money(f.start ?? row.size)]];
+    if (f.dd ?? row.dd) facts.push(["Drawdown", money(f.dd ?? row.dd), type]);
+    if (f.dll) facts.push(["Daily loss", money(f.dll)]);
+    if (f.split) facts.push(["You keep", split ? split[1] + "%" : f.split]);
+    return `<details class="funded-guide"><summary><b>${money(row.size)}</b> <span>Funded rules</span></summary>
+      <div class="fr-body"><h4>${esc(f.name || plan.name)}</h4>
+      <dl class="fr-facts">${facts.map(([k, v, note]) => `<div><dt>${k}</dt><dd>${esc(v)}${note ? ` <small>${note}</small>` : ""}</dd></div>`).join("")}</dl>
+      ${fundedPoints(f.rules).map(([label, items]) => `<section><h5>${label}</h5><ul>${items.map(t => `<li>${esc(t.replace(/\.$/, ""))}</li>`).join("")}</ul></section>`).join("")}
+      ${f.reviewPayout ? '<p class="fr-note">Confirm eligibility with the firm. Floe tracks closed trades and cannot verify live equity or payout approval.</p>' : ""}</div></details>`;
   }).join("");
 }
