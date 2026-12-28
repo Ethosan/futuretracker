@@ -1,4 +1,5 @@
 import { fundedGuide, ruleLinks, accountSources } from "../ruleSources.js";
+import { stepRow } from "../side-scroll.js";
 // Add or edit a prop firm account: firm and plan presets fill the rules, which stay editable.
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { app, saveRecords, removeRecord, saveTrades } from "../store.js";
@@ -146,8 +147,8 @@ export function openAccountSheet(existing = null, onSaved) {
     return `${hiddenPickers()}<button type="button" class="wiz-back" data-wiz-back>${markTile(firmMark(a.firm, app.logos), 22)}<span>${esc(f?.name || firmLabel(a.firm, a.firmName))}</span><i>Change</i></button>
     <p class="wiz-q">Which account?</p>
     <div class="wiz-rail" data-rail>${cards.map((c, i) => `<section class="wiz-card" data-card="${i}" data-size="${c.sizes.length ? start(c.sizes) : ""}">${planCard(c, c.sizes.length ? start(c.sizes) : null)}</section>`).join("")}</div>
-    <div class="wiz-dots" aria-hidden="true">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>
-    <p class="wiz-hint">Swipe for ${cards.length - 1 > 1 ? `the other ${cards.length - 1}` : "more"}</p>`;
+    <div class="wiz-nav" ${cards.length > 1 ? "" : "hidden"}><button type="button" class="wiz-step" data-rail-step="-1" aria-label="Previous account type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div class="wiz-dots" aria-hidden="true">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div><button type="button" class="wiz-step" data-rail-step="1" aria-label="Next account type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    ${cards.length > 1 ? `<p class="wiz-hint"><span class="by-touch">Swipe</span><span class="by-mouse">Drag or use the arrows</span> for ${cards.length > 2 ? `the other ${cards.length - 1}` : "more"}</p>` : ""}`;
   }
   function render() {
     if (step === 1) return (body.innerHTML = stepFirm());
@@ -155,10 +156,17 @@ export function openAccountSheet(existing = null, onSaved) {
       body.innerHTML = stepPlan();
       const rail = body.querySelector("[data-rail]");
       const dots = body.querySelectorAll(".wiz-dots i");
-      rail.addEventListener("scroll", () => {
+      const steps = body.querySelectorAll("[data-rail-step]");
+      const mark = () => {
         const i = Math.round(rail.scrollLeft / (rail.firstElementChild.offsetWidth + 12));
         dots.forEach((d, k) => d.classList.toggle("on", k === i));
-      }, { passive: true });
+        // aria-disabled, not disabled, so the keyboard keeps its place at either end.
+        steps[0].setAttribute("aria-disabled", String(i <= 0));
+        steps[1].setAttribute("aria-disabled", String(i >= dots.length - 1));
+      };
+      rail.addEventListener("scroll", mark, { passive: true });
+      for (const b of steps) b.addEventListener("click", () => stepRow(rail, Number(b.dataset.railStep)));
+      mark();
       return;
     }
     body.innerHTML = `
