@@ -253,7 +253,8 @@ test("bridge tests expose only version and count, and delivery requires an ackno
     one: { name: "private", pnl: 10 },
     autoCapture: { name: "private" },
   };
-  let tick;
+  let tick, change, reads = 0;
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
   const send = (data, origin = location.origin) => {
     events.dispatchEvent(
       Object.assign(new Event("message"), { source: window, origin, data }),
@@ -269,8 +270,9 @@ test("bridge tests expose only version and count, and delivery requires an ackno
       crypto,
       setTimeout,
       clearTimeout,
-      setInterval(fn) {
-        tick = fn;
+      MutationObserver: class {
+        constructor(fn) { tick = fn; }
+        observe() {}
       },
       chrome: {
         runtime: {
@@ -278,9 +280,17 @@ test("bridge tests expose only version and count, and delivery requires an ackno
           onMessage: { addListener() {} },
         },
         storage: {
+          onChanged: { addListener(fn) { change = fn; } },
           local: {
-            get: async () => pending,
-            remove: async (keys) => removed.push(...keys),
+            getKeys: async () => Object.keys(pending),
+            get: async (keys) => {
+              reads++;
+              return Object.fromEntries(keys.map(key => [key, pending[key]]));
+            },
+            remove: async (keys) => {
+              removed.push(...keys);
+              for (const key of keys) delete pending[key];
+            },
           },
         },
       },
@@ -295,6 +305,7 @@ test("bridge tests expose only version and count, and delivery requires an ackno
     { journalPong: "check", version: "0.2.0", pending: 1 },
   ]);
   dataset.tradeReceiver = "on";
+  assert.equal(reads, 0);
   const delivered = tick();
   await new Promise((resolve) => setImmediate(resolve));
   const { token, tradeBatch } = messages[1];
@@ -310,13 +321,37 @@ test("bridge tests expose only version and count, and delivery requires an ackno
   pending.two = { name: "unsupported" };
   const retry = tick();
   await new Promise((resolve) => setImmediate(resolve));
-  send({ partial: messages.at(-1).token, indices: [0] });
+  send({ partial: messages.at(-1).token, indices: [] });
   await retry;
-  assert.deepEqual(removed, ["one", "one"]);
-  delete pending.one;
+  assert.deepEqual(removed, ["one"]);
+
   const count = messages.length;
   await tick();
   assert.equal(messages.length, count);
+  pending.two = { name: "corrected" };
+  change({ two: { newValue: pending.two } }, "local");
+  await flush();
+  assert.equal(messages.at(-1).tradeBatch[0].name, "corrected");
+  pending.two = { name: "updated during save" };
+  change({ two: { newValue: pending.two } }, "local");
+  send({ received: messages.at(-1).token });
+  await flush();
+  assert.deepEqual(removed, ["one"]);
+  assert.equal(messages.at(-1).tradeBatch[0].name, "updated during save");
+  send({ received: messages.at(-1).token });
+  await flush();
+  assert.deepEqual(removed, ["one", "two"]);
+
+  for (let i = 0; i < 101; i++) pending[i] = { pnl: i };
+  change({ 0: { newValue: pending[0] } }, "local");
+  await flush();
+  assert.equal(messages.at(-1).tradeBatch.length, 100);
+  send({ received: messages.at(-1).token });
+  await flush();
+  assert.equal(messages.at(-1).tradeBatch.length, 1);
+  send({ received: messages.at(-1).token });
+  await flush();
+  assert.deepEqual(Object.keys(pending), ["autoCapture"]);
 });
 
 test("chart plans are scoped to the journal link, short lived and single use", async () => {

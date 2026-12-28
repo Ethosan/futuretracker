@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Floe | Trading Journal",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "optional_host_permissions": ["https://*.tradesystem.io/*"],
   "description": "Review Tradovate Performance exports, annotate TradingView and Tradovate charts and record authorized TradeSystem trades in Floe.",
   "permissions": [
