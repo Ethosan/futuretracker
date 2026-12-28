@@ -1,3 +1,4 @@
+import { alertsFor } from "../src/app/alert-rules.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tradeToRow, rowsToTrades, countsAsTrade } from "../src/trade.js";
@@ -34,11 +35,16 @@ test("P&L-only losses affect equity without interrupting a winning streak", () =
 });
 
 test("the flag never changes account rules or financial results", () => {
-  const a = { id: "x", label: entries[0].account, size: 50000, status: "eval", rules: { start: 50000, dd: 2000 } };
+  const a = { id: "x", label: entries[0].account, size: 50000, status: "eval", rules: { eval: { start: 50000, dd: 2000, ddType: "static" } } };
   const before = accountMetrics(a, entries.map(t => ({ ...t, excludeFromStats: "" })), [], date);
   const after = accountMetrics(a, entries, [], date);
   assert.equal(after.pnl, 200);
+  assert.equal(after.room, 2200);
   assert.equal(after.trades, 2);
+  const only = accountMetrics(a, [{ ...entries[1], netPnl: -1900 }], [], date);
+  assert.equal(only.trades, 0);
+  assert.equal(only.room, 100);
+  assert.ok(alertsFor(a, only).some(alert => alert.kind === "room"));
   assert.equal(after.tradingDays, 1);
   for (const key of ["room", "balance", "consistency", "tradingDays", "todayPnl"]) assert.equal(after[key], before[key]);
 });
