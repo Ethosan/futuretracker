@@ -275,7 +275,7 @@ export function renderTrades(root) {
   const btCount = app.backtests?.length || 0;
   const sources = `<div class="seg inline src-seg" data-source>${SOURCES.map(([v, l]) => `<button type="button" data-src="${v}" aria-pressed="${source === v}">${l}${v === "bt" && btCount ? ` <span class="faint">${btCount}</span>` : ""}</button>`).join("")}</div>`;
   root.innerHTML = `
-    <div class="topbar"><div><h1>Trades</h1></div><button class="chip" data-mask aria-pressed="${!!app.hideMoney}">${app.hideMoney ? "Show" : "Hide"} P&amp;L</button>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
+    <div class="topbar"><div><h1>Trades</h1></div><a class="chip" href="#connections">Import</a><button class="chip" data-mask aria-pressed="${!!app.hideMoney}">${app.hideMoney ? "Show" : "Hide"} P&amp;L</button>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
     <nav class="tabs log-tabs" aria-label="Trade log views">${VIEWS.map(([v, l]) => `<button data-m="${v}" aria-pressed="${tradesMode === v}">${l}</button>`).join("")}</nav>
     ${filterBar(sources)}
     ${source !== "live" ? liveVsBacktest() : ""}
