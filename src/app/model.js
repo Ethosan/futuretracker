@@ -1,6 +1,6 @@
 import { apexTiers } from "./fundedTerms.js";
 import { countsAsTrade } from "../trade.js";
-import { guardDefaults, equityHistory, ratio, assess } from "./guard.js";
+import { applyPayoutTier, guardDefaults, equityHistory, ratio, assess } from "./guard.js";
 import { PRESETS_CHECKED } from "./presets.js";
 // Accounts, transactions and the prop firm rule engine. Pure functions, no DOM.
 import { FIRM_PRESETS } from "./presets.js";
@@ -250,6 +250,7 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
   }
   if (phase==="funded" && a.plan==="topstep-eval") r.balancePct=50;
   if (r.laterCap && payouts.length>=3 && r.payoutCap===rulesFromPreset(a.firm,a.plan,a.size).funded.payoutCap) r.payoutCap=r.laterCap;
+  if (phase==="funded") applyPayoutTier(r,a,payouts.length);
   const lastPayout = payouts.at(-1)?.date || "";
 
   const days = new Map();
@@ -263,8 +264,10 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
   const todayPnl = days.get(today) || 0;
   const sinceLastPayout = dayList.filter(([d]) => !lastPayout || d > lastPayout);
   const cyclePnl = Math.round(sinceLastPayout.reduce((s, [,p])=>s+p,0)*100)/100;
-  const bestDay = Math.round((phase === "funded" ? sinceLastPayout : dayList).reduce((m,[,p])=>Math.max(m,p),0)*100)/100;
-  const consistency = ratio(bestDay, phase === "funded" ? cyclePnl : pnl);
+  // Rebuild from persisted daily totals, including corrections and backfilled trades.
+  const perCycle = phase === "funded" && r.consistencyWindow !== "phase";
+  const bestDay = Math.round((perCycle ? sinceLastPayout : dayList).reduce((m,[,p])=>Math.max(m,p),0)*100)/100;
+  const consistency = ratio(bestDay, perCycle ? cyclePnl : Math.round(pnl*100)/100);
   // A winning day is one at or above the firm's minimum, or any green day when the plan sets none.
   const winDays = r.winningDayMin ? sinceLastPayout.filter(([, p]) => p >= r.winningDayMin).length : sinceLastPayout.filter(([, p]) => p > 0).length;
 

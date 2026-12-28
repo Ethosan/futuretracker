@@ -35,6 +35,8 @@ data class Rules(
     val payoutPct: Double? = null,
     /** False when the record has no payoutPct at all (older accounts), which the engine fills from the plan. */
     val hasPayoutPct: Boolean = true,
+    val consistencyWindow: String = "",
+    val consistencySchedule: String = "",
     val hasGuard: Boolean = false,
     val minBalance: Double? = null,
     val intervalDays: Double? = null,
@@ -307,10 +309,27 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
         .filter { from.isEmpty() || it.date >= from }
         .sortedBy { it.date + it.exitTime.ifEmpty { it.entryTime } }
     val payouts = txns.filter { it.accountId == a.id && it.type == "Payout" && !it.pending && (from.isEmpty() || it.date >= from) }.sortedBy { it.date }
-    val r = if (a.plan == "fundednext-futures-rapid-pro" && payouts.size >= 3 &&
+    val capped = if (a.plan == "fundednext-futures-rapid-pro" && payouts.size >= 3 &&
         original.payoutCap == rulesFromPreset(a.firm,a.plan,a.size).funded.payoutCap) {
         original.copy(payoutCap = mapOf(25000 to 850.0,50000 to 1250.0,100000 to 2500.0)[a.size.toInt()] ?: original.payoutCap)
     } else original
+    val r = if (phase == "funded" && a.plan in listOf("pace-instant", "tradeify-lightning")) {
+        val instant = a.plan == "pace-instant"
+        val auto = instant || a.purchasedAt > "2025-09-12"
+        val uncertain = !instant && a.purchasedAt in listOf("", "2025-09-12") && capped.consistencySchedule in listOf("", "auto")
+        val progressive = capped.consistencySchedule == "progressive"
+        val tiered = progressive || (auto && capped.consistencySchedule != "fixed" && capped.consistency == 20.0)
+        val goal = when (a.size.toInt()) {
+            25000 -> if (instant || payouts.isNotEmpty()) 2000.0 else 1500.0
+            50000 -> if (payouts.isEmpty()) 3000.0 else 2000.0
+            100000 -> if (payouts.isEmpty()) 6000.0 else 3500.0
+            150000 -> if (payouts.isEmpty()) 9000.0 else 4500.0
+            else -> null
+        }
+        capped.copy(reviewPayout = capped.reviewPayout || uncertain,
+            consistency = if (tiered) listOf(20.0,25.0,30.0)[min(2,payouts.size)] else capped.consistency,
+            cycleGoal = capped.cycleGoal ?: if (auto || progressive) goal else null)
+    } else capped
     val lastPayout = payouts.lastOrNull()?.date ?: ""
 
     val days = LinkedHashMap<String, Double>()
@@ -367,8 +386,9 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     val todayPnl = days[today] ?: 0.0
     val since = dayList.filter { lastPayout.isEmpty() || it.first > lastPayout }
     val cyclePnl = cents(since.sumOf { it.second })
-    val bestDay = cents((if (phase == "funded") since else dayList).fold(0.0) { m,d -> max(m,d.second) })
-    val basis = if (phase == "funded") cyclePnl else pnl
+    val perCycle = phase == "funded" && r.consistencyWindow != "phase"
+    val bestDay = cents((if (perCycle) since else dayList).fold(0.0) { m,d -> max(m,d.second) })
+    val basis = if (perCycle) cyclePnl else cents(pnl)
     val consistency = if (basis > 0 && bestDay > 0) bestDay / basis * 100 else null
     // A winning day is one at or above the firm's minimum, or any green day when the plan sets none.
     val winDays = if (r.winningDayMin.set()) since.count { it.second >= r.winningDayMin!! } else since.count { it.second > 0 }
@@ -383,7 +403,8 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     val raw = if (consistencyLimit == null) 0.0 else bestDay * 100 / consistencyLimit
     fun up(n: Double) = kotlin.math.ceil(n*100 - 1e-7)/100
     val consistencyGoal = if (r.strictConsistency && raw > 0) (kotlin.math.floor(raw*100+1e-7)+1)/100 else up(raw)
-    val goal = cents(maxOf(0.0, r.cycleGoal.orZero(), consistencyGoal,
+    val goal = cents(maxOf(0.0, r.cycleGoal.orZero(),
+        if (consistencyLimit != null && !perCycle && phase == "funded") consistencyGoal - cents(pnl-cyclePnl) else consistencyGoal,
         up(r.minPayout.orZero() / (if (r.payoutPct.set()) r.payoutPct!!/100 else 1.0)),
         if (r.minBalance.set()) r.minBalance!!-balance+cyclePnl else 0.0))
     val remaining = cents(max(0.0,goal-cyclePnl))
@@ -501,6 +522,7 @@ object Records {
             softDaily = o.b("softDaily"),
             lockOnRequest = o.b("lockOnRequest"),
             minPayout = o.d("minPayout"), payoutCap = o.d("payoutCap"), payoutPct = o.d("payoutPct"), hasPayoutPct = o.containsKey("payoutPct"),
+            consistencyWindow = o.s("consistencyWindow"), consistencySchedule = o.s("consistencySchedule"),
             hasGuard = listOf("holdSeconds","strictConsistency","cycleGoal").any { o.containsKey(it) },
             maxPayouts = o.d("maxPayouts"), lifetimeCap = o.d("lifetimeCap"), split = o.s("split"), maxContracts = o.s("maxContracts"),
             reviewPayout = o.b("reviewPayout"), lockOnPayout = o.b("lockOnPayout"),
