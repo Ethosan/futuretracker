@@ -33,10 +33,74 @@ h1 span {
 .eyebrow { letter-spacing: .1em; }
 .actions { flex-wrap: wrap; gap: 12px; }
 .actions .btn, #share { font-size: 15px; min-height: 50px; padding-inline: 22px; }
-.picker { position: relative; border-radius: 99px; background: #ffffffcf; box-shadow: inset 0 0 0 1px white, 0 8px 24px -15px #10346078; }
-.picker svg { position: absolute; left: 17px; pointer-events: none; }
-.picker svg:last-child { left: auto; right: 15px; width: 15px; }
-select { appearance: none; background: transparent; color: var(--ink); font: 550 15px Geist, system-ui, sans-serif; border: 0; border-radius: inherit; width: 100%; min-height: 50px; padding: 0 40px 0 43px; cursor: pointer; }
+/* Browser selector and its top-layer menu share the journal’s frosted controls. */
+.picker { min-width: 0; }
+#choose, .picker select, #browsers button {
+  color: var(--ink);
+  font: 550 15px/1.2 Geist, system-ui, sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+}
+#choose, .picker select {
+  width: 210px;
+  min-height: 50px;
+  padding: 0 17px 0 14px;
+  border-radius: 99px;
+  background: #ffffffcd;
+  box-shadow: inset 0 0 0 1px white, 0 8px 24px -15px #10346078;
+  backdrop-filter: blur(16px) saturate(150%);
+  transition: background .18s, box-shadow .18s;
+}
+#choose:hover { background: #fff; }
+#choose[aria-expanded=true] { background: #fff; box-shadow: 0 0 0 3px #0b6fe82b, inset 0 0 0 1px #68a8f5; }
+#choose svg { margin-left: auto; width: 16px; color: #3d5876; transition: transform .18s; }
+#choose[aria-expanded=true] svg { transform: rotate(180deg); }
+#short-name { display: none; }
+#browsers {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(252px, 100vw - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(135deg, #ffffffef, #eef6ffeb);
+  padding: 6px;
+  border: 1px solid white;
+  border-radius: 23px;
+  box-shadow: inset 0 1px 0 #fff, 0 18px 48px -12px #14395c4d, 0 1px 6px #0a335914;
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  backdrop-filter: blur(24px) saturate(155%);
+}
+#browsers button {
+  padding: 0 14px;
+  background: transparent;
+  min-height: 49px;
+  width: 100%;
+  gap: 13px;
+  border-radius: 16px;
+}
+#browsers button + button { margin-top: 2px; }
+#browsers button:hover { background: #ffffffdb; }
+#browsers button:focus-visible { outline-offset: -2px; }
+#browsers [aria-selected=true] { background: #ddebff; color: #0b4eaa; }
+#browsers [aria-selected=true]::after {
+  content: "";
+  width: 6px;
+  height: 12px;
+  margin: -4px 4px 0 auto;
+  border: solid var(--blue);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #browsers:popover-open { animation: recorder-open .16s ease-out; }
+  @keyframes recorder-open { from { opacity: 0; transform: translateY(3px); } }
+}
+@media (prefers-reduced-motion: reduce) { #choose, #choose svg { transition: none; } }
 .privacy-note { font-size: 14px; color: #233d56; margin-top: 18px; }
 .privacy-note svg { color: #08624c; }
 #device { margin-bottom: 14px; }
@@ -116,14 +180,16 @@ details p { max-width: 65ch; }
 @media (max-width: 520px) {
   #share:not([hidden]) + .actions { display: grid; grid-template-columns: 1.18fr 1fr; }
   #share:not([hidden]) + .actions .btn { padding-inline: 5px; font-size: 14px; min-height: 46px; gap: 4px; }
-  .picker svg:first-child { display: none; }
-  select { padding: 0 25px 0 12px; min-height: 46px; font-size: 14px; }
-  .picker svg:last-child { right: 10px; }
+  #choose, .picker select { width: 100%; min-height: 46px; font-size: 14px; gap: 8px; padding: 0 12px; }
+  #choose img { width: 21px; height: 21px; }
+  #share:not([hidden]) + .actions #browser-name { display: none; }
+  #share:not([hidden]) + .actions #short-name { display: inline; }
+  #browsers { width: calc(100vw - 2 * var(--edge)); }
   #copy { min-width: 44px; justify-content: center; }
 }
 @media (max-width: 359px) {
   #share:not([hidden]) + .actions .btn svg { display: none; }
-  select { font-size: 13px; }
+  #choose, .picker select { font-size: 13px; padding: 0 8px; gap: 5px; }
 }
 @media (max-width: 380px) { #copy-text { position: absolute; clip-path: inset(50%); } }
 @media (forced-colors: active) { h1 span { -webkit-text-fill-color: currentColor; } }

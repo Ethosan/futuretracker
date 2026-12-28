@@ -11,6 +11,77 @@ picker.onchange = address;
 if (/Edg\//.test(ua)) picker.value="edge";
 else if (navigator.brave?.isBrave) picker.value="brave";
 address();
+
+// Keep the native select for browsers without top-layer popovers.
+const choose = el("choose"), list = el("browsers");
+if (list.showPopover) {
+  const options = [...picker.options];
+  const entries = options.map((option, index) => {
+    const item = document.createElement("button");
+    item.setAttribute("role", "option");
+    item.tabIndex = -1;
+    const logo = new Image(24, 24);
+    logo.src = "/pages/browsers/" + option.value + ".png";
+    logo.alt = "";
+    item.append(logo, option.textContent);
+    item.onclick = () => {
+      picker.selectedIndex = index;
+      picker.dispatchEvent(new Event("change"));
+      list.hidePopover();
+      choose.focus({preventScroll:true});
+    };
+    list.append(item);
+    return item;
+  });
+  function sync() {
+    const index = picker.selectedIndex;
+    const option = options[index];
+    choose.querySelector("img").src = entries[index].querySelector("img").src;
+    el("browser-name").textContent = option.textContent;
+    el("short-name").textContent = option.dataset.short || option.textContent;
+    choose.setAttribute("aria-label","Choose browser, " + option.textContent);
+    entries.forEach((item,i) => item.setAttribute("aria-selected", String(i === index)));
+  }
+  const open = () => list.matches(":popover-open");
+  function position() {
+    if (!open()) return;
+    const r = choose.getBoundingClientRect();
+    const w = document.documentElement.clientWidth;
+    const h = document.documentElement.clientHeight;
+    const above = r.top, below = h - r.bottom;
+    const up = below < list.scrollHeight + 26 && above > below;
+    list.style.maxHeight = Math.max(64, (up ? above : below) - 20) + "px";
+    list.style.left = Math.max(12, Math.min(r.left, w - list.offsetWidth - 12)) + "px";
+    list.style.top = (up ? r.top - list.offsetHeight - 8 : r.bottom + 8) + "px";
+  }
+  function expand() {
+    if (!open()) list.showPopover();
+    position();
+    entries[picker.selectedIndex].focus({preventScroll:true});
+  }
+  choose.setAttribute("popovertarget","browsers");
+  list.addEventListener("beforetoggle", e => {
+    choose.setAttribute("aria-expanded",String(e.newState === "open"));
+  });
+  list.ontoggle = () => { if (open()) expand(); };
+  choose.onkeydown = e => {
+    if (["ArrowDown","ArrowUp"].includes(e.key)) { e.preventDefault(); expand(); }
+  };
+  list.onkeydown = e => {
+    if (e.key === "Tab") { list.hidePopover(); choose.focus({preventScroll:true}); return; }
+    const i = entries.indexOf(document.activeElement);
+    const target = { ArrowDown:i+1, ArrowUp:i-1, Home:0, End:entries.length-1 }[e.key];
+    if (target == null) return;
+    e.preventDefault();
+    entries[(target + entries.length) % entries.length].focus();
+  };
+  window.addEventListener("resize",position);
+  window.addEventListener("scroll",position,{passive:true});
+  picker.addEventListener("change",sync);
+  sync();
+  picker.hidden = true;
+  choose.hidden = list.hidden = false;
+}
 if (/Android|iPhone|iPad|Mobile/.test(ua) || !/Chrome\/|Chromium\//.test(ua)) {
   el("device").hidden = false;
   const share = el("share");
@@ -63,5 +134,14 @@ window.addEventListener("message",e=>{
   el("state").dataset.ready = "";
   el("state").textContent="Recorder "+e.data.version+" connected";
 });
+// A busy browser may inject the bridge after the initial retries have finished.
+const ready = new MutationObserver(() => {
+  if (document.documentElement.dataset.tradeBridge === "ready") {
+    ready.disconnect();
+    check();
+  }
+});
+if (!document.documentElement.dataset.tradeBridge)
+  ready.observe(document.documentElement, {attributes:true,attributeFilter:["data-trade-bridge"]});
 el("check").onclick=check;
 check();

@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/pages/pages.css">
 <link rel="stylesheet" href="/pages/recorder.css">
-  <meta name="app-version" content="0.21.4">
+  <meta name="app-version" content="0.21.5">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -34,9 +34,17 @@
     <button class="btn btn-solid" id="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 12v8h16v-8"/></svg><span>Send setup link to desktop</span></button>
     <div class="actions">
       <div class="picker">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1"/></svg>
-        <select id="browser" aria-label="Choose desktop browser"><option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="brave">Brave</option><option value="chromium">Chromium</option></select>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <select id="browser" aria-label="Choose desktop browser">
+          <option value="chrome" data-short="Chrome">Google Chrome</option>
+          <option value="edge" data-short="Edge">Microsoft Edge</option>
+          <option value="brave">Brave</option>
+          <option value="chromium">Chromium</option>
+        </select>
+        <button id="choose" aria-haspopup="listbox" aria-expanded="false" aria-controls="browsers" hidden>
+          <img width="24" height="24" alt=""><span id="browser-name"></span><span id="short-name"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="browsers" popover="auto" role="listbox" aria-label="Desktop browser" hidden></div>
       </div>
       <a class="btn btn-solid" href="/floe-extension.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download ZIP</a>
     </div>
