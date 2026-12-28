@@ -1,0 +1,117 @@
+import { parseCsv } from "../csv.js";
+
+const minute = 60_000;
+const timestamp = value => /T\d\d:\d\d.*(?:Z|[+-]\d\d:\d\d)$/i.test(value) ? Date.parse(value) : NaN;
+
+export function fillWindow(trade) {
+  const start = timestamp(trade.entryAt);
+  const end = timestamp(trade.exitAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  return [start, end].map(t => Math.floor(t / minute) * minute);
+}
+
+// Accept one instrument per file. Never infer an expiry from a continuous future.
+export function readBars(csv, symbol, endStamped = false) {
+  const [header, ...rows] = parseCsv(csv);
+  const names = (header || []).map(x => x.trim().toUpperCase());
+  const indices = [["TIME","TIMESTAMP","DATE-TIME","DATETIME","DATE"], ["OPEN","OPEN_PRC"],
+    ["HIGH","HIGH_1"], ["LOW","LOW_1"], ["CLOSE","TRDPRC_1"]]
+    .map(options => names.findIndex(x => options.includes(x)));
+  if (indices.includes(-1)) throw Error("Use a CSV with timestamp, open, high, low and close columns.");
+  const ticker = names.indexOf("SYMBOL"), ric = names.indexOf("RIC");
+  const byTime = new Map();
+  let contract;
+  for (const row of rows) {
+    if (!row.some(s => s.trim())) continue;
+    if (ticker >= 0 && row[ticker]?.trim().toUpperCase() !== symbol.toUpperCase())
+      throw Error("Choose a file for " + symbol + " only.");
+    if (ric >= 0) {
+      const id = row[ric]?.trim();
+      if (!id || (contract && contract !== id)) throw Error("Use one contract per file.");
+      contract = id;
+    }
+    const [date, ...prices] = indices.map(i => row[i]?.trim() || "");
+    const time = timestamp(date.replace(" ", "T")) - (endStamped ? minute : 0);
+    if (!Number.isFinite(time) || time % minute) throw Error("Use whole-minute ISO timestamps with Z or an offset.");
+    const [o,h,l,c] = prices.map(Number);
+    if (!prices.every(p => p && Number.isFinite(Number(p))) || h < Math.max(o,c) || l > Math.min(o,c))
+      throw Error("Check the OHLC prices at " + date + ".");
+    if (byTime.has(time)) throw Error("Duplicate timestamp at " + date + ".");
+    byTime.set(time, { time, o, h, l, c });
+  }
+  return { byTime, contract };
+}
+
+export function chartFor(trade, data) {
+  const window = fillWindow(trade);
+  if (!window) throw Error("Save both fill times in Edit first.");
+  const [start, end] = window;
+  const { byTime, contract } = data;
+  for (const [time, side] of [[start, "entry"], [end, "exit"]]) {
+    const bar = byTime.get(time);
+    if (!bar) throw Error("Missing " + side + " minute · " + new Date(time).toISOString().slice(0,16) + " UTC.");
+    const price = Number(trade[side]);
+    if (!price || price < bar.l || price > bar.h)
+      throw Error("The " + side + " price is outside its candle. Check the contract, time and bar labels.");
+  }
+  // Aggregate only recorded minutes. Empty buckets occupy their real time slots.
+  const step = Math.ceil(((end - start) / minute + 1) / 36) * minute;
+  const first = Math.floor(start / step) * step - 10 * step;
+  const last = Math.floor(end / step) * step + 10 * step;
+  const slots = Array.from({length: (last - first) / step + 1}, () => null);
+  for (const bar of [...byTime.values()].sort((a,b) => a.time - b.time)) {
+    const i = Math.floor((bar.time - first) / step);
+    if (i < 0 || i >= slots.length) continue;
+    const group = slots[i];
+    if (!group) slots[i] = { ...bar };
+    else {
+      group.h = Math.max(group.h, bar.h);
+      group.l = Math.min(group.l, bar.l);
+      group.c = bar.c;
+    }
+  }
+  const entry = Math.floor((start - first) / step), exit = Math.floor((end - first) / step);
+  const left = slots.findIndex(Boolean);
+  return { bars: slots.slice(left, slots.findLastIndex(Boolean) + 1), entry: entry - left, exit: exit - left,
+    minutes: step / minute, contract };
+}
+
+export function drawChart(c, chart, facts, x, y, w, h) {
+  const { bars, entry, exit } = chart;
+  const recorded = bars.filter(Boolean);
+  const high = Math.max(...recorded.map(b => b.h)), low = Math.min(...recorded.map(b => b.l));
+  const px = i => x + (i + .5) * w / bars.length;
+  const py = price => y + h * (high === low ? .5 : (high - price) / (high - low));
+  const size = Math.min(20, w / bars.length * .67);
+  c.save();
+  c.fillStyle = "rgba(4,11,23,.52)";
+  c.beginPath();
+  c.roundRect(x - 16, y - 45, w + 32, h + 90, 18);
+  c.fill();
+  bars.forEach((b,i) => {
+    if (!b) return;
+    c.fillStyle = b.c >= b.o ? "#46ffbf" : "#ff7487";
+    c.fillRect(px(i) - 1.3, py(b.h), 2.6, Math.max(2, py(b.l) - py(b.h)));
+    c.fillRect(px(i) - size / 2, py(Math.max(b.o,b.c)), size, Math.max(3, Math.abs(py(b.o) - py(b.c))));
+  });
+  for (const [i,price,side] of [[entry,facts.entry,"Entry"],[exit,facts.exit,"Exit"]]) {
+    const top = (side === "Entry") === (facts.entry > facts.exit);
+    const edge = top ? y - 21 : y + h + 23;
+    c.strokeStyle = "#fff";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(px(i), edge + (top ? 14 : -14));
+    c.lineTo(px(i), py(price));
+    c.stroke();
+    c.beginPath();
+    c.arc(px(i), py(price), 6, 0, 2 * Math.PI);
+    c.fillStyle = "#0c1e30";
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#fff";
+    c.font = h > 300 ? "bold 36px Arial" : "bold 26px Arial";
+    c.textAlign = "center";
+    c.fillText(side, Math.max(x + 45, Math.min(x + w - 45, px(i))), edge);
+  }
+  c.restore();
+}

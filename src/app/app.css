@@ -1426,3 +1426,17 @@ dialog.card-studio { max-width:1030px; }
   .art-grid button { max-width:120px; }
   .studio-actions { margin-left:53%; padding-left:8px; }
 }
+.card-studio .proof { width:100%; min-width:0; }
+.card-studio .proof :is(canvas,video) { aspect-ratio:auto; }
+.card-studio .proof video { max-height:55dvh; }
+.studio .format-row { display:flex; gap:12px; margin-bottom:12px; }
+.format-row select { flex:1; min-width:0; padding:10px; min-height:44px; color:var(--text); background:var(--panel-solid); border-radius:12px; border:1px solid var(--line); }
+.studio [data-bars] { text-align:left; padding:0 12px; background:var(--panel-solid); border-radius:12px; margin-top:10px; }
+.studio [data-bars] summary,.studio .bar-end { cursor:pointer; padding:13px 0; font-size:14px; }
+.studio [data-bars] textarea { width:100%; font-size:16px; color:var(--text); background:var(--fill); }
+.studio .bar-end { display:block; }
+.studio .link { min-height:44px; }
+.studio .art-grid button { min-width:86px; }
+.studio .art-grid { scrollbar-width:thin; }
+.studio .proof:has([data-bars][open]) { position:static; }
+@media(max-width:759px) { .studio { gap:10px; grid-template-columns:minmax(0,1fr); } }

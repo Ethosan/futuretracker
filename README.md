@@ -6,7 +6,11 @@ A futures trading journal built around prop firm accounts. See how much room eac
 
 **[floe.ethantam.dev](https://floe.ethantam.dev)** · [Demo](https://floe.ethantam.dev/?demo) · [About Floe](https://floe.ethantam.dev/landing)
 
-Open a trade and choose **Share trade** to make a square PNG or, on supported browsers, a six-second clip with optional sound. The line joins the recorded entry and exit. Add a stop and contract count to show net return in R. **Feed** contains original landscapes, **Floe** has the journal scenes, and **Yours** saves uploaded backgrounds in this browser. Your display name and avatar also stay here until you clear them. Shared files omit account names and journal notes.
+Open a trade and choose **Share trade** for a wide or square 4K PNG or, on supported browsers, a six-second video with optional ambience. **Feed** includes original moving scenes. **Floe** has the journal landscapes. **Yours** saves photos and muted video backgrounds in this browser. Pause a background to choose a still. Add a stop and contract count to show net return in R. Shared files omit account names and journal notes.
+
+**Trade candles** accepts a one-minute CSV for the exact traded contract. Use ISO timestamps with a UTC offset and columns `Timestamp,Open,High,Low,Close`. LSEG field names also work. Check the UTC window and whether timestamps label the start or end of a bar. With a configured LSEG Data Library for Python session, copy the trade-specific query from **Get bars from LSEG Workspace**, run it locally, then import its CSV. Only share data you have rights to publish.
+
+Floe checks both fills against the corresponding candle ranges, groups longer trades into larger intervals and saves the chart in this browser. It cannot verify the contract expiry from a root ticker alone. Without matching data the card shows the trade figures without a chart.
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
