@@ -100,6 +100,27 @@ export function durationCheck(trades, rules) {
   return {tradePct,profitPct,unknown,tradesOk:passes(tradePct),profitOk:passes(profitPct)};
 }
 
+// Apply tiers to a working copy. Never overwrite the saved initial percentage.
+export function applyPayoutTier(r,a,count) {
+  const lightning=a.plan==="tradeify-lightning";
+  const instant=a.plan==="pace-instant";
+  if(!lightning && !instant)return;
+  const automatic=instant || a.purchasedAt>"2025-09-12";
+  const uncertain=lightning && (!a.purchasedAt || a.purchasedAt==="2025-09-12");
+  if(uncertain && (!r.consistencySchedule || r.consistencySchedule==="auto")) {
+    r.reviewPayout=true;
+    r.verifySchedule=true;
+  }
+  if(r.consistencySchedule==="progressive" || (r.consistencySchedule!=="fixed" && automatic && Number(r.consistency)===20)){
+    r.consistency=[20,25,30][Math.min(2,count)];
+    r.progressive=true;
+  }
+  if(automatic || r.consistencySchedule==="progressive"){
+    const goals={25000:instant?[2000,2000]:[1500,1000],50000:[3000,2000],100000:[6000,3500],150000:[9000,4500]};
+    r.cycleGoal ??= goals[a.size]?.[count?1:0];
+  }
+}
+
 export function scenario(m, nextDay=0, withdrawal=0) {
   const r=m.rules;
   const cycle=round(m.cyclePnl+nextDay), balance=round(m.balance+nextDay);
@@ -107,14 +128,16 @@ export function scenario(m, nextDay=0, withdrawal=0) {
   const raw=r.consistency ? best*100/Number(r.consistency) : 0;
   const consistencyTarget=r.strictConsistency && raw ? round((Math.floor(raw*100+1e-7)+1)/100) : ceil(raw);
   const minimum=r.minPayout ? ceil(Number(r.minPayout)/(r.payoutPct ? Number(r.payoutPct)/100 : 1)) : 0;
-  const target=round(Math.max(0,Number(r.cycleGoal)||0,minimum,consistencyTarget,r.minBalance ? Number(r.minBalance)-balance+cycle : 0));
+  const phaseWide=r.consistencyWindow==="phase";
+  const prior=phaseWide ? round(m.pnl-m.cyclePnl) : 0;
+  const target=round(Math.max(0,Number(r.cycleGoal)||0,minimum,r.consistency ? consistencyTarget-prior : 0,r.minBalance ? Number(r.minBalance)-balance+cycle : 0));
   const remaining=round(Math.max(0,target-cycle));
   const requiredBalance=round(balance-cycle+target);
   const floor=m.floor==null ? null : r.ddType==="static" || m.locked ? m.floor :
     Math.max(m.projected,Math.min(r.lockFloor ?? Infinity,round(balance-Number(r.dd))));
   const afterFloor=withdrawal>0 && (r.lockOnRequest || r.lockOnPayout) && r.lockFloor!=null ? Number(r.lockFloor) : floor;
   return {cycle,balance,best,floor,consistencyTarget,target,remaining,requiredBalance,
-    share:ratio(best,cycle),overCap:!!r.dailyProfitCap && nextDay>Number(r.dailyProfitCap),
+    share:ratio(best,round(cycle+prior)),overCap:!!r.dailyProfitCap && nextDay>Number(r.dailyProfitCap),
     afterBalance:round(balance-withdrawal),afterRoom:afterFloor==null ? null : round(balance-withdrawal-afterFloor)};
 }
 
@@ -135,7 +158,8 @@ export function assess(m, trades, payments, today) {
     (r.minDays && m.winDays<r.minDays) || (nextDate && today<nextDate) || holdBlocked || !m.consistencyOk);
   const incomplete=!!(r.intervalDays && !last) || !(r.minDays || r.minBalance || r.minPayout) || ambiguous || !!r.reviewPayout || !!(duration && (duration.tradesOk==null || duration.profitOk==null))
     || !cycle.length || cycle.some(t=>t.netPnl==null || !Number.isFinite(Number(t.netPnl)));
-  return {...s,pending,ambiguous,duration,capHit,exhausted,nextDate,last,blocked,incomplete,
+  const bestDate=m.bestDay>0 ? m.daily.find(([date,p])=>(r.consistencyWindow==="phase" || !last || date>last) && round(p)===m.bestDay)?.[0] : null;
+  return {...s,bestDate,pending,ambiguous,duration,capHit,exhausted,nextDate,last,blocked,incomplete,
     ready:!blocked && !incomplete && !m.floorHit && !m.dailyHit,
     state:m.floorHit ? "Check drawdown" : m.dailyHit ? r.softDaily ? "Soft limit hit" : "Daily limit hit" :
       exhausted ? "Payout limit reached" : pending ? "Payout pending" : blocked ? "Payout restricted" :

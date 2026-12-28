@@ -188,7 +188,7 @@ export function renderAccount(root, id) {
   if (m.dll) ringItems.push({ label: "Daily", v: Math.max(0, m.dllRoom / m.dll), tone: m.dllRoom / m.dll < 0.3 ? "neg" : "pos", text: money(Math.max(0, m.dllRoom)), note: `Daily loss limit ${usd0(m.dll)}.` });
   if (rg.target != null) ringItems.push({ label: "Target", v: rg.target, tone: "blue", text: Math.round(rg.target * 100) + "%", note: `${usd0(Math.max(0, m.pnl))} of ${usd0(m.target)}${m.minDays ? `, ${m.tradingDays} of ${m.minDays} days` : ""}.` });
   if (rg.payout != null && m.minDays) ringItems.push({ label: "Payout", v: rg.payout, tone: "teal", text: Math.round(rg.payout * 100) + "%", note: `${m.winDays ?? m.tradingDays} of ${m.minDays || 0} days${r.minPayout ? `, min payout ${usd0(r.minPayout)}` : ""}.` });
-  if (m.consistencyLimit) ringItems.push({ label: "Consistency", v: m.consistency == null ? 0 : Math.min(1, m.consistency / m.consistencyLimit), tone: m.consistencyOk ? "pos" : "neg", text: m.consistency == null ? "—" : Math.round(m.consistency) + "%", note: `Best day as a share of current cycle profit. Limit ${m.consistencyLimit}%.` });
+  if (m.consistencyLimit) ringItems.push({ label: "Consistency", v: m.consistency == null ? 0 : Math.min(1, m.consistency / m.consistencyLimit), tone: m.consistencyOk ? "pos" : "neg", text: m.consistency == null ? "—" : Math.round(m.consistency) + "%", note: `Best day as a share of ${m.phase!=='funded'||r.consistencyWindow==='phase'?'phase':'cycle'} profit. Limit ${m.consistencyLimit}%.` });
   const warn = ruleWarnings(a, m)[0];
   const banner = warn
     ? `<div class="banner ${warn.level >= 2 ? "warn" : ""}"><div class="grow">${esc(warn.text[0].toUpperCase() + warn.text.slice(1))}</div></div>`

@@ -103,3 +103,46 @@ test("Apex tiers advance on approval and keep a safety reserve",()=>{
   assert.equal(m.rules.reserve,52100);
   assert.equal(m.guard.ready,false);
 });
+
+test("highest net session survives reloads, smaller days, losses and a pending request",()=>{
+  const a=account();
+  const journal=JSON.parse(JSON.stringify([a,[fill(3,-300),fill(2,800),fill(1,2300),fill(1,-300)],[pay(4,true)]]));
+  const m=accountMetrics(...journal,date(5));
+  assert.deepEqual([m.bestDay,m.guard.bestDate,m.guard.consistencyTarget,m.guard.remaining],[2000,date(1),5000,2500]);
+  const next=accountMetrics(a,[...journal[1],fill(5,2100)],journal[2],date(5));
+  assert.deepEqual([next.bestDay,next.guard.bestDate,next.guard.consistencyTarget],[2100,date(5),5250]);
+  const corrected=accountMetrics(a,[...journal[1],fill(5,2100),fill(5,-500)],journal[2],date(6));
+  assert.equal(corrected.guard.bestDate,date(1));
+});
+test("phase-wide consistency keeps both numerator and denominator across payouts",()=>{
+  const a=account();
+  a.rules.funded.consistencyWindow="phase";
+  const m=accountMetrics(a,[fill(1,2000),fill(2,1000),fill(4,500)],[pay(3)],date(5));
+  assert.equal(m.bestDay,2000);
+  assert.equal(m.guard.bestDate,date(1));
+  assert.equal(m.cyclePnl,500);
+  assert.equal(m.consistency,2000/3500*100);
+  assert.equal(m.guard.remaining,1500);
+  assert.equal(scenario(m,1500).share,40);
+  a.resets=[date(4)];
+  assert.equal(accountMetrics(a,[fill(1,2000),fill(4,500)],[pay(3)],date(6)).bestDay,500);
+});
+test("progressive plans use approved count, preserve legacy and fixed rates",()=>{
+  for(const firm of ["tradeify","pace"]){
+    const a=account(firm,firm==="pace"?"pace-instant":"tradeify-lightning");
+    a.purchasedAt="2026-01-01";
+    const read=payments=>accountMetrics(a,[fill(5,500)],payments,date(6));
+    assert.equal(read([pay(1,true)]).consistencyLimit,20);
+    assert.equal(read([pay(1)]).consistencyLimit,25);
+    assert.equal(read([pay(1),pay(2)]).consistencyLimit,30);
+    assert.equal(a.rules.funded.consistency,20);
+    if(firm==="tradeify"){
+      a.purchasedAt="2025-09-12";
+      assert.equal(read([pay(1)]).rules.verifySchedule,true);
+      a.purchasedAt="2025-09-11";
+      assert.equal(read([pay(1)]).consistencyLimit,20);
+    }
+    a.rules.funded.consistencySchedule="fixed";
+    assert.equal(read([pay(1),pay(2)]).consistencyLimit,20);
+  }
+});

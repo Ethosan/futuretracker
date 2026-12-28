@@ -59,10 +59,11 @@ export function guardPanel(a,m,masked){
   return `<section class="card fg" data-guard aria-label="Floe Guard">
     <header><strong>Floe Guard</strong><span>${state}</span></header>
     <h2>${header}</h2>
-    ${g?`<div class="fg-stats">${stat("Cycle profit",money(m.cyclePnl))}${stat("Best day",money(m.bestDay))}
+    ${g?`<div class="fg-stats">${stat("Cycle profit",money(m.cyclePnl))}${stat("Best day"+(g.bestDate?" · "+esc(g.bestDate):""),g.bestDate?money(m.bestDay):"—")}
       ${stat("Profit target",g.target?money(g.target):"—")}${stat("Balance target",g.target?money(g.requiredBalance):"—")}</div>
       ${g.target>0?`<progress aria-label="Cycle profit progress" value="${Math.min(g.target,Math.max(0,m.cyclePnl))}" max="${g.target}"></progress>`:""}
-      ${m.consistencyLimit && m.bestDay>0?`<p>${r.strictConsistency?"Strict limit · ":""}${money(m.bestDay)} ÷ ${m.consistencyLimit}% requires ${money(g.consistencyTarget)} in cycle profit. ${r.gauntlet && !m.consistencyOk?"Exceeding the consistency limit delays a payout without failing the account.":""}</p>`:""}
+      ${m.consistencyLimit && m.bestDay>0?`<p>${r.strictConsistency?"Strict limit · ":""}${money(m.bestDay)} ÷ ${m.consistencyLimit}% requires ${money(g.consistencyTarget)} in ${r.consistencyWindow==="phase"?"funded phase":"cycle"} profit. ${r.gauntlet && !m.consistencyOk?"Exceeding the consistency limit delays a payout without failing the account.":""}</p>`:""}
+      ${m.consistencyLimit?`<p>${r.consistencyWindow==="phase"?"Best day and net profit carry across payouts until the funded phase resets.":"Best day resets after payout approval. Pending requests keep this cycle open."} ${r.progressive?"Payout "+(m.payouts+1)+" · 20% / 25% / 30% from the third payout onward.":""}${r.verifySchedule?"Confirm your purchase time and choose the applicable schedule in Edit rules.":""}</p>`:""}
       <p>${g.last?"Cycle after "+esc(g.last):"First recorded cycle"} · Daily profit cap ${r.dailyProfitCap?money(r.dailyProfitCap):r.gauntlet?"none listed":"unconfirmed"}</p>
       ${r.payoutCap?`<p>Per request up to <b>${money(r.payoutCap)}</b>${r.split?" · Your share at the cap "+money(Math.round(Number(r.payoutCap)*splitShare(r.split)*100)/100)+" ("+esc(r.split)+")":""}.</p>`:""}
       <button class="btn small" type="button" data-sim-toggle aria-expanded="false">Simulate a payout</button>

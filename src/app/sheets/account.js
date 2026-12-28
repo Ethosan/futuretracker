@@ -15,7 +15,7 @@ const DD_TYPES = [
 
 const num = (v) => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
 
-function rulesFields(prefix, r, title) {
+function rulesFields(prefix, r, title, planId) {
   const f = (k, label, ph = "") =>
     `<div class="field"><label for="${prefix}-${k}">${label}</label><input id="${prefix}-${k}" name="${prefix}.${k}" inputmode="decimal" placeholder="${ph}" value="${esc(r?.[k] ?? "")}"></div>`;
   return `<div class="group-label">${title}</div><div class="form-group">
@@ -29,6 +29,17 @@ function rulesFields(prefix, r, title) {
     ${f("dll", "Daily loss limit", "None")}
     ${f("dailyProfitCap","Daily profit cap","Blank if none")}
     ${f("consistency", "Consistency %", "None")}
+    ${prefix==="funded"?`<div class="field"><label for="funded-consistencyWindow">Best day resets</label>
+      <select id="funded-consistencyWindow" name="funded.consistencyWindow">
+        <option value="cycle">After payout approval</option>
+        <option value="phase" ${r?.consistencyWindow==="phase"?"selected":""}>Only on phase reset</option>
+      </select></div>`:""}
+    ${prefix==="funded" && ["tradeify-lightning","pace-instant"].includes(planId)?`<div class="field"><label for="funded-consistencySchedule">Consistency rate</label>
+      <select id="funded-consistencySchedule" name="funded.consistencySchedule">
+        <option value="auto">Use plan and purchase date</option>
+        <option value="fixed" ${r?.consistencySchedule==="fixed"?"selected":""}>Fixed at entered %</option>
+        <option value="progressive" ${r?.consistencySchedule==="progressive"?"selected":""}>20% → 25% → 30%</option>
+      </select></div>`:""}
     ${f("minDays", prefix === "eval" ? "Min trading days" : "Days per payout", "None")}
     ${prefix === "funded" ? f("winningDayMin", "Winning day ≥", "e.g. 150") + f("minPayout", "Min payout") + f("payoutCap", "Payout cap") + f("minBalance","Minimum payout balance") + f("maxPayouts","Maximum payouts") + f("intervalDays","Days between requests") + f("holdSeconds","Hold longer than (seconds)") + f("holdShare","Required share above (%)") + `<div class="field"><label for="funded-split">Profit split</label><input id="funded-split" name="funded.split" value="${esc(r?.split || "")}" placeholder="90/10"></div>` : ""}
     <div class="field"><label for="${prefix}-maxContracts">Max size</label><input id="${prefix}-maxContracts" name="${prefix}.maxContracts" value="${esc(r?.maxContracts || "")}" placeholder="e.g. 4 minis / 40 micros"></div>
@@ -194,7 +205,7 @@ export function openAccountSheet(existing = null, onSaved) {
       <div class="field"><label for="ac-savePlan">Save as my plan</label><span class="small muted grow">Next time, pick it and every rule is already filled in</span><input id="ac-savePlan" name="savePlan" type="checkbox" class="toggle" ${a.planTemplate || !a.plan ? "checked" : ""}></div>
       <div class="field"><label for="ac-autoAdd">Add new ones by itself</label><span class="small muted grow">When the extension brings in an account on this plan, it's set up with these rules</span><input id="ac-autoAdd" name="autoAdd" type="checkbox" class="toggle" ${(savedPlans().find((t) => t.id === a.planTemplate)?.autoAdd ?? true) ? "checked" : ""}></div>
     </div>`}
-    ${a.firm === "personal" ? "" : `<details class="fold all-rules" data-allrules><summary><span>All rules</span></summary>${rulesFields("eval", a.rules?.eval, "Evaluation")}${rulesFields("funded", a.rules?.funded, "Funded")}</details>`}
+    ${a.firm === "personal" ? "" : `<details class="fold all-rules" data-allrules><summary><span>All rules</span></summary>${rulesFields("eval", a.rules?.eval, "Evaluation")}${rulesFields("funded", a.rules?.funded, "Funded", a.plan)}</details>`}
     <div class="form-group"><div class="field stack"><label for="ac-notes">Notes</label><textarea id="ac-notes" name="notes" rows="3">${esc(a.notes || "")}</textarea></div></div>
     ${existing ? "" : `</details>`}
     ${existing ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete account</button><p class="form-note">Deleting an account keeps its trades. They show under their Account ID.</p>` : ""}
@@ -211,7 +222,7 @@ export function openAccountSheet(existing = null, onSaved) {
       const r = { ...(a.rules?.[phase] || blankRules(a.size)) };
       for (const k of ["start", "target", "dd", "lockFloor", "dll", "consistency", "minDays", "winningDayMin", "minPayout", "payoutCap", "dailyProfitCap", "minBalance", "maxPayouts", "intervalDays", "holdSeconds", "holdShare"])
         if (el[`${phase}.${k}`]) r[k] = num(get(`${phase}.${k}`));
-      for (const k of ["ddType", "maxContracts", "split"]) if (el[`${phase}.${k}`]) r[k] = get(`${phase}.${k}`);
+      for (const k of ["ddType", "maxContracts", "split", "consistencyWindow", "consistencySchedule"]) if (el[`${phase}.${k}`]) r[k] = get(`${phase}.${k}`);
       a.rules = { ...(a.rules || {}), [phase]: r };
     }
   }
