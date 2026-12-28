@@ -10,6 +10,9 @@ globalThis.floeOverlay = function (root, shot, state, finish) {
   dialog nav,dialog form,.layer{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
   dialog nav{left:12px;top:12px;max-width:calc(100% - 24px);max-height:70vh;overflow:auto}
   dialog button,dialog input{width:auto;margin:0;min-height:36px;padding:8px 10px;background:transparent;color:#e1ecfa;border:0;border-radius:8px;font:600 13px system-ui;cursor:pointer}
+  [data-contrast]{display:flex;align-items:center;gap:2px;padding:2px;background:#060e18;border-radius:10px;color:#bad2eb;font-size:12px}
+  [data-contrast] span{padding:0 6px}
+  [data-contrast] button{padding:6px 8px;min-height:32px}
   dialog button:hover{background:#2b3b52}dialog button:disabled{opacity:.44;cursor:default}
   dialog button[aria-pressed=true],dialog button[data-apply]{background:#abd6ff;color:#0b2136}
   dialog [data-grip]{touch-action:none;cursor:move;color:#b6d9ff;padding:8px;user-select:none}
@@ -27,6 +30,10 @@ globalThis.floeOverlay = function (root, shot, state, finish) {
     <button data-tool="Pan">Pan</button><button data-tool="Entry">Entry</button><button data-tool="Exit">Exit</button>
     <button data-tool="Risk">Risk / reward</button><button data-tool="Note">Note</button>
     <button data-less aria-label="Zoom out">−</button><button data-fit>Fit</button><button data-more aria-label="Zoom in">+</button>
+    <div data-contrast role="group" aria-label="Chart background">
+      <span>Chart</span><button data-tone="auto" title="Match the chart under each mark">Auto</button>
+      <button data-tone="light">Light</button><button data-tone="dark">Dark</button>
+    </div>
     <button data-list>Objects</button><button data-hide>Hide</button><button data-undo>Undo</button>
     <button data-save>Save PNG</button><button data-apply>Attach</button><button data-close aria-label="Cancel edits">Cancel</button>
   </nav>
@@ -42,6 +49,29 @@ globalThis.floeOverlay = function (root, shot, state, finish) {
   let moving;
   const status = text => $('[role="status"]').textContent = text;
   const W = () => image.naturalWidth, H = () => image.naturalHeight;
+  // Sample the untouched capture once. Zoom, overlapping marks and exports
+  // must never change the background used to choose a colour.
+  const sample = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+  let tone = state?.tone || "auto";
+  const buttons = nav.querySelectorAll("[data-tone]");
+  function selectTone(next) {
+    tone = next;
+    for (const button of buttons) button.setAttribute("aria-pressed", button.dataset.tone === tone);
+    paint();
+  }
+  for (const button of buttons) button.onclick = () => selectTone(button.dataset.tone);
+  function lightAt(x,y) {
+    if (tone !== "auto") return tone === "light";
+    const w = sample.canvas.width, h = sample.canvas.height;
+    const left = Math.max(0, Math.min(w-3, Math.floor(x*w/W())-1));
+    const top = Math.max(0, Math.min(h-3, Math.floor(y*h/H())-1));
+    const {data} = sample.getImageData(left,top,3,3);
+    let light = 0;
+    for (let i=0; i<data.length; i+=4) {
+      if (.213*data[i]+.715*data[i+1]+.072*data[i+2] >= 136) light++;
+    }
+    return light >= 5;
+  }
   function draw(ctx, preview) {
     ctx.drawImage(image,0,0);
     if (!shown) return;
@@ -49,12 +79,21 @@ globalThis.floeOverlay = function (root, shot, state, finish) {
     ctx.font = "bold " + 16*u + "px system-ui";
     ctx.textBaseline = "middle";
     ctx.lineWidth = 2*u;
+    function stroke(color,light) {
+      ctx.strokeStyle = light ? "#ffffff" : "#071325";
+      ctx.lineWidth = 4*u;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2*u;
+      ctx.stroke();
+    }
     function label(x,y,text,color) {
       const width = Math.min(W(),ctx.measureText(text).width + 22*u);
       x = Math.max(0,Math.min(W()-width,x-width/2));
       y = Math.max(0,Math.min(H()-34*u,y-17*u));
       ctx.beginPath(); ctx.roundRect(x,y,width,34*u,8*u);
       ctx.fillStyle=color; ctx.fill();
+      ctx.strokeStyle="#071325"; ctx.lineWidth=u; ctx.stroke();
       ctx.fillStyle="#071325";
       ctx.fillText(text,x+11*u,y+17*u,Math.max(1,width-22*u));
     }
@@ -62,29 +101,34 @@ globalThis.floeOverlay = function (root, shot, state, finish) {
       if (!obj.visible) continue;
       const [a,b,c] = obj.points;
       if (obj.kind === "Risk") {
+        const mid = (a.x+c.x)/2;
         for (const [p,color] of [[b,"#ff758b"],[c,"#4be2b6"]]) {
           ctx.fillStyle = color+"42";
           ctx.fillRect(a.x,a.y,c.x-a.x,p.y-a.y);
-          ctx.fillStyle = color;
-          ctx.fillRect(a.x,p.y,c.x-a.x,2*u);
         }
-        ctx.fillStyle = "#e1eaff";
-        ctx.fillRect(a.x,a.y,c.x-a.x,2*u);
+        for (const [p,deep,pale] of [[b,"#a51b3d","#ff758b"],[c,"#00654f","#4be2b6"],[a,"#203854","#e1eaff"]]) {
+          const light = lightAt(mid,p.y);
+          ctx.beginPath(); ctx.moveTo(a.x,p.y); ctx.lineTo(c.x,p.y);
+          stroke(light ? deep : pale,light);
+        }
         label(c.x,b.y,"Stop","#ff98ac");
         label(c.x,c.y,"Target","#7ce8c8");
       } else if (obj.kind === "Note") {
         label(a.x,a.y,obj.text,"#ffdc8b");
       } else {
+        const light = lightAt(a.x,a.y);
         const color = obj.kind === "Entry" ? "#a4d4ff" : "#85ebc8";
+        const ink = light ? (obj.kind === "Entry" ? "#0753aa" : "#00654f") : color;
         const dir = a.y < 70*u ? 1 : a.y > H()-70*u ? -1 : obj.kind === "Entry" ? 1 : -1;
-        ctx.strokeStyle=color; ctx.beginPath();
-        ctx.moveTo(a.x,a.y+45*u*dir); ctx.lineTo(a.x,a.y); ctx.stroke();
-        ctx.fillStyle=color;ctx.beginPath();ctx.arc(a.x,a.y,6*u,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(a.x,a.y+45*u*dir); ctx.lineTo(a.x,a.y); stroke(ink,light);
+        ctx.fillStyle=ink;ctx.beginPath();ctx.arc(a.x,a.y,6*u,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle=light ? "#fff" : "#071325";ctx.stroke();
         label(a.x,a.y+50*u*dir,obj.kind,color);
       }
     }
     if (preview) for (const p of points) {
-      ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,8*u,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(p.x,p.y,8*u,0,Math.PI*2);stroke("#fff",false);
     }
   }
   function paint() {
@@ -195,7 +239,7 @@ globalThis.floeOverlay = function (root, shot, state, finish) {
   const resize=()=>{nav.removeAttribute("style");paint()};
   function close(result) {
     window.removeEventListener("resize",resize);
-    dialog.close(); dialog.remove();finish(result,{objects,shown});
+    dialog.close(); dialog.remove();finish(result,{objects,shown,tone});
   }
   function output() {
     const out=document.createElement("canvas");out.width=W();out.height=H();draw(out.getContext("2d"),false);return out;
@@ -211,7 +255,12 @@ globalThis.floeOverlay = function (root, shot, state, finish) {
   window.addEventListener("resize",resize);
   dialog.showModal();
   $("[data-apply]").disabled=$("[data-save]").disabled=true;
-  image.onload=()=>{$("[data-apply]").disabled=$("[data-save]").disabled=false;tool("Pan")};
+  image.onload=()=>{
+    sample.canvas.width=Math.max(3,Math.ceil(W()/12));
+    sample.canvas.height=Math.max(3,Math.ceil(H()/12));
+    sample.drawImage(image,0,0,sample.canvas.width,sample.canvas.height);
+    selectTone(tone);
+    $("[data-apply]").disabled=$("[data-save]").disabled=false;tool("Pan")};
   image.onerror=()=>status("Cannot open this image. Cancel and capture again.");
   image.src=shot;
   return dialog;
