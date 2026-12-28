@@ -414,7 +414,7 @@ export function openTxnSheet(account, existing = null, presetType = "Payout") {
     }
   });
   const sheet = openSheet({
-    title: existing ? "Edit entry" : presetType === "Payout" ? "Add payout" : "Add fee",
+    title: existing?.requestedAt && !existing.pending && app.txns.some(x=>x.id===existing.id && x.pending) ? "Record approval" : existing ? "Edit entry" : presetType === "Payout" ? "Add payout" : "Add fee",
     body,
     onDone: async () => {
       const el = body.elements;
@@ -423,7 +423,13 @@ export function openTxnSheet(account, existing = null, presetType = "Payout") {
         toast("Enter an amount above zero.", true);
         return false;
       }
-      await saveRecords({ ...t, type: el.type.value, amount, date: el.date.value || isoDate(), accountId: el.accountId.value, pending: el.type.value === "Payout" && el.pending.checked, note: el.note.value.trim() });
+      const original=app.txns.find(x=>x.id===t.id);
+      const requestedAt=el.type.value==="Payout" && !el.pending.checked ? (original?.pending?original.date:t.requestedAt) : undefined;
+      if(requestedAt && (el.date.value || isoDate())<requestedAt){
+        toast("Approval cannot be earlier than the request.",true);
+        return false;
+      }
+      await saveRecords({ ...t, requestedAt, type: el.type.value, amount, date: el.date.value || isoDate(), accountId: el.accountId.value, pending: el.type.value === "Payout" && el.pending.checked, note: el.note.value.trim() });
       toast("Saved");
     },
   });

@@ -1,3 +1,4 @@
+import { captureBanner, dailyBrief } from "./briefing.js";
 import { countsAsTrade } from "../../trade.js";
 // Home: a calm trading desk. NY clock, one period over a curve you can scrub, accounts sorted into
 // At risk, Payout ready and On track, and today (trades and the day note) folded away.
@@ -23,7 +24,7 @@ const short = (v) => (Math.abs(v) >= 1000 ? (v < 0 ? "−" : "+") + "$" + (Math.
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PERIODS = ["day", "week", "month"];
 export const GROUPS = [
-  { id: "care", label: "At risk" },
+  { id: "care", label: "Review" },
   { id: "payout", label: "Payout ready" },
   { id: "ok", label: "On track" },
 ];
@@ -174,6 +175,7 @@ export function renderHome(root) {
     <div class="f-top"><div class="grow"><h1 class="hello">${esc(hello)}</h1><div class="date">${esc(niceDate(today, { weekday: "long", day: "numeric", month: "long" }))}</div></div>
       <div class="ny-chip" data-clock>${clock()}</div></div>
     ${banners(syncStatus())}
+    ${captureBanner()}
     <div class="f-hero" data-hero>
       <i class="hero-glow" aria-hidden="true"></i>
       <div class="hero-l" data-hero-l>${esc(cur.label)}</div>
@@ -191,6 +193,7 @@ export function renderHome(root) {
             .join("")}</ul>`
         : ""
     }
+    ${dailyBrief(metrics,today,app.hideMoney)}
     ${smartLine ? `<button type="button" class="smart-line ${smartLine.tone}" ${smartLine.action ? `data-smart="${smartLine.action}"` : "disabled"}><i></i><span>${esc(smartLine.text)}</span>${smartLine.action ? icon("chev", 'class="f-chev"') : ""}</button>` : ""}
     ${chores.length ? `<div class="pills">${chores.slice(0, 2).map((p) => (p.action ? `<button type="button" class="pill-line blue" data-smart="${p.action}"><i></i><span class="wraps">${esc(p.text)}</span></button>` : `<a class="pill-line blue" href="${p.href}"><i></i><span class="wraps">${esc(p.text)}</span></a>`)).join("")}</div>` : ""}
     ${

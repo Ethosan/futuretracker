@@ -71,5 +71,64 @@ try{
   await panel.waitFor();
   assert.match(await panel.textContent(),/carry across payouts/);
   assert.match(await panel.textContent(),/Best day · 2025-01-04/);
+  await page.evaluate(()=>{
+    const [account]=JSON.parse(localStorage.tj_meta_local).filter(a=>a.id==="guard");
+    const other={...account,id:"second",label:"Momentum",nickname:"Momentum",status:"eval",fundedAt:""};
+    localStorage.tj_meta_local=JSON.stringify([account,other,
+      {kind:"txn",id:"paid",date:"2025-01-05",type:"Payout",amount:1000,accountId:"guard"},
+      {kind:"txn",id:"waiting",date:"2025-01-07",type:"Payout",amount:500,accountId:"guard",pending:true}]);
+    const trades=JSON.parse(localStorage.tj_trades);
+    localStorage.tj_trades=JSON.stringify([...trades,{...trades[0],date:"2025-01-06",netPnl:800,id:"later"},
+      {...trades[0],account:other.label,id:"drawdown",netPnl:-1700}]);
+  });
+  await page.reload();
+  async function inspect(selector,name){
+    const el=page.locator(selector);
+    await el.waitFor();
+    await el.evaluate(node=>node.scrollIntoView({block:"start",behavior:"instant"}));
+    await page.screenshot({path:"browser-results/"+name+".png"});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    return el.textContent();
+  }
+  const history=await inspect("[data-cycles]","cycles");
+  assert.match(history,/\$1,000 paid/);
+  assert.match(history,/\$51,000/);
+  assert.match(history,/Pending/);
+  await page.click("[data-cycles] [data-txn=waiting]");
+  assert.equal(await page.isChecked("#tx-pending"),true);
+  await page.click("dialog [data-x=cancel]");
+  await page.click("[data-approval=waiting]");
+  assert.equal(await page.isChecked("#tx-pending"),false);
+  await page.fill("#tx-date","2025-01-08");
+  await page.click("dialog [data-x=done]");
+  await page.waitForFunction(()=>JSON.parse(localStorage.tj_meta_local).some(t=>t.id==="waiting" && !t.pending && t.requestedAt==="2025-01-07"));
+  assert.match(await page.textContent("[data-cycles]"),/Cycle 2/);
+  await page.goto(site+"/app#today");
+  assert.match(await inspect("[data-brief]","brief"),/Momentum/);
+  await page.click("[data-brief] header a");
+  await inspect("[data-board]","board");
+  await page.click("[data-rank=risk]");
+  assert.match(await page.locator("[data-ranked] a").first().textContent(),/Momentum/);
+  await page.setViewportSize({width:1300,height:830});
+  await page.emulateMedia({colorScheme:"light"});
+  await inspect("[data-board]","board-wide");
+  await page.goto(site+"/app#settings");
+  await page.evaluate(()=>{
+    window.deliveries=[];
+    window.Notification=class {
+      static permission="granted";
+      constructor(title,opts){window.deliveries.push(opts.tag)}
+    };
+  });
+  await page.click("[data-alerts]");
+  await page.locator("[data-on=briefing]").check();
+  assert.equal(await page.inputValue("[data-brief-time]"),"07:00");
+  await page.fill("[data-brief-time]","00:00");
+  await page.locator("[data-on=quiet]").uncheck();
+  await page.click("dialog [data-x=done]");
+  await page.waitForFunction(()=>JSON.parse(localStorage.tj_meta_local).some(a=>a.alerts?.briefing?.time==="00:00"));
+  await page.waitForFunction(()=>window.deliveries.some(tag=>tag.endsWith("|briefing")));
+  await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+  assert.equal(await page.evaluate(()=>window.deliveries.filter(k=>k.endsWith("|briefing")).length),1);
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

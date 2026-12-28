@@ -39,8 +39,8 @@ import { alertConfig, notifyAllowed } from "../alerts.js";
 
 function alertSummary() {
   const c = alertConfig();
-  const n = ["dll", "room", "consistency", "payout", "passed"].filter((k) => c[k].on).length;
-  return `${n} of 5 on${notifyAllowed() ? "" : ", notifications off"}`;
+  const n = ["dll", "room", "consistency", "payout", "passed", "briefing", "quality"].filter((k) => c[k].on).length;
+  return `${n} of 7 on${notifyAllowed() ? "" : ", notifications off"}`;
 }
 
 function installRow() {

@@ -93,7 +93,7 @@ data class Trade(
     val excluded: Boolean = false, val uncertainHold: Boolean = false,
 )
 
-data class Txn(val id: String, val accountId: String = "", val type: String = "", val amount: Double = 0.0, val date: String = "", val pending: Boolean = false)
+data class Txn(val id: String, val accountId: String = "", val type: String = "", val amount: Double = 0.0, val date: String = "", val pending: Boolean = false, val requestedAt: String = "")
 
 data class Hint(val kind: String, val text: String)
 
@@ -358,7 +358,10 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
         if (!locked && r.ddType != "static") currentFloor = currentFloor?.let { max(it, min(limit ?: Double.MAX_VALUE, cents(peak - dd))) }
     }
     val fills = trades.groupBy { it.date }
-    val paid = payments.groupBy { it.date }
+    val requests = if (!r.lockOnRequest) emptyList() else payments.filter {
+        !it.pending && it.requestedAt.isNotEmpty() && it.requestedAt < it.date && it.requestedAt >= from
+    }.map { it.copy(date = it.requestedAt, pending = true) }
+    val paid = (payments + requests).groupBy { it.date }
     for (date in (fills.keys + paid.keys).sorted()) {
         val open = balance
         val dayLimit = if (raised) r.raisedDll else r.dll
@@ -556,6 +559,6 @@ object Records {
 
     fun txn(e: JsonElement): Txn {
         val o = e.jsonObject
-        return Txn(o.s("id"), o.s("accountId"), o.s("type"), o.d("amount") ?: 0.0, o.s("date"), o.b("pending"))
+        return Txn(o.s("id"), o.s("accountId"), o.s("type"), o.d("amount") ?: 0.0, o.s("date"), o.b("pending"), o.s("requestedAt"))
     }
 }

@@ -1,3 +1,4 @@
+import {updateCapture} from "../capture-health.js";
 import { getStore } from "../../state.js";
 import { app, journalKey } from "../store.js";
 import { esc, icon, usd } from "../ui.js";
@@ -21,7 +22,13 @@ const jobs=new Set();
 const live=location.origin==="https://floejournal.com";
 const valid=job=>jobs.has(job) && !app.demo && job.store===getStore() && job.key===journalKey();
 const stamp=()=>new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+function reportHealth(){
+  updateCapture({paused:[...jobs].some(j=>valid(j) && j.paused),
+    waiting:app.demo?0:receiver.pending,error:!app.demo && receiver.on && !!receiver.note});
+}
+onReceiver(reportHealth);
 function activity(){
+  reportHealth();
   const box=document.querySelector("[data-activity]");
   if(!box)return;
   box.innerHTML=[...jobs].map((j,i)=>'<div class="cx-job"><div><strong>'+esc(j.title)+'</strong><p>'+esc(j.status)+'</p></div><div class="cx-row">'+
@@ -57,7 +64,7 @@ async function poll(job){
   }finally{job.busy=false;activity()}
 }
 setInterval(()=>{for(const j of jobs)poll(j)},60000);
-addEventListener("pagehide",()=>jobs.clear());
+addEventListener("pagehide",()=>{jobs.clear();reportHealth()});
 function recorderStatus(){
   const el=document.querySelector("[data-recorder]");
   if(el)el.textContent=receiver.installed?"Recorder "+receiver.installed+" · "+(receiver.on?"Receiving":"Paused")+" · "+receiver.pending+" waiting":"Recorder not detected in this tab.";
