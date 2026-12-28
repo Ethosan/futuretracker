@@ -48,9 +48,11 @@ test("compare: a changed page fails and keeps the old record until --update; a b
 
 test("one rule page per firm, plus the index, each with its canonical address", () => {
   const pages = rulePages();
-  assert.deepEqual(pages.map((p) => p.path), ["/rules", ...FIRM_PRESETS.map((f) => "/rules/" + f.id)]);
+  assert.deepEqual(pages.map((p) => p.path), ["/rules/", ...FIRM_PRESETS.map((f) => "/rules/" + f.id)]);
+  // Cloudflare Pages serves a folder's index.html at /rules/, and no longer serves rules.html once rules/ exists.
+  assert.equal(pages[0].file, "rules/index.html");
   for (const p of pages) {
-    assert.equal(p.file, p.path.slice(1) + ".html");
+    if (p !== pages[0]) assert.equal(p.file, p.path.slice(1) + ".html");
     assert.match(p.html, new RegExp(`<link rel="canonical" href="https://floejournal.com${p.path}">`));
   }
 });

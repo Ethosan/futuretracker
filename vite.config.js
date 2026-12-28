@@ -71,7 +71,8 @@ export default defineConfig({
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const page = rulePages().find((p) => p.path === req.url.split("?")[0].replace(/\/$/, ""));
+        const url = req.url.split("?")[0];
+        const page = rulePages().find((p) => p.path === url || p.path === url + "/");
         if (!page) return next();
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.end(page.html);

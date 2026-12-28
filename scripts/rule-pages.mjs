@@ -167,7 +167,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
 <header class="top">
   <div class="top-in">
     <a class="brand" href="/" aria-label="Floe home"><img src="/icon.svg" alt="Floe logo" width="30" height="30"><span>Floe</span></a>
-    <nav class="pill" aria-label="Pages"><a href="/">About</a><a href="/rules"${path === "/rules" ? ' aria-current="page"' : ""}>Firm rules</a><a href="/support">Support</a></nav>
+    <nav class="pill" aria-label="Pages"><a href="/">About</a><a href="/rules/"${path === "/rules/" ? ' aria-current="page"' : ""}>Firm rules</a><a href="/support">Support</a></nav>
     <a class="btn btn-solid btn-sm" href="/app">Open the app ${ICON}</a>
   </div>
 </header>
@@ -192,7 +192,7 @@ ${body}
       <p>The trading journal for futures prop firm accounts.</p>
     </div>
     <nav class="foot-cols" aria-label="More">
-      <div><h3>Floe</h3><a href="/">About</a><a href="/rules">Firm rules</a><a href="/app">Open the app</a></div>
+      <div><h3>Floe</h3><a href="/">About</a><a href="/rules/">Firm rules</a><a href="/app">Open the app</a></div>
       <div><h3>Help</h3><a href="/support">Support</a><a href="/support#contact">Report a problem</a><a href="mailto:contact@floejournal.com">Email</a></div>
       <div><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
     </nav>
@@ -221,19 +221,19 @@ function firmPage(firm) {
   const description = `${firm.name}'s ${plans.join(", ")} rules in plain English: profit targets, max loss, daily limits and payouts, taken from ${firm.name}'s own help pages.`;
   const body = `      <p class="updated">Checked ${date(checked)}</p>
       <p>Here's what ${esc(firm.name)} asks of you, plan by plan, in plain words. Every number comes from ${esc(firm.name)}'s own pages, linked under each plan. Rules change, so check <a href="${esc(firm.site)}" rel="noopener nofollow" target="_blank">${esc(firm.name)}'s site</a> before you buy or ask for a payout. Prices change with every discount, so they aren't listed here.</p>
-      <p>New to the words? <a href="/rules#terms">See what each term means</a>.</p>
+      <p>New to the words? <a href="/rules/#terms">See what each term means</a>.</p>
       ${firm.plans.length > 1 ? `<nav class="chips rt-toc" aria-label="Plans">${firm.plans.map((p) => `<a href="#${esc(p.id)}">${esc(p.name)}</a>`).join("")}</nav>` : ""}
       ${firm.plans.map((p) => planSection(firm, p)).join("\n")}
       <div class="rt-cta"><p><b>Track these rules for you.</b> Add a ${esc(firm.name)} account to Floe and it shows the room left above your max loss, your daily limit and your payout days, from your own trades.</p><a class="btn btn-solid" href="/app">Open the app ${ICON}</a></div>`;
   const ld = { "@context": "https://schema.org", "@graph": [
     { "@type": "WebPage", "@id": SITE + path, url: SITE + path, name: title, description, dateModified: checked, inLanguage: "en", isPartOf: { "@id": SITE + "/#site" }, about: { "@type": "Organization", name: firm.name, url: firm.site } },
-    crumbs([["Floe", "/"], ["Firm rules", "/rules"], [firm.name, path]]),
+    crumbs([["Floe", "/"], ["Firm rules", "/rules/"], [firm.name, path]]),
   ] };
-  return { path, html: shell({ path, title, description, eyebrow: `<a href="/rules">Firm rules</a>`, h1: `${firm.name} rules, explained simply`, lede: `Profit targets, max loss, daily limits and payouts for every ${esc(firm.name)} plan Floe knows, with a link to ${esc(firm.name)}'s own page for each.`, body, ld }) };
+  return { path, html: shell({ path, title, description, eyebrow: `<a href="/rules/">Firm rules</a>`, h1: `${firm.name} rules, explained simply`, lede: `Profit targets, max loss, daily limits and payouts for every ${esc(firm.name)} plan Floe knows, with a link to ${esc(firm.name)}'s own page for each.`, body, ld }) };
 }
 
 function indexPage() {
-  const path = "/rules";
+  const path = "/rules/";
   const title = "Prop firm rules in plain English: drawdown, targets and payouts · Floe";
   const description = `The rules of ${FIRM_PRESETS.length} prop firms explained simply: profit targets, max loss, daily limits and payouts, taken from each firm's own help pages.`;
   const newest = FIRM_PRESETS.map(firmChecked).sort().at(-1);
@@ -253,7 +253,8 @@ function indexPage() {
   return { path, html: shell({ path, title, description, eyebrow: "Firm rules", h1: "Prop firm rules, in plain English", lede: "What each firm asks of you, from the firms' own pages, with a link to check every number.", body, ld }) };
 }
 
-// Every page as { path, file, html }: /rules is rules.html, /rules/topstep is rules/topstep.html.
+// Every page as { path, file, html }: /rules/ is rules/index.html (Cloudflare serves a folder's index there,
+// and won't serve rules.html once a rules/ folder exists), /rules/topstep is rules/topstep.html.
 export function rulePages() {
-  return [indexPage(), ...FIRM_PRESETS.map(firmPage)].map((p) => ({ ...p, file: p.path.slice(1) + ".html" }));
+  return [indexPage(), ...FIRM_PRESETS.map(firmPage)].map((p) => ({ ...p, file: p.path.endsWith("/") ? p.path.slice(1) + "index.html" : p.path.slice(1) + ".html" }));
 }
