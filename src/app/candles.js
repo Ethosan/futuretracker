@@ -131,7 +131,7 @@ export function drawChart(c, chart, facts, x, y, w, h, view = {}) {
   c.rect(x, y - 2, w, h + 4);
   c.clip();
   const start = px(entry + (chart.entryOffset || 0));
-  const end = px(exit + (chart.exitOffset || 0));
+  const end = view.replay && exit >= bars.length ? px(bars.length - .5) : px(exit + (chart.exitOffset || 0));
   for (const level of levels) {
     const win = (level > facts.entry) === (view.direction === "Long");
     c.fillStyle = win ? "#46ffbf33" : "#ff748733";
@@ -147,10 +147,11 @@ export function drawChart(c, chart, facts, x, y, w, h, view = {}) {
   });
   c.restore();
   if (view.marks !== false) for (const [i,price,side] of [[entry,facts.entry,"Entry"],[exit,facts.exit,"Exit"]]) {
+    if (i < 0 || i >= bars.length) continue;
     const shift = (side === "Entry" ? chart.entryOffset : chart.exitOffset) || 0;
     const mark = px(i + shift);
     if (mark < x || mark > x + w) continue;
-    const top = (side === "Entry") === (facts.entry > facts.exit);
+    const top = (side === "Entry") === (view.replay ? view.direction === "Short" : facts.entry > facts.exit);
     const edge = top ? y - 21 : y + h + 23;
     c.strokeStyle = "#fff";
     c.lineWidth = 2;

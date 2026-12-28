@@ -1513,3 +1513,26 @@ dialog.card-studio { max-width:1030px; }
 .bar-fields :is(select,input:not([type=checkbox])) { width:100%; min-width:0; min-height:44px; font-size:16px; color:var(--text); background:var(--fill); border:0; border-radius:10px; padding:8px; }
 .bar-map { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .bar-fields .bar-end { display:flex; align-items:center; }
+
+/* One-minute execution review */
+[data-review-chart] {border-radius:16px;display:block;margin-top:12px}
+[data-review-chart][hidden], [data-view-tools] [hidden] {display:none}
+.minute-player {margin:10px 0 12px;padding:14px;background:var(--fill);border:1px solid var(--line);border-radius:16px;font-size:14px}
+.minute-heading,.minute-controls,.minute-jumps {display:flex;align-items:center;gap:6px}
+.minute-heading {justify-content:space-between;flex-wrap:wrap}
+.minute-heading span,.minute-player [data-prices] {font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.minute-player input[type=range] {width:100%;height:40px;margin:0;cursor:pointer}
+.minute-player button {flex:1;min-height:44px;border-radius:11px;background:var(--panel-solid);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--text);padding:0 4px}
+.minute-player [data-play] {flex:1.45;background:var(--button);color:white}
+[data-look="midnight"] .minute-player [data-play] {color:#07131d}
+.minute-jumps button {background:none;border:0;color:var(--accent);font-size:13px}
+.minute-player button:disabled {opacity:.5;cursor:default}
+.minute-player [data-prices] {line-height:1.55;white-space:pre-wrap;min-height:2.9em}
+.minute-player :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+.minute-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--line);padding:10px 0}
+.minute-grid span,.minute-player [data-sample] {color:var(--text2);font-size:12px;line-height:1.4}
+.minute-grid b {display:block;color:var(--text);font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.minute-grid [data-best] {color:var(--pos)}
+.minute-grid [data-worst] {color:var(--neg)}
+[data-bars] .row {gap:14px;flex-wrap:wrap}

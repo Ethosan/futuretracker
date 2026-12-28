@@ -1,3 +1,4 @@
+import { controls, replayPlayer } from "../replay.js";
 import { attachChart } from "../sheets/card-chart.js";
 import { cardFacts } from "../card.js";
 import { drawChart, reviewWindow } from "../candles.js";
@@ -122,6 +123,7 @@ export function openTradeDetail(id) {
       ${week.map(x=>`<button class="item" data-trade="${esc(x.id)}"><span class="wraps">${esc([niceDate(x.date),x.strat,x.emo,x.lesson].filter(Boolean).join(" · "))}</span></button>`).join("")}</details>` : ""}
     <canvas data-review-chart hidden width="1000" height="510" style="width:100%" aria-label="Trade candles"></canvas>
     <div data-view-tools hidden>
+      ${controls}
       <div class="row">
         <button class="btn small" data-zoom-out aria-label="Zoom out">−</button>
         <button class="btn small" data-fit>Fit</button>
@@ -154,10 +156,19 @@ export function openTradeDetail(id) {
     Number.isFinite(v) && v > 0 && (v - facts.entry) * sign * (i ? 1 : -1) > 0);
   get("levels").parentElement.hidden = !levels.length;
   let zoom = 1, center, drag;
+  const player = replayPlayer(detail, canvas, timed, facts, redraw);
   function redraw() {
     const chart = facts.chart;
     canvas.hidden = tools.hidden = !chart || !!app.hideMoney;
     if (canvas.hidden) return;
+    const playing = player.render(get("levels").checked ? levels : [],get("marks").checked);
+    for (const name of ["zoom-in","zoom-out","fit","range"]) get(name).hidden = playing;
+    if (playing) {
+      canvas.style.touchAction="auto";
+      canvas.style.cursor="default";
+      drag=null;
+      return;
+    }
     const n = chart.bars.length;
     const view = reviewWindow(n, zoom, center ?? n / 2);
     center = view.first + view.count / 2;
@@ -180,7 +191,7 @@ export function openTradeDetail(id) {
   get("zoom-out").onclick = () => { zoom = Math.max(1,zoom / 1.5); redraw(); };
   tools.onchange = redraw;
   canvas.onpointerdown = e => {
-    if (zoom === 1 || !e.isPrimary) return;
+    if (get("fit").hidden || zoom === 1 || !e.isPrimary) return;
     canvas.setPointerCapture(e.pointerId);
     drag = { x:e.clientX, center };
   };
@@ -191,7 +202,7 @@ export function openTradeDetail(id) {
     redraw();
   };
   canvas.onlostpointercapture = () => { drag = null; };
-  attachChart(detail, timed, facts, app.demo ? "demo" : journalKey(), fit);
+  attachChart(detail, timed, facts, app.demo ? "demo" : journalKey(), data => { player.reset(data); fit(); });
   detail.querySelector("[data-card]").onclick = () => openTradeCard(timed, app.demo);
   return detail;
 }
