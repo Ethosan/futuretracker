@@ -48,6 +48,9 @@ try{
   await page.goto(site+"/app#trades");
   await page.click('[data-m="list"]');
   await shot("trade-list");
+  await page.click("[data-sort-toggle]");
+  assert.ok(await page.isVisible(".log-tool-row"));
+  await page.click("[data-sort-toggle]");
   const openTrade=()=>page.locator("#view [data-trade]").first().click();
   await openTrade();
   await page.waitForSelector(".trade-facts");

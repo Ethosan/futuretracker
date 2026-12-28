@@ -1181,6 +1181,10 @@ th .acc-firm { font-size: 12px; }
 .bg-card[aria-pressed="true"] .bg-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bg-card .look-name { font-size: 13px; }
 .log-tools { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.log-search-row { display:flex; gap:8px; align-items:center; }
+.log-search-row [data-sort-toggle] { width:auto; flex:none; white-space:nowrap; padding:0 12px; height:44px; border-radius:14px; font-size:13px; font-weight:600; }
+.log-search-row .log-search { flex:1; min-width:0; }
+.log-tool-row[hidden] { display:none; }
 .log-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-solid); color: var(--text2); }
 .log-search svg { width: 18px; height: 18px; flex: none; }
 .log-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--text); outline: none; }

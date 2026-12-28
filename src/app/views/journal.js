@@ -297,8 +297,8 @@ export function renderTrades(root) {
     <nav class="tabs log-tabs" aria-label="Trade log views">${VIEWS.map(([v, l]) => `<button data-m="${v}" aria-pressed="${tradesMode === v}">${l}</button>`).join("")}</nav>
     ${filterBar(sources)}
     ${source !== "live" ? liveVsBacktest() : ""}
-    ${listTools ? `<div class="log-tools"><label class="log-search">${icon("search")}<input type="search" data-log-q placeholder="Search symbol, setup, signal, notes" value="${esc(log.q)}" aria-label="Search trades"></label>
-      <div class="log-tool-row"><div class="seg inline" data-sort aria-label="Sort">${SORTS.map(([v, l]) => `<button type="button" data-sortby="${v}" aria-pressed="${log.sort === v}">${l}</button>`).join("")}</div><div class="seg inline" data-result aria-label="Result">${RESULTS.map(([v, l]) => `<button type="button" data-res="${v}" aria-pressed="${log.result === v}">${l}</button>`).join("")}</div></div></div>` : ""}
+    ${listTools ? `<div class="log-tools"><div class="log-search-row"><label class="log-search">${icon("search")}<input type="search" data-log-q placeholder="Search trades" value="${esc(log.q)}" aria-label="Search trades"></label><button type="button" class="chip-btn" data-sort-toggle aria-expanded="${log.sort !== 'date' || log.result !== 'all'}">Sort &amp; filter</button></div>
+      <div class="log-tool-row" ${log.sort === "date" && log.result === "all" ? "hidden" : ""}><div class="seg inline" data-sort aria-label="Sort">${SORTS.map(([v, l]) => `<button type="button" data-sortby="${v}" aria-pressed="${log.sort === v}">${l}</button>`).join("")}</div><div class="seg inline" data-result aria-label="Result">${RESULTS.map(([v, l]) => `<button type="button" data-res="${v}" aria-pressed="${log.result === v}">${l}</button>`).join("")}</div></div></div>` : ""}
     ${list.length && listTools ? statStrip(list) : ""}
     <div data-body></div>`;
   const bodyEl = root.querySelector("[data-body]");
@@ -331,6 +331,13 @@ export function renderTrades(root) {
     }
   };
   root.onclick = (e) => {
+    const toggle = e.target.closest("[data-sort-toggle]");
+    if (toggle) {
+      const row = root.querySelector(".log-tool-row");
+      row.hidden = !row.hidden;
+      toggle.setAttribute("aria-expanded",String(!row.hidden));
+      return;
+    }
     if (e.target.closest("[data-mask]")) {
       app.hideMoney = !app.hideMoney;
       renderTrades(root);
@@ -520,7 +527,8 @@ function statStrip(list) {
 function logTable(list) {
   const cols = logColumns().map((k) => LOG_COLUMNS.find((c) => c[0] === k));
   const rows = list.slice(0, 800).map((t) => `<tr data-trade="${esc(t.id)}"><th scope="row"><b>${esc(t.instrument || "—")}</b>${countsAsTrade(t) ? "" : '<i class="bt-tag">P&amp;L only</i>'}${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""}</th><td class="num ${cls(t.netPnl)}"><b>${money(t.netPnl, { sign: true })}</b></td>${cols.map((c) => `<td class="${c[0] === "r" || c[0] === "fees" || c[0] === "size" ? "num" : ""}">${esc(String(c[2](t)))}</td>`).join("")}<td><button class="link" data-share-id="${esc(t.id)}">Share</button></td></tr>`).join("");
-  return `<div class="log-head"><span class="faint">${list.length > 800 ? "Latest 800 of " + list.length : list.filter(countsAsTrade).length + " trades"}</span><button type="button" class="chip-btn" data-cols>${icon("filter")}Columns</button></div>
+  const count = list.filter(countsAsTrade).length;
+  return `<div class="log-head"><span class="faint">${list.length > 800 ? "Latest 800 of " + list.length : count + (count === 1 ? " trade" : " trades")}</span><button type="button" class="chip-btn" data-cols>${icon("filter")}Columns</button></div>
   <div class="log-wrap"><table class="log-table"><thead><tr><th scope="col">Symbol</th><th scope="col" class="num">P&amp;L</th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}<th>Card</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
