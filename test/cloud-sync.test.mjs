@@ -173,6 +173,6 @@ test("Floe cloud is offered only where its server runs", () => {
   assert.equal(cloudAvailable("floe.ethantam.dev"), false); // retired: redirects to floejournal.com
   assert.equal(cloudAvailable("www.floejournal.com"), false); // redirected to the apex before the app loads
   assert.equal(cloudAvailable("floe-5ag.pages.dev"), true);
-  assert.equal(cloudAvailable("futuretracker.ethantam.dev"), false);
+  assert.equal(cloudAvailable("journal.example.org"), false);
   assert.equal(cloudAvailable("futuretracker.netlify.app"), false);
 });
