@@ -27,6 +27,13 @@ function picker(id, title, items) {
           trigger.firstElementChild.textContent = label;
           el("zone-pick").parentElement.hidden=el("source").value==="TradingView";
           el("account").placeholder=el("source").value==="NinjaTrader"?"Exact account, e.g. Sim101":"e.g. Sim 01";
+          el("report-help").textContent={
+            FIFO:"Use complete, flat-to-flat fills for one account. FIFO matches oldest fills first. P&L is gross before fees. Do not mix with other imports of the same trades.",
+            Closed:"Choose USD trades with unique trade IDs, exact contracts, entry and exit times, prices, size, side and P&L.",
+            ProjectX:"Export Trades from a single account. Time offsets in the file take priority. P&L is shown as reported, without subtracting fees again.",
+            NinjaTrader:"Use the English Trades grid, USD and the account name printed in your report.",
+            TradingView:"For Paper Trading only. Use USD Balance History in device-local time. Connected traders should use their broker’s report.",
+          }[el("source").value] || "Use one account per report and the same label for repeat imports.";
           reset();
           dialog.close();
         };
@@ -41,7 +48,7 @@ function picker(id, title, items) {
     else search.focus();
   };
 }
-picker("source","Report type",[["Tradovate","Tradovate"],["TradingView","TradingView Paper"],["NinjaTrader","NinjaTrader Trades"],["CSV","Other paired CSV"]]);
+picker("source","Report type",[["Tradovate","Tradovate"],["TradingView","TradingView Paper"],["NinjaTrader","NinjaTrader Trades"],["ProjectX","TopstepX / ProjectX"],["Closed","Other closed trades"],["FIFO","Executions · FIFO"],["CSV","Other paired CSV"]]);
 picker("zone","Report time zone",zones.map(zone => [zone,zone.replaceAll("_"," ")]));
 el("cancel").onclick = () => dialog.close();
 dialog.onkeydown = event => {
@@ -74,7 +81,7 @@ function totals() {
   el("all").checked = chosen.length === pairs.length;
   el("all").indeterminate = chosen.length > 0 && chosen.length < pairs.length;
   el("send").disabled = !chosen.length;
-  el("send").textContent = "Queue " + chosen.length + (chosen.length === 1 ? " pair" : " pairs");
+  el("send").textContent = "Queue " + chosen.length + (chosen.length === 1 ? " close" : " closes");
   el("amount").textContent = "Selected P&L   " + money.format(chosen.reduce((sum,r) => sum + r.pnl, 0));
 }
 el("all").onchange = () => {
@@ -123,7 +130,7 @@ form.onsubmit = async event => {
       if(r.kind==="paper") cell(r.entry,"Average entry");
       else cell(long ? r.buy : r.sell,fmt.format(Math.min(r.bought,r.sold)));
       cell(r.kind==="paper" ? r.exit : long ? r.sell : r.buy,fmt.format(r.observed));
-      cell(money.format(r.pnl)).className = r.pnl < 0 ? "loss" : "gain";
+      cell(money.format(r.pnl),r.provider==="FIFO"?"Gross":r.reportedFee!==undefined?"Fee reported "+money.format(r.reportedFee):"").className = r.pnl < 0 ? "loss" : "gain";
     }
     totals();
     el("result").hidden = !pairs.length;
@@ -195,7 +202,7 @@ watch.onclick=async()=>{
       try{
         const result=await current.poll();
         if(current!==session || !result)return;
-        info.textContent="Watching "+directory.name+" · "+options.name+" · "+result.total+" queued this session"+(result.waiting?" · Checking updates…":"");
+        info.textContent="Watching "+directory.name+" · "+options.name+" · "+result.total+" queued this session"+(result.waiting?(options.source==="FIFO"?" · Waiting for complete, flat reports":" · Checking updates…"):"");
       }catch(err){
         if(session!==current)return;
         stopFolder();

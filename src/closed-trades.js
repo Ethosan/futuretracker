@@ -124,7 +124,10 @@ export function fromRecorder(row) {
     entryAt: entry.toISOString(), exitAt: exit.toISOString(),
     entryTime: pad(entry.getHours()) + ":" + pad(entry.getMinutes()),
     source: row.provider,
-    notes: row.provider + " · Matched fills. Reported P&L may exclude fees.",
+    notes: row.provider==="FIFO"
+      ? "FIFO · Gross USD P&L before fees. Matched from executions."
+      : row.provider + " · Reported P&L may exclude fees." +
+        (row.reportedFee===undefined?"":" Reported fee: "+row.reportedFee+" USD (no adjustment)."),
   });
   return { trade };
 }

@@ -1,3 +1,4 @@
+import { brokerReport } from "./brokers.js";
 import { parseCsv } from "./csv.js";
 import { executionSymbol } from "./symbols.js";
 import { reviewPairs, pairKey, validPair, clock, amount } from "./performance.js";
@@ -45,7 +46,7 @@ function ninjaReport(text,name,zone) {
   if(!zone)throw Error("Choose the report time zone.");
   const parseTime=clock(zone);
   const [header=[],...rows]=parseCsv(text);
-  const columns=header.map(s=>s.trim().toLowerCase().replace(/[ .#]/g,""));
+  const columns=header.map(s=>s.trim().toLowerCase().replace(/[ .#]/g,"").replace(/^marketposition$/,"marketpos").replace(/^quantity$/,"qty"));
   const fields=["instrument","account","marketpos","qty","entryprice","exitprice","entrytime","exittime","profit"];
   if(fields.some(k=>columns.indexOf(k)<0 || columns.indexOf(k)!==columns.lastIndexOf(k)))
     throw Error("Choose a NinjaTrader Trades grid CSV with entry and exit details.");
@@ -84,6 +85,7 @@ export function reportKey(row) {
 
 export function reportFor(text,{name,source,zone}) {
   if (!/^[\w][\w .-]{0,63}$/.test(name)) throw Error("Enter a single account label.");
+  if (["ProjectX","Closed","FIFO"].includes(source)) return brokerReport(text,{name,source,zone});
   if (source==="TradingView") return paperReport(text,name);
   if(source==="NinjaTrader")return ninjaReport(text,name,zone);
   return reviewPairs(text,name,zone,source);
@@ -101,7 +103,7 @@ export function folderSession(directory,config,queue) {
       const files=new Map();
       for await(const handle of directory.values()){
         if(stopped)return;
-        if(handle.kind!=="file" || !/\.csv$/i.test(handle.name))continue;
+        if(handle.kind!=="file" || !(/\.csv$/i.test(handle.name) || (["ProjectX","Closed","FIFO"].includes(config.source) && /\.tsv$/i.test(handle.name))))continue;
         if(files.size>=250)throw Error("Choose a dedicated folder with at most 250 CSVs.");
         const file=await handle.getFile();
         files.set(handle.name,file);
@@ -116,8 +118,14 @@ export function folderSession(directory,config,queue) {
         if(file.size>4000000)throw Error("A report exceeds 4 MB.");
         const text=await file.text();
         if(stopped)return;
-        const report=reportFor(text,config);
-        const [header,...rows]=parseCsv(text);
+        let report;
+        try { report=reportFor(text,config) }
+        catch(error){
+          if(error.code!=="INCOMPLETE_POSITION") throw error;
+          waiting++;
+          continue;
+        }
+        const [header,...rows]=["ProjectX","Closed","FIFO"].includes(config.source)?[[]]:parseCsv(text);
         for (const [i,key] of header.entries()){
           if(!["account","accountid","accountnumber","accountname"].includes(key.toLowerCase().replace(/[ _-]/g,"")))continue;
           if(rows.some(row=>row.some(field=>field.trim()) && row[i]?.trim()!==config.name))
