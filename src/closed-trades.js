@@ -82,7 +82,7 @@ const eastern = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
-function explorerDate(row) {
+export function explorerDate(row) {
   const wall = Date.parse(row.day + "T" + row.time + "Z");
   if (!Number.isFinite(wall)) return null;
   const options = [4, 5]
@@ -234,15 +234,21 @@ export function pastedTrades(text, name, observed = Date.now(), csv = false) {
     };
   }
   const rows = text
+    .replace(/−/g, "-")
     .split(/(?=\bExit\s+[A-Z][a-z]{2}\s+\d)/i)
-    .filter((line) => /^Exit\s/i.test(line));
+    .filter((line) => /^Exit\s/i.test(line) && !/^Exit\s+[^\n]*?\b(?:EST|EDT)\s+Leg\s+\d+\b/i.test(line));
   for (const line of rows) {
     const match =
       /^(Exit .+? (?:EST|EDT)) ([\w:!]+) (\d+) qty (long|short)\b.*?([+-]?\$[\d,]+\.\d{2})/i.exec(
         line.replace(/\s+/g, " "),
       );
     if (!match) continue;
-    const [, time, symbol, qty, side, amount] = match;
+    const [, time, printed, qty, side, amount] = match;
+    // The Trades page joins the leg count badge to the symbol when copied.
+    const root = printed.replace(/\d+$/, "");
+    const symbol = !executionSymbol(printed) && executionSymbol(root)?.instrument === root &&
+      Number(printed.slice(root.length)) >= 2 && Number(printed.slice(root.length)) <= Number(qty)
+      ? root : printed;
     const pnl = Number(amount.replace(/[$,]/g, ""));
     const key = JSON.stringify([time, symbol, qty, side, pnl]);
     const n = (seen.get(key) || 0) + 1;

@@ -1,3 +1,4 @@
+import { openExecution } from "../views/execution.js";
 import { countsAsTrade } from "../../trade.js";
 // Log or edit a trade. Fast path: account, instrument, side, size, entry and exit. Everything else is optional.
 import { INSTRUMENTS, SESSIONS, STRATEGIES, MISTAKES } from "../../constants.js";
@@ -114,22 +115,24 @@ export function openTradeSheet(existing = null, preset = {}) {
   body.innerHTML = `
     <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
     ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>${esc(fill.note || "Filled in from your screenshot. Check each number before you save.")}</span></p>` : ""}
+    ${t ? "" : '<button type="button" class="cx-btn block" data-paste-trade>Paste TradeSystem trades</button>'}
     <div class="seg kind-seg" data-seg="kind"><button type="button" data-v="live" aria-pressed="${!isBt}">Live</button><button type="button" data-v="bt" aria-pressed="${isBt}">Backtest</button></div>
     ${accountPicker(pickAccounts, account)}
     <div class="row sheet-links"><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>
     <div class="scan-progress" data-scan-progress hidden><span></span><b>Reading the screenshot</b></div>
-    <div style="margin-top:12px">${chips("ins", instruments, [instrument], { clearable: false })}</div>
-    <div class="seg big" data-seg="dir" style="margin-top:12px"><button type="button" data-v="Long" class="long" aria-pressed="${t?.dir === "Long"}">▲ Long</button><button type="button" data-v="Short" class="short" aria-pressed="${t?.dir === "Short"}">▼ Short</button></div>
+    <div class="trade-side"><select aria-label="Instrument" name="instrument">${instruments.map(v=>'<option'+(v===instrument?" selected":"")+'>'+esc(v)+'</option>').join("")}</select>
+    <div class="seg big" data-seg="dir"><button type="button" data-v="Long" class="long" aria-pressed="${t?.dir === "Long"}">▲ Long</button><button type="button" data-v="Short" class="short" aria-pressed="${t?.dir === "Short"}">▼ Short</button></div></div>
     <div class="form-group" data-prices ${pnlOnly ? "hidden" : ""}>
       <div class="field"><label for="tf-qty">Contracts</label><div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">−</button><input id="tf-qty" name="contracts" inputmode="numeric" value="${esc(t?.contracts || recent.contracts || 1)}" ${hasLegs ? "readonly" : ""}><button type="button" data-step="1" aria-label="One more">+</button></div></div>
       <div class="field"><label for="tf-entry">Entry</label><input id="tf-entry" name="entry" inputmode="decimal" placeholder="Price" value="${esc(t?.entry || "")}" ${hasLegs ? "readonly" : ""}></div>
       <div class="field"><label for="tf-exit">Exit</label><input id="tf-exit" name="exit" inputmode="decimal" placeholder="Price" value="${esc(t?.exit || "")}" ${hasLegs ? "readonly" : ""}></div>
-      <div class="field"><label for="tf-stop">Stop</label><input id="tf-stop" name="stop" placeholder="Add to calculate R" inputmode="decimal" value="${esc(t?.stop || "")}"></div>
+      <div class="field"><label for="tf-stop">Stop (optional)</label><input id="tf-stop" name="stop" placeholder="Add to calculate R" inputmode="decimal" value="${esc(t?.stop || "")}"></div>
     </div>
     <div class="form-group" data-pnlonly ${pnlOnly ? "" : "hidden"}>
       <div class="field"><label for="tf-pnl">Net P&amp;L</label><input id="tf-pnl" name="netPnl" inputmode="decimal" placeholder="−125" value="${esc(pnlOnly && t ? t.netPnl : "")}"></div>
       <div class="field"><label for="tf-qty2">Contracts</label><input id="tf-qty2" name="contracts2" inputmode="numeric" value="${esc(t?.contracts || "")}"></div>
     </div>
+      <button type="button" class="link small" data-toggle-pnl style="margin:8px 4px 0">${pnlOnly ? "Use prices" : "Enter net amount"}</button>
     <details class="fold"><summary>Fill times &amp; expiry</summary>
       <div class="field"><label for="tf-contract">Contract</label><input id="tf-contract" name="contract" autocomplete="off" autocapitalize="characters" placeholder="MNQH7" value="${esc(t?.contract || fill?.contract || "")}"></div>
       <div class="form-group">
@@ -161,7 +164,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" value="${esc(t?.target || "")}"></div>
         <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
       </div>
-      <button type="button" class="link small" data-toggle-pnl style="margin:8px 4px 0">${pnlOnly ? "Use prices" : "Enter net amount"}</button>
+
       <div class="group-label">Place</div>
       ${chips("location", [...new Set([...locations, ...(loc && !locations.includes(loc) ? [loc] : [])])], loc ? [loc] : [])}
       <div class="row" style="margin:6px 2px 0"><input name="newLocation" class="text-input grow" placeholder="Add a place"><button type="button" class="btn small" data-add-loc>Add</button></div>
@@ -185,7 +188,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         ${t?.emo && !EMOTIONS.some((e) => t.emo.toLowerCase() === e.toLowerCase()) ? `<div class="field"><label for="tf-emo">Feeling note</label><input id="tf-emo" name="emoText" value="${esc(t.emo)}"></div>` : ""}
       </div>
     </details>
-    <p class="form-error" data-error hidden></p>
+    <p class="form-error" data-error role="alert" hidden></p>
     ${t ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete trade</button>` : ""}
   `;
   bindChips(body);
@@ -195,7 +198,7 @@ export function openTradeSheet(existing = null, preset = {}) {
   let pnlMode = pnlOnly;
 
   function calc() {
-    const ins = chipValues(body, "ins")[0];
+    const ins = f("instrument").value;
     const dir = segValue(body, "dir");
     if (pnlMode) {
       const net = parseFloat(f("netPnl").value);
@@ -235,6 +238,7 @@ export function openTradeSheet(existing = null, preset = {}) {
     return c;
   }
   function update() {
+    $("[data-error]", body).hidden = true;
     const c = calc();
     const el = $("[data-pnl]", body);
     el.textContent = c.net == null ? "$0" : usd(c.net);
@@ -269,9 +273,8 @@ export function openTradeSheet(existing = null, preset = {}) {
     }
   });
   // Keep the decimal keyboard open while moving through a fill.
-  body.addEventListener("click", e => {
-    if (!e.target.closest('[data-chips="ins"]')) return;
-    if (f("contract").value && !f("contract").value.toUpperCase().startsWith(chipValues(body, "ins")[0])) f("contract").value = "";
+  f("instrument").addEventListener("change", () => {
+    if (f("contract").value && !f("contract").value.toUpperCase().startsWith(f("instrument").value)) f("contract").value = "";
   });
   const prices = ["contracts", "entry", "exit", "stop"].map(f);
   prices.forEach((field, index) => {
@@ -367,6 +370,9 @@ export function openTradeSheet(existing = null, preset = {}) {
       toast("The screenshot reader didn't load. Check your connection and try again.", true);
     }
   });
+  $("[data-paste-trade]", body)?.addEventListener("click", () => {
+    if (sheet.open) openExecution(sheet, chipValues(body, "acct")[0]);
+  });
   let sheet = null;
   if (fill) applyFill(body, fill);
   update();
@@ -376,18 +382,18 @@ export function openTradeSheet(existing = null, preset = {}) {
     body,
     onDone: async () => {
       const err = $("[data-error]", body);
-      const ins = chipValues(body, "ins")[0];
+      const ins = f("instrument").value;
       const dir = segValue(body, "dir");
       const c = calc();
       const problems = [];
       const contract = f("contract").value.trim().toUpperCase();
-      const tick = { MNQ:.25, NQ:.25, ES:.25, MES:.25, GC:.1, MGC:.1, RTY:.1, M2K:.1, CL:.01, MCL:.01, YM:1, MYM:1 }[ins];
       function invalid(input, message) {
         input.closest("details")?.setAttribute("open", "");
         input.focus();
-        input.setCustomValidity(message);
-        input.reportValidity();
-        input.setCustomValidity("");
+        err.textContent = message;
+        err.hidden = false;
+        input.closest(".field")?.after(err);
+        err.scrollIntoView({block:"nearest"});
         return false;
       }
       const execution = t && recordedContract(t);
@@ -400,8 +406,6 @@ export function openTradeSheet(existing = null, preset = {}) {
         const n = Number(input.value);
         if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(input.value) || !Number.isFinite(n)) return invalid(input, "Enter a number.");
         if (input.name.startsWith("contracts") && (!Number.isInteger(n) || n < 1)) return invalid(input, "Enter a whole number above zero.");
-        if (tick && ["entry","exit","stop","target"].includes(input.name) && Math.abs(n/tick - Math.round(n/tick)) > 1e-6)
-          return invalid(input, ins + " trades in increments of " + tick + ".");
       }
       if (!dir && !pnlMode) problems.push("Pick long or short.");
       if (c.net == null) problems.push(pnlMode ? "Enter the net P&L." : "Enter entry and exit prices.");
@@ -426,8 +430,8 @@ export function openTradeSheet(existing = null, preset = {}) {
         contracts: String(c.contracts || (pnlMode ? f("contracts2").value : f("contracts").value) || ""),
         stop: pnlMode ? t?.stop || "" : f("stop").value,
         target: pnlMode ? t?.target || "" : f("target").value,
-        entry: pnlMode ? t?.entry || "" : c.entry ? +c.entry.toFixed(4) + "" : "",
-        exit: pnlMode ? t?.exit || "" : c.exit ? +c.exit.toFixed(4) + "" : "",
+        entry: pnlMode ? t?.entry || "" : c.entry ? hasLegs ? String(c.entry) : f("entry").value : "",
+        exit: pnlMode ? t?.exit || "" : c.exit ? hasLegs ? String(c.exit) : f("exit").value : "",
         rr: c.rr ? "1 : " + c.rr.toFixed(2) : pnlMode ? t?.rr || "" : "",
         ticksRisk: c.ticks ? c.ticks.toFixed(2) + " pts" : pnlMode ? t?.ticksRisk || "" : "",
         commission: pnlMode ? t?.commission || "" : f("commission").value,
