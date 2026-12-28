@@ -40,6 +40,23 @@ export const PHASES = [
 export const uid = (prefix) =>
   prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+// Record ids are what uid() makes; the cloud server takes the same characters. Anything else
+// (quotes, angle brackets, spaces) didn't come from Floe and is left out of a restore.
+export const RECORD_ID = /^[A-Za-z0-9_.:-]{1,128}$/;
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+const RESTORE_KINDS = new Set(["account", "txn", "settings"]);
+const okId = (v) => typeof v === "string" && RECORD_ID.test(v);
+
+// The records of a backup file worth restoring: accounts, payouts and settings with sound ids.
+export function restorableRecords(data) {
+  const records = Array.isArray(data?.records) ? data.records : [];
+  return records.filter(
+    (r) =>
+      r && typeof r === "object" && !Array.isArray(r) && okId(r.id) && RESTORE_KINDS.has(r.kind) &&
+      (r.accountId == null || okId(r.accountId)),
+  );
+}
+
 export const firmById = (id) => FIRM_PRESETS.find((f) => f.id === id);
 export const planById = (firmId, planId) => firmById(firmId)?.plans.find((p) => p.id === planId);
 

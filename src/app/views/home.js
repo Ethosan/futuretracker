@@ -102,7 +102,7 @@ export function renderHome(root) {
   const week = all.filter((t) => t.date >= weekStart);
   const chores = [];
   const toCheck = app.accounts.filter((a) => a.autoCreated && !a.checked && ACTIVE.has(a.status));
-  if (toCheck.length) chores.push({ text: toCheck.length === 1 ? "1 new account to check" : `${toCheck.length} new accounts to check`, href: `#account/${toCheck[0].id}` });
+  if (toCheck.length) chores.push({ text: toCheck.length === 1 ? "1 new account to check" : `${toCheck.length} new accounts to check`, href: `#account/${esc(toCheck[0].id)}` });
   const smart = smartConfig(app.settings);
   const toReview = smart.habits && smart.reviewHabits ? pendingHabits().length : 0;
   if (toReview) chores.unshift({ text: toReview === 1 ? "1 habit tag to review" : `${toReview} habit tags to review`, action: "habits" });

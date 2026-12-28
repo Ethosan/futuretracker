@@ -46,9 +46,9 @@ function rowDetail(a, m, s) {
     if (m.target) lines.push(["Profit target", `${money(Math.max(0, m.pnl))} of ${money(m.target)}`]);
     lines.push(["Payout", "After you pass"]);
   } else lines.push(["Today", money(m.todayPnl, { sign: true })]);
-  const main = s.group === "payout" ? `<button type="button" class="btn good" data-payout="${a.id}">Request payout</button>` : `<button type="button" class="btn primary" data-log="${esc(a.label)}">Log a trade</button>`;
+  const main = s.group === "payout" ? `<button type="button" class="btn good" data-payout="${esc(a.id)}">Request payout</button>` : `<button type="button" class="btn primary" data-log="${esc(a.label)}">Log a trade</button>`;
   return `<dl class="rd">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd>`).join("")}</dl>
-    <div class="rd-act">${main}<a class="btn" href="#account/${a.id}">See rules</a></div>`;
+    <div class="rd-act">${main}<a class="btn" href="#account/${esc(a.id)}">See rules</a></div>`;
 }
 
 export function renderAccounts(root) {
@@ -109,7 +109,7 @@ export function renderAccounts(root) {
         .map(
           (f) => `<section class="panel folder${f.open ? " open" : ""}" data-folder="${esc(f.firm)}"><button type="button" class="fd-head" data-fold="${esc(f.firm)}" aria-expanded="${f.open}"><span class="fd-name">${firmTile(f.rows[0].a, 26)}${esc(f.firm)} <span class="f-tag">${f.rows.length}</span></span><span class="fd-note ${f.tone}">${esc(f.note)}${icon("down", 'class="t-chev"')}</span></button>
         <div class="collapse"><div class="collapse-in"><div class="f-list">${f.rows
-          .map(({ a, m, s }) => `<div class="acc-item${openRow === a.id ? " open" : ""}" data-item="${a.id}">${folderRow(a, m, s, { button: true, open: openRow === a.id })}<div class="collapse"><div class="collapse-in">${rowDetail(a, m, s)}</div></div></div>`)
+          .map(({ a, m, s }) => `<div class="acc-item${openRow === a.id ? " open" : ""}" data-item="${esc(a.id)}">${folderRow(a, m, s, { button: true, open: openRow === a.id })}<div class="collapse"><div class="collapse-in">${rowDetail(a, m, s)}</div></div></div>`)
           .join("")}</div></div></div></section>`,
         )
         .join("")}
@@ -231,7 +231,7 @@ export function renderAccount(root, id) {
     <details class="fold"><summary><span>Money</span><span class="num">In ${money(cash.received)} · Out ${money(cash.spent)} · <b class="${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></summary>
       <div class="row" style="gap:8px;margin:4px 2px 10px"><button class="btn small" data-add-txn="Payout">Add payout</button><button class="btn small" data-add-txn="Reset fee">Add fee</button></div>
       ${txns.length ? `<div class="list">${txns
-        .map((t) => `<button class="item" data-txn="${t.id}"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Requested</span>` : ""}</div><div class="meta">${esc(niceDate(t.date))}</div></div><div class="end num ${INCOME.has(t.type) ? "pos" : ""}">${INCOME.has(t.type) ? "+" : "−"}${money(t.amount)}</div></button>`)
+        .map((t) => `<button class="item" data-txn="${esc(t.id)}"><div class="grow"><div class="title">${esc(t.type)}${t.pending ? ` <span class="pill">Requested</span>` : ""}</div><div class="meta">${esc(niceDate(t.date))}</div></div><div class="end num ${INCOME.has(t.type) ? "pos" : ""}">${INCOME.has(t.type) ? "+" : "−"}${money(t.amount)}</div></button>`)
         .join("")}</div>` : ""}
     </details>
     <details class="fold"><summary><span>Details</span></summary>
@@ -323,7 +323,7 @@ function openMoveSheet(a, trades) {
   body.innerHTML = `
     <p class="form-note" style="margin-top:14px">Moves trades from ${esc(accountName(a))} to another account. Useful when old trades were all logged as “Prop”.</p>
     <div class="form-group">
-      <div class="field"><label for="mv-to">Move to</label><select id="mv-to" name="to">${others.map((x) => `<option value="${x.id}">${esc(accountName(x))} · ${esc(x.label)}</option>`).join("")}</select></div>
+      <div class="field"><label for="mv-to">Move to</label><select id="mv-to" name="to">${others.map((x) => `<option value="${esc(x.id)}">${esc(accountName(x))} · ${esc(x.label)}</option>`).join("")}</select></div>
       <div class="field"><label for="mv-from">From</label><input id="mv-from" type="date" name="from" value="${dates[0] || ""}"></div>
       <div class="field"><label for="mv-until">Until</label><input id="mv-until" type="date" name="until" value="${dates.at(-1) || ""}"></div>
     </div>
