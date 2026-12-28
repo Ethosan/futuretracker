@@ -1,4 +1,4 @@
-import { reviewPairs, pairKey } from "./performance.js";
+import { reportFor, reportKey, folderSession } from "./reports.js";
 
 const el = id => document.getElementById(id);
 const form = el("settings"), table = document.querySelector("tbody");
@@ -25,6 +25,8 @@ function picker(id, title, items) {
         button.onclick = () => {
           field.value = key;
           trigger.firstElementChild.textContent = label;
+          el("zone-pick").parentElement.hidden=el("source").value==="TradingView";
+          el("account").placeholder=el("source").value==="NinjaTrader"?"Exact account, e.g. Sim101":"e.g. Sim 01";
           reset();
           dialog.close();
         };
@@ -39,7 +41,7 @@ function picker(id, title, items) {
     else search.focus();
   };
 }
-picker("source","Report type",[["Tradovate","Tradovate"],["CSV","Other paired CSV"]]);
+picker("source","Report type",[["Tradovate","Tradovate"],["TradingView","TradingView Paper"],["NinjaTrader","NinjaTrader Trades"],["CSV","Other paired CSV"]]);
 picker("zone","Report time zone",zones.map(zone => [zone,zone.replaceAll("_"," ")]));
 el("cancel").onclick = () => dialog.close();
 dialog.onkeydown = event => {
@@ -86,7 +88,7 @@ form.onsubmit = async event => {
   reset();
   const request = revision;
   try {
-    if (!el("zone").value) {
+    if (el("source").value !== "TradingView" && !el("zone").value) {
       el("zone-pick").focus();
       throw Error("Choose the time zone printed on the report.");
     }
@@ -94,9 +96,9 @@ form.onsubmit = async event => {
     if (file.size > 4000000) throw Error("Choose a CSV under 4 MB.");
     const text = await file.text();
     if (request !== revision) return;
-    const zone = el("zone").value;
+    const zone = el("source").value==="TradingView" ? undefined : el("zone").value;
     el("error").textContent = "";
-    const report = reviewPairs(text, el("account").value.trim(), zone, el("source").value);
+    const report = reportFor(text,config());
     pairs = report.pairs;
     el("status").textContent = pairs.length + " ready · " + report.duplicates + " duplicates in file · " + report.issues.length + " skipped";
     el("issues").textContent = report.issues.join("\n");
@@ -118,8 +120,9 @@ form.onsubmit = async event => {
       cell(r.instrument, r.symbol);
       cell(r.side + " × " + r.qty);
       const long = r.bought < r.sold;
-      cell(long ? r.buy : r.sell,fmt.format(Math.min(r.bought,r.sold)));
-      cell(long ? r.sell : r.buy,fmt.format(r.observed));
+      if(r.kind==="paper") cell(r.entry,"Average entry");
+      else cell(long ? r.buy : r.sell,fmt.format(Math.min(r.bought,r.sold)));
+      cell(r.kind==="paper" ? r.exit : long ? r.sell : r.buy,fmt.format(r.observed));
       cell(money.format(r.pnl)).className = r.pnl < 0 ? "loss" : "gain";
     }
     totals();
@@ -132,23 +135,74 @@ form.onsubmit = async event => {
 el("send").onclick = async () => {
   const chosen = pairs.filter((_,i) => boxes[i].checked);
   if (!chosen.length) return;
-  const controls = [...form.elements, ...boxes, el("all"), el("send")];
+  const controls = [...form.elements, ...boxes, el("all"), el("send"), el("folder")];
   controls.forEach(c => c.disabled = true);
   try {
-    const entries = Object.fromEntries(chosen.map(r => ["pair:" + pairKey(r),r]));
-    const pending = await chrome.storage.local.get(Object.keys(entries));
-    for (const k of Object.keys(pending)) {
-      const r = entries[k], old = pending[k];
-      if (["symbol","qty","buy","sell","bought","sold","pnl"].some(f => r[f] !== old[f]))
-        throw Error("A pending pair has different details. Check the queue and report time zone.");
-      delete entries[k];
-    }
-    await chrome.storage.local.set(entries);
+    const added = await enqueue(chosen);
     reset();
-    el("status").textContent = Object.keys(entries).length + " queued · " + Object.keys(pending).length + " already pending. Open the journal to check delivery.";
+    el("status").textContent = added + " queued · " + (chosen.length-added) + " already pending. Open the journal to check delivery.";
   } catch (err) {
     el("error").textContent = "Could not queue fills. " + err.message;
   } finally {
     controls.forEach(c => c.disabled = false);
   }
+};
+
+function config() {
+  return {source:el("source").value,name:el("account").value.trim(),zone:el("zone").value};
+}
+async function enqueue(chosen,active=()=>true) {
+  return navigator.locks.request("recorder-pairs",async()=>{
+    const entries=Object.fromEntries(chosen.map(r=>[reportKey(r),r]));
+    const pending=await chrome.storage.local.get(Object.keys(entries));
+    for(const [key,old] of Object.entries(pending)){
+      if(["symbol","qty","buy","sell","bought","sold","pnl"].some(f=>entries[key][f]!==old[f]))
+        throw Error("A pending trade has different details. Check the report time zone.");
+      delete entries[key];
+    }
+    if(!active())return 0;
+    const count=Object.keys(entries).length;
+    if(count)await chrome.storage.local.set(entries);
+    return count;
+  });
+}
+
+const watch=el("folder"),info=el("folder-info");
+let session,timer;
+watch.hidden=!window.showDirectoryPicker;
+if(watch.hidden)info.textContent="Folder access is unavailable in this browser. Choose a CSV above.";
+function stopFolder(){
+  clearInterval(timer);
+  session?.stop();
+  session=null;
+  for(const control of form.elements)control.disabled=false;
+  watch.textContent="Watch folder";
+  info.textContent="Stopped. No further files will be read.";
+}
+window.addEventListener("pagehide",stopFolder);
+watch.onclick=async()=>{
+  if(session)return stopFolder();
+  const options=config();
+  if(!/^[\w][\w .-]{0,63}$/.test(options.name))return el("account").focus();
+  if(options.source!=="TradingView" && !options.zone)return el("zone-pick").click();
+  reset();
+  try {
+    const directory=await window.showDirectoryPicker({mode:"read"});
+    for(const control of form.elements)control.disabled=true;
+    const current=session=folderSession(directory,options,enqueue);
+    watch.textContent="Stop watching";
+    const tick=async()=>{
+      try{
+        const result=await current.poll();
+        if(current!==session || !result)return;
+        info.textContent="Watching "+directory.name+" · "+options.name+" · "+result.total+" queued this session"+(result.waiting?" · Checking updates…":"");
+      }catch(err){
+        if(session!==current)return;
+        stopFolder();
+        el("error").textContent="Folder paused. "+err.message+" Import missed files manually before restarting.";
+      }
+    };
+    timer=setInterval(tick,2500);
+    await tick();
+  } catch(err){if(err.name!=="AbortError")el("error").textContent=err.message}
 };

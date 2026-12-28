@@ -1,5 +1,6 @@
 import { executionSymbol } from "./contracts.js";
 import "../extension/explorer.js";
+import { paperClose } from "../extension/reports.js";
 import { validPair } from "../extension/performance.js";
 import { parseCsv } from "./csv.js";
 import { outcomeOf } from "./trade.js";
@@ -100,6 +101,15 @@ function explorerDate(row) {
 
 export function fromRecorder(row) {
   if (!row?.kind) return fromTradeSystem(row);
+  if (row.kind === "paper") {
+    const { name,time,action,pnl,n } = row;
+    const r = paperClose(name,time,action,pnl,n);
+    if (!r) return null;
+    const trade = close("Paper · TradingView · " + name,r.symbol,r.side,r.qty,pnl,new Date(r.observed),[JSON.stringify([time,action,pnl]),n]);
+    if (!trade) return null;
+    return { trade:{ ...trade,entry:r.entry,exit:r.exit,exitAt:new Date(r.observed).toISOString(),
+      source:"TradingView",notes:"TradingView · Realized close. Separate commissions excluded. Export times treated as local." } };
+  }
   if (!validPair(row)) return null;
   const long = row.bought < row.sold;
   const entry = new Date(Math.min(row.bought, row.sold));

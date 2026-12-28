@@ -13,6 +13,7 @@ export function extensionArchive() {
     "csv.js",
     "symbols.js",
     "performance.js",
+    "reports.js",
     "review.html",
     "review.js",
     "draft.js",

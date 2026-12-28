@@ -2,7 +2,7 @@ import { parseCsv } from "./csv.js";
 import { executionSymbol } from "./symbols.js";
 
 // A local report has no UTC offset. Reject both missing and repeated wall times.
-function clock(zone) {
+export function clock(zone) {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
     hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
@@ -23,7 +23,7 @@ function clock(zone) {
   };
 }
 
-function amount(text) {
+export function amount(text) {
   const m = /^(?:-?\$?|\$-|\$?\()\d{1,3}(?:,\d{3})*(?:\.\d+)?\)?$/.test(text)
     || /^(?:-?\$?|\$-|\$?\()\d+(?:\.\d+)?\)?$/.test(text);
   if (!m || text.includes("(") !== text.endsWith(")")) return NaN;
@@ -37,7 +37,7 @@ export function pairKey(r) {
 
 // Validate at both the extension preview and journal boundary.
 export function validPair(r) {
-  return r?.kind === "pair" && ["Tradovate","CSV"].includes(r.provider)
+  return r?.kind === "pair" && ["Tradovate","CSV","NinjaTrader"].includes(r.provider)
     && typeof r.name === "string" && /^[\w][\w .-]{0,63}$/.test(r.name)
     && id(r.buyId) && id(r.sellId) && r.buyId !== r.sellId
     && typeof r.symbol === "string" && executionSymbol(r.symbol)?.contract === r.symbol && !!r.symbol
