@@ -1446,9 +1446,22 @@ dialog.card-studio { max-width:1030px; }
 .art-grid.paintings { flex-wrap:wrap; margin:4px 0; gap:10px; }
 .studio .paintings button { flex:0 1 calc((100% - 20px)/3); max-width:148px; }
 .studio .paintings img { aspect-ratio:4/5; }
-.card-studio.is-portrait .proof :is(canvas,video) { width:min(100%,29dvh); max-height:none; margin:auto; }
+
 @media(max-width:420px) {
   .art-kinds button { padding-inline:5px; font-size:13px; }
   .studio .seg [data-tab] { padding-inline:6px; }
   .studio .paintings button { min-width:0; }
 }
+.card-studio .proof canvas { background:transparent; border-radius:0; }
+.card-studio .proof video { border-radius:0; }
+.card-studio.rounded-card .proof :is(canvas,video) { width:min(100%,52dvh); margin:auto; }
+.studio .originals { max-height:280px; overflow-y:auto; scrollbar-width:thin; }
+.studio .originals button { min-width:0; flex-basis:calc((100% - 30px) / 4); }
+.studio .seg [data-tab] { padding-inline:5px; min-height:42px; }
+@media(max-width:390px) {
+  .studio .seg [data-tab] { padding-inline:2px; font-size:12px; }
+  .studio .originals button { flex-basis:calc((100% - 20px) / 3); }
+}
+
+.studio .format-row [data-shape] { flex:1.45; }
+@media(max-width:365px) { .studio .format-row select { padding-inline:5px; font-size:14px; } }
