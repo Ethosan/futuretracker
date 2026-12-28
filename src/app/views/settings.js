@@ -16,6 +16,7 @@ function firmIcons() {
 
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
 import { cloudAvailable, CLOUD_HOME } from "../../stores/cloud.js";
+import { restorableRecords, MAX_BACKUP_BYTES } from "../model.js";
 import { app, saveRecords, removeRecord, syncStatus, loadAll, saveTrades } from "../store.js";
 import { signalNames, cleanSignal, renameOnTrades } from "../signals.js";
 import { smartConfig } from "../smart.js";
@@ -307,8 +308,9 @@ export function renderSettings(root, arg) {
     const file = e.target.files[0];
     if (!file) return;
     try {
+      if (file.size > MAX_BACKUP_BYTES) throw Error("That file is too big to be a Floe backup.");
       const data = JSON.parse(await file.text());
-      const recs = (data.records || []).filter((r) => r && r.id && ["account", "txn", "settings"].includes(r.kind));
+      const recs = restorableRecords(data);
       if (!recs.length) throw Error("No accounts or payouts in that file.");
       if (!(await confirmSheet("Restore from backup?", `Adds or updates ${recs.length} records. Newer edits on this journal are kept.`, "Restore"))) return;
       await saveRecords(recs.filter((r) => !app.meta.everything().some((x) => x.id === r.id && (x.updatedAt || "") > (r.updatedAt || ""))));

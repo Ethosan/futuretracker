@@ -6,6 +6,21 @@ import { NeedsSignIn } from "../google/sheets.js";
 import { NetworkError } from "./offline.js";
 
 const PAGE = 400; // under the server's 500-change limit
+const PAGE_BYTES = 4_000_000; // half the server's 8 MB request limit, for pages heavy with logos
+
+// Splits changes into pages the server accepts: at most PAGE changes and about PAGE_BYTES each.
+export function pageChanges(changes, max = PAGE, maxBytes = PAGE_BYTES) {
+  const pages = [];
+  let page = [], bytes = 0;
+  for (const c of changes) {
+    const size = JSON.stringify(c).length;
+    if (page.length && (page.length >= max || bytes + size > maxBytes)) pages.push(page), (page = []), (bytes = 0);
+    page.push(c);
+    bytes += size;
+  }
+  if (page.length || !pages.length) pages.push(page);
+  return pages;
+}
 
 // Floe cloud runs only where Floe's server code does: floejournal.com and Cloudflare's own
 // addresses, plus a local test server. The older Netlify address has no server, so it isn't offered there.
@@ -42,10 +57,7 @@ export function cloudApi({ getToken, onExpired = () => {}, fetch: fetchFn = (...
     // Sends changes in pages; returns every item that changed since `since`.
     async sync(changes = [], since = 0) {
       let last = { now: 0, items: [] };
-      const pages = [];
-      for (let i = 0; i < changes.length; i += PAGE) pages.push(changes.slice(i, i + PAGE));
-      if (!pages.length) pages.push([]);
-      for (const p of pages) last = await call({ since, changes: p });
+      for (const p of pageChanges(changes)) last = await call({ since, changes: p });
       // Read on while the server says there's more, so every item comes back.
       const items = [...(last.items || [])];
       for (let guard = 0; last.more && last.cursor && guard < 1000; guard++) {

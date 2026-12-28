@@ -56,7 +56,7 @@ export function openAccountSheet(existing = null, onSaved) {
   function planOptions(firm, plan) {
     const f = firmById(firm);
     const saved = mine(firm);
-    const savedOpts = saved.length ? `<optgroup label="Your saved plans">${saved.map((t) => `<option value="saved:${t.id}" ${a.planTemplate === t.id ? "selected" : ""}>${esc(planLabel(t))}</option>`).join("")}</optgroup>` : "";
+    const savedOpts = saved.length ? `<optgroup label="Your saved plans">${saved.map((t) => `<option value="saved:${esc(t.id)}" ${a.planTemplate === t.id ? "selected" : ""}>${esc(planLabel(t))}</option>`).join("")}</optgroup>` : "";
     if (!f) return `<option value="" ${a.planTemplate ? "" : "selected"}>Custom</option>` + savedOpts;
     return `<option value="">Custom</option>` + savedOpts + `<optgroup label="${esc(f.name)}">` + f.plans.map((p) => `<option value="${p.id}" ${p.id === plan && !a.planTemplate ? "selected" : ""}>${esc(p.name)}${p.type === "instant" ? " (instant)" : ""}</option>`).join("") + `</optgroup>`;
   }

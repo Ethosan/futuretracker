@@ -38,7 +38,7 @@ export function ringCard(a, m) {
     r.target != null ? `<span class="lg blue">Target ${pctText(r.target)}</span>` : "",
     r.payout != null ? `<span class="lg teal">Payout ${pctText(r.payout)}</span>` : "",
   ].join("");
-  return `<a class="ring-card" href="#account/${a.id}">
+  return `<a class="ring-card" href="#account/${esc(a.id)}">
     <div class="rc-top">${rings(r.list, 76)}
       <div class="rc-main"><div class="rc-name wraps">${statusDot(a.status)}${esc(accountName(a))}</div>
         <div class="rc-bal num">${a.size ? money(m.balance) : `<span class="${cls(m.pnl)}">${money(m.pnl, { sign: true })}</span>`}</div>
@@ -50,7 +50,7 @@ export function ringCard(a, m) {
 // One row per account: drawdown ring, short name, status dot, balance, today.
 export function accountRow(a, m) {
   const r = accountRings(a, m);
-  return `<a class="acc-row" href="#account/${a.id}">
+  return `<a class="acc-row" href="#account/${esc(a.id)}">
     ${rings([{ v: r.room, tone: roomTone(r.room) }, { v: r.target ?? r.payout, tone: r.target != null ? "blue" : "teal" }], 40)}
     <span class="ar-name"><b class="wraps">${esc(accountName(a))}</b><span>${statusDot(a.status)}${esc(STATUS[a.status].short)}${r.target != null ? ` · ${pctText(r.target)}` : r.payout != null ? ` · payout ${pctText(r.payout)}` : ""}</span></span>
     <span class="ar-money num"><b>${a.size ? money(m.balance) : money(m.pnl, { sign: true })}</b><span class="${cls(m.todayPnl)}">${m.todayPnl ? money(m.todayPnl, { sign: true }) : "—"}</span></span>
@@ -64,8 +64,8 @@ export function attentionPills(metrics, chores = [], max = 3) {
   const items = [];
   for (const { a, m } of metrics) {
     if (!ACTIVE.has(a.status)) continue;
-    for (const w of ruleWarnings(a, m)) items.push({ level: w.level, tone: w.level >= 2 ? "neg" : "warn", text: `${shortName(a)} · ${w.text}`, href: `#account/${a.id}` });
-    for (const h of m.hints) if (h.kind === "passed" || h.kind === "payout") items.push({ level: 1, tone: "pos", text: `${shortName(a)} · ${h.kind === "passed" ? "target reached" : "payout ready"}`, href: `#account/${a.id}` });
+    for (const w of ruleWarnings(a, m)) items.push({ level: w.level, tone: w.level >= 2 ? "neg" : "warn", text: `${shortName(a)} · ${w.text}`, href: `#account/${esc(a.id)}` });
+    for (const h of m.hints) if (h.kind === "passed" || h.kind === "payout") items.push({ level: 1, tone: "pos", text: `${shortName(a)} · ${h.kind === "passed" ? "target reached" : "payout ready"}`, href: `#account/${esc(a.id)}` });
   }
   items.sort((x, y) => y.level - x.level);
   const all = [...items, ...chores].slice(0, max);
@@ -106,7 +106,7 @@ const roomLeft = (m) => (m.room == null ? "" : `<span class="room num">${money(M
 
 // Home row: rings, name and number, one status line.
 export function stateRow(a, m, s = accountState(a, m)) {
-  return `<a class="f-row" href="#account/${a.id}">${frostRings(a, m, 40)}${level(m)}
+  return `<a class="f-row" href="#account/${esc(a.id)}">${frostRings(a, m, 40)}${level(m)}
     <span class="f-main"><span class="f-title wraps">${accMark(a, 18)}${esc(shortName(a))} <span class="f-tag">${esc(accountTag(a))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
     ${roomLeft(m)}${icon("chev", 'class="f-chev"')}</a>`;
 }
@@ -114,7 +114,7 @@ export function stateRow(a, m, s = accountState(a, m)) {
 // Accounts row: size, number and phase, status line, balance on the right.
 export function folderRow(a, m, s = accountState(a, m), { button = false, open = false, mark = false } = {}) {
   const size = a.size ? shortSize(a.size) : shortName(a);
-  const tag = button ? `button type="button" class="f-row" data-row="${a.id}" aria-expanded="${open}"` : `a class="f-row" href="#account/${a.id}"`;
+  const tag = button ? `button type="button" class="f-row" data-row="${esc(a.id)}" aria-expanded="${open}"` : `a class="f-row" href="#account/${esc(a.id)}"`;
   return `<${tag}>${frostRings(a, m, 40)}${level(m)}
     <span class="f-main"><span class="f-title wraps">${mark || ownMark(a) ? accMark(a, 18) : ""}${esc(size)} <span class="f-tag">${esc([accountTag(a), phaseWord(a)].filter(Boolean).join(", "))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>
     <span class="f-bal num">${balanceText(a, m)}</span></${button ? "button" : "a"}>`;
@@ -122,6 +122,6 @@ export function folderRow(a, m, s = accountState(a, m), { button = false, open =
 
 // Pinned card: big rings, name, number and balance, status line.
 export function pinCard(a, m, s = accountState(a, m)) {
-  return `<a class="pin-card" href="#account/${a.id}">${frostRings(a, m, 68)}${level(m)}
+  return `<a class="pin-card" href="#account/${esc(a.id)}">${frostRings(a, m, 68)}${level(m)}
     <span class="f-main"><span class="f-title wraps">${accMark(a, 18)}${esc(shortName(a))}</span><span class="f-sub">${esc([accountTag(a), balanceText(a, m)].filter(Boolean).join(", "))}</span><span class="f-line ${s.tone}">${esc(s.line)}</span></span></a>`;
 }

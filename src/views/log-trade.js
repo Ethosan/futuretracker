@@ -1,6 +1,7 @@
 // Log Trade screen: the trade form, entry and exit legs, live P&L, screenshots and saving.
 import { MISTAKES, OUTCOMES, STRATEGIES } from "../constants.js";
 import { esc, isoDate, splitList } from "../format.js";
+import { cleanImageBlob } from "../image-bytes.js";
 import {
   imageDb,
   imageHost,
@@ -541,16 +542,19 @@ async function uploadToImageHost(blob) {
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-async function addImage(blob) {
-  if (!blob) {
+async function addImage(file) {
+  if (!file) {
     return;
   }
-  if (!IMAGE_TYPES.includes(blob.type)) {
-    imageMessage("Use a PNG, JPG, WebP or GIF image.", "err");
-    return;
-  }
-  if (blob.size > MAX_IMAGE_BYTES) {
+  if (file.size > MAX_IMAGE_BYTES) {
     imageMessage("That image is over 10 MB. Use a smaller one.", "err");
+    return;
+  }
+  // Typed by its bytes, not its name, and with GPS, camera and other hidden details removed
+  // before it's saved or uploaded anywhere.
+  const blob = await cleanImageBlob(file).catch(() => null);
+  if (!blob || !IMAGE_TYPES.includes(blob.type)) {
+    imageMessage("Use a PNG, JPG, WebP or GIF image.", "err");
     return;
   }
   if (imageHost() !== "imgbb") {
