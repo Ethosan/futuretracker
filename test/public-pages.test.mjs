@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { GOOGLE_SCOPES } from "../src/constants.js";
 
 for (const page of ["index.html", "public/support.html", "public/privacy.html", "public/terms.html"]) {
   test(page + " uses product branding and valid section links", () => {
@@ -28,4 +29,15 @@ test("New Year planner covers 2027 once with one row per calendar week", () => {
     day = end + 86400000;
   }
   assert.equal(day, Date.UTC(2028, 0, 1));
+});
+
+test("privacy policy covers every Google permission and the points Google reviews", () => {
+  const html = readFileSync("public/privacy.html", "utf8");
+  for (const scope of GOOGLE_SCOPES.split(" ")) {
+    assert.ok(html.includes("<code>" + scope.split("/").at(-1) + "</code>"), scope);
+  }
+  for (const id of ["what-we-collect", "google-data", "how-we-use", "sharing", "security", "retention", "contact"]) {
+    assert.ok(html.includes('<h2 id="' + id + '"'), id);
+  }
+  assert.match(html, /Limited Use requirements/);
 });
