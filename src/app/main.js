@@ -3,6 +3,7 @@
 import "./app.css";
 import "./looks.css";
 import { startLooks } from "./looks.js";
+import { startSideScroll } from "./side-scroll.js";
 import { paintBackdrop } from "./backdrop.js";
 import { app, initApp, isConfigured, loadAll, onChange, makeMeta } from "./store.js";
 import { saveConfig, getStore, clearSyncData } from "../state.js";
@@ -50,6 +51,7 @@ const root = document.getElementById("app");
 // The old light and dark switch is gone: a look (see looks.js) decides that now.
 document.documentElement.dataset.theme = "light";
 startLooks();
+startSideScroll();
 paintBackdrop();
 
 // The soft light in the background follows the pointer on desktop, gently.
