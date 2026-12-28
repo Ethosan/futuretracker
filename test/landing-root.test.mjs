@@ -41,3 +41,9 @@ test("the landing page is the home page and the app is not indexed", () => {
   assert.match(app, /name="robots" content="noindex/);
   assert.match(app, /src="\/src\/app\/main\.js"/);
 });
+
+test("every image on the landing page has alt text, for Bing's SEO check", () => {
+  const imgs = readFileSync("index.html", "utf8").match(/<img\b[^>]*>/g);
+  assert.ok(imgs.length > 0);
+  for (const img of imgs) assert.match(img, /\balt="[^"]+"/, img);
+});
