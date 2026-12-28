@@ -1,3 +1,4 @@
+@import "../../extension/disclosures.css";
 /* Floe: light first, soft blue and teal light over a fine grid, glass panels.
    Nothing may be wider than the screen: every flex and grid child can shrink, text wraps or truncates. */
 :root {
@@ -483,8 +484,7 @@ details.item summary::-webkit-details-marker { display: none; }
 details.fold { margin-top: 12px; }
 details.fold > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; font-weight: 600; }
 details.fold > summary::-webkit-details-marker { display: none; }
-details.fold > summary::after { content: "›"; color: var(--text3); transition: transform 0.2s; margin-left: 4px; }
-details.fold[open] > summary::after { transform: rotate(90deg); }
+details.fold > summary:has(.num)::after { margin-left: 4px; }
 details.fold > summary .num { margin-left: auto; font-weight: 600; font-size: 14px; color: var(--text2); }
 details.fold[open] > :not(summary) { margin-top: 10px; }
 .install { display: flex; align-items: center; gap: 10px; margin-top: 14px; }

@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/pages/pages.css">
 <link rel="stylesheet" href="/pages/recorder.css">
-  <meta name="app-version" content="0.21.6">
+  <meta name="app-version" content="0.22.0">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -71,9 +71,17 @@
   </section>
 </main>
 <footer>
-  <details><summary>Updating Recorder</summary><p>Extract the latest ZIP over the same folder. Click <b>Reload</b> on Floe in the extensions list, then refresh your journal and chart tabs.</p></details>
-  <details><summary>Your first snapshot</summary><p>Pin Floe from the Extensions menu. On a TradingView or Tradovate chart, open Floe and choose <b>Annotate</b>. Hide private details first. The snapshot includes the entire visible tab. PNG exports include visible marks and omit the toolbar.</p></details>
-  <a href="/support">Get support ↗</a>
+  <section class="recorder-faq" aria-labelledby="faq-heading">
+    <div class="faq-heading"><h2 id="faq-heading">Common questions</h2><a href="/support">Get support ↗</a></div>
+    <details class="qa">
+      <summary>How do I update Recorder?</summary>
+      <div class="a"><p>Download the latest ZIP and extract it into your existing Recorder folder. Open your browser’s extensions page and click <b>Reload</b> on Floe. Refresh your journal and chart tabs.</p></div>
+    </details>
+    <details class="qa">
+      <summary>How do I take my first snapshot?</summary>
+      <div class="a"><p>Pin Floe from the Extensions menu. Open a TradingView or Tradovate chart and hide private details. Choose <b>Annotate</b> in Floe to capture the visible tab. Save a PNG with your marks or attach it to your journal draft.</p></div>
+    </details>
+  </section>
 </footer>
 <script type="module" src="/pages/pages.js"></script>
 <script src="/install-recorder.js"></script>

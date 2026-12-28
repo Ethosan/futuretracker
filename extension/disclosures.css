@@ -1,0 +1,29 @@
+/* Plain details use the same right-hand chevron as the Floe FAQ. */
+:where(details:not(.folder, .item, .script-setup, .faq details)) > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 600;
+}
+summary::-webkit-details-marker { display: none; }
+:where(details:not(.folder, .item, .script-setup, .faq details)) > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  opacity: .68;
+  transform: rotate(45deg);
+}
+:where(details:not(.folder, .item, .script-setup, .faq details))[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  summary::after { transition: transform .18s ease; }
+}
