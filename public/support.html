@@ -25,7 +25,7 @@
   .scene { --scene: image-set(url(/landing/fjord-1920.webp) 1x, url(/landing/fjord-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
-  <meta name="app-version" content="0.22.0">
+  <meta name="app-version" content="0.22.1">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -42,7 +42,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
     <div class="head-copy reveal">
       <p class="eyebrow"><i></i>Support</p>
       <h1>How can we help?</h1>
-      <p class="lede">Search for a topic or choose a guide for the web journal or Android app.</p>
+      <p class="lede">Find a guide for Floe or Recorder, or <a href="#contact">report a bug</a>.</p>
       <label class="search reveal d1">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
         <input type="search" placeholder="Search, for example: sync, widgets, payout" autocomplete="off" data-search aria-label="Search the help">
@@ -217,15 +217,39 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
       </section>
 
       <section class="group" id="contact">
-        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>Still stuck?</h2>
-        <details class="qa" id="report" open><summary>Tell us what happened</summary><div class="a prose">
-          <p>Tell us which app you used, what you tried and what happened. Hide account numbers and balances in screenshots. Review the browser details below before you share them.</p>
-          <dl class="diag" data-diag><dt>Floe version</dt><dd>Loading</dd></dl>
-          <div class="row-btns">
-            <button type="button" class="btn btn-glass" data-copy-diag>Copy details</button>
-            <a class="btn btn-solid" href="mailto:contact@floejournal.com" data-mail>Email with details</a>
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>Contact support</h2>
+        <form id="report" novalidate>
+          <fieldset>
+            <legend>What do you need?</legend>
+            <div class="choices">
+              <label><input type="radio" name="kind" value="Report a bug" checked><span>Report a bug</span></label>
+              <label><input type="radio" name="kind" value="Ask a question"><span>Ask a question</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Where do you need help?</legend>
+            <div class="choices">
+              <label><input type="radio" name="area" value="Journal" checked><span>Journal</span></label>
+              <label><input type="radio" name="area" value="Recorder"><span>Recorder</span></label>
+              <label><input type="radio" name="area" value="Android"><span>Android</span></label>
+            </div>
+          </fieldset>
+          <label class="report-label" for="message">What happened?</label>
+          <div class="composer">
+            <textarea id="message" required maxlength="1200" rows="4" aria-describedby="privacy report-status" placeholder="What did you try? What did you expect to happen?"></textarea>
+            <div id="privacy">Leave out account IDs, balances and passwords. <span id="length">0 / 1200</span></div>
           </div>
-        </div></details>
+          <label class="include"><input type="checkbox" id="include">Include browser details</label>
+          <dl class="diag" data-diag hidden></dl>
+          <div class="row-btns">
+            <button type="submit" class="btn btn-solid">Open email draft &nearr;</button>
+            <button type="button" class="btn btn-glass" data-copy>Copy message</button>
+          </div>
+          <p class="report-note">Review and send in your email app. Nothing is sent automatically.</p>
+          <div id="report-status" role="status"></div>
+          <textarea id="manual-copy" aria-label="Message to copy" rows="5" readonly hidden></textarea>
+          <noscript><a href="mailto:contact@floejournal.com">Email Floe support</a></noscript>
+        </form>
       </section>
     </div>
   </div>
