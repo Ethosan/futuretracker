@@ -2,6 +2,16 @@
 chrome.runtime.sendMessage?.("journalOpen").catch(() => {});
 let busy = false;
 const held = new Set();
+const changed = new Set();
+const root = document.documentElement;
+const local = chrome.storage.local;
+let requested = false;
+let retry;
+
+async function queueKeys() {
+  const keys = local.getKeys ? await local.getKeys() : Object.keys(await local.get(null));
+  return keys.filter((key) => key !== "autoCapture");
+}
 // Test the journal connection without sending any account or trade data.
 window.addEventListener("message", async (event) => {
   if (
@@ -11,9 +21,8 @@ window.addEventListener("message", async (event) => {
   )
     return;
   try {
-    const pending = Object.keys(await chrome.storage.local.get(null)).filter(
-      (key) => key !== "autoCapture",
-    ).length;
+    const pending = (await queueKeys()).length;
+    root.dataset.tradeBridge = "ready";
     window.postMessage(
       {
         journalPong: event.data.journalPing,
@@ -36,14 +45,21 @@ chrome.runtime.onMessage.addListener((action, _sender, reply) => {
     );
   }
 });
+// Coalesce arrivals during a save. Never overlap two acknowledgements.
 async function deliver() {
-  if (busy || document.documentElement.dataset.tradeReceiver !== "on") return;
+  if (root.dataset.tradeReceiver !== "on") return;
+  requested = true;
+  if (busy) return;
   busy = true;
+  requested = false;
+  clearTimeout(retry);
+  changed.clear();
   try {
-    const pending = Object.entries(await chrome.storage.local.get(null))
-      .filter(([key]) => key !== "autoCapture" && !held.has(key))
-      .slice(0, 100);
-    if (!pending.length) return;
+    const keys = (await queueKeys()).filter((key) => !held.has(key));
+    root.dataset.tradeBridge = "ready";
+    if (!keys.length || root.dataset.tradeReceiver !== "on") return;
+    const pending = Object.entries(await local.get(keys.slice(0, 100)));
+    if (!pending.length || root.dataset.tradeReceiver !== "on") return;
     const token = crypto.randomUUID();
     const accepted = await new Promise((resolve) => {
       function finish(value) {
@@ -73,26 +89,45 @@ async function deliver() {
         location.origin,
       );
     });
-    if (accepted) {
-      const keys = [];
-      pending.forEach(([key], index) => {
-        if (accepted === true || accepted.includes(index)) keys.push(key);
-        else held.add(key);
-      });
-      if (keys.length) await chrome.storage.local.remove(keys);
+    if (!accepted) {
+      retry = setTimeout(deliver, 2500);
+      return;
     }
+    const saved = [];
+    pending.forEach(([key], index) => {
+      // A replacement arriving during this save needs its own acknowledgement.
+      if (changed.has(key)) return;
+      if (accepted === true || accepted.includes(index)) saved.push(key);
+      else held.add(key);
+    });
+    if (saved.length) await local.remove(saved);
+    if (keys.length > 100) requested = true;
+  } catch {
+    delete root.dataset.tradeBridge;
+    if (chrome.runtime?.id) retry = setTimeout(deliver, 2500);
   } finally {
     busy = false;
+    if (requested) void deliver();
   }
 }
-setInterval(
-  () =>
-    deliver().catch(() => {
-      delete document.documentElement.dataset.tradeBridge;
-    }),
-  2500,
-);
-document.documentElement.dataset.tradeBridge = "ready";
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  let added = false;
+  for (const [key, change] of Object.entries(changes)) {
+    if (key === "autoCapture") continue;
+    held.delete(key);
+    if (busy) changed.add(key);
+    if ("newValue" in change) added = true;
+  }
+  if (added) void deliver();
+});
+new MutationObserver(deliver).observe(root, {
+  attributes: true,
+  attributeFilter: ["data-trade-receiver"],
+});
+root.dataset.tradeBridge = "ready";
+void deliver();
 
 const draftKey = new URLSearchParams(location.search).get("draft");
 if (draftKey) {
