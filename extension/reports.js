@@ -91,11 +91,11 @@ export function reportFor(text,{name,source,zone}) {
   return reviewPairs(text,name,zone,source);
 }
 
-// Each selection is session-only. Ignore files already there until rewritten.
+// Ignore existing files on first connection. A remembered folder resumes from its checkpoint.
 // Require two identical observations to avoid reading a download in progress.
-export function folderSession(directory,config,queue) {
-  const handled=new Map(), pending=new Map(), seen=new Map();
-  let stopped=false,busy=false,first=true, total=0;
+export function folderSession(directory,config,queue,checkpoint) {
+  const handled=new Map(checkpoint), pending=new Map(), seen=new Map();
+  let stopped=false,busy=false,first=!checkpoint, total=0;
   async function poll() {
     if (busy || stopped) return;
     busy=true;
@@ -147,8 +147,34 @@ export function folderSession(directory,config,queue) {
         pending.delete(name);
       }
       first=false;
-      return {total,waiting};
+      return {total,waiting,files:[...handled]};
     }finally{busy=false}
   }
   return {poll,stop(){stopped=true}};
+}
+
+// Only infer fields supplied by the report. Never infer a local time zone
+// from the instrument, broker or machine's location.
+export function detectReport(text) {
+  const first=text.split(/\r?\n/,1)[0];
+  const delimiter=["\t",";",","].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const [header=[],...data]=parseCsv(text,delimiter);
+  const keys=header.map(h=>h.toLowerCase().replace(/[\s_.#()/-]/g,""));
+  const has=(...names)=>names.every(n=>keys.includes(n));
+  let source="";
+  if(has("buyfillid","sellfillid"))source="Tradovate";
+  else if(has("action","realizedp&lvalue","time"))source="TradingView";
+  else if(has("contractname","enteredat","exitedat","type"))source="ProjectX";
+  else if(has("instrument","entryprice","exitprice","profit") && (has("marketpos")||has("marketposition")))source="NinjaTrader";
+  else if(has("entryprice","exitprice")||has("openprice","closeprice"))source="Closed";
+  else if(has("fillprice")||has("executionprice")||has("price","side")||has("price","action"))source="FIFO";
+  const rows=data.filter(row=>row.some(c=>c.trim()));
+  const index=keys.findIndex(h=>["account","accountname","accountnumber","accountid"].includes(h));
+  const accounts=new Set(index<0?[]:rows.map(row=>row[index]?.trim()||""));
+  if(accounts.size>1)throw Error("This report contains several accounts. Export one account at a time.");
+  const name=[...accounts][0]||"";
+  const times=keys.flatMap((h,i)=>/^(enteredat|exitedat|entrytime|exittime|opentime|closetime|closingtime|timestamp|filltime|executiontime|datetime|time)$/.test(h)?[i]:[]);
+  const utc=["FIFO","Closed","ProjectX"].includes(source) && times.length>0 && rows.length>0 &&
+    rows.every(row=>times.every(i=>/(Z|[+-]\d\d:?\d\d)$/i.test(row[i]?.trim())));
+  return {source,name,utc};
 }

@@ -55,7 +55,7 @@ async function snapshot(page, name, selector, dark) {
     if (dark ? data[i] < 65 && data[i+2] < 110 : data[i] > 205 && data[i+2] > 220) surface++;
     if (data[i+2] - data[i] > 100 && data[i+2] > 145) blue++;
   }
-  const sizes = { install:[1080,706], support:[281,879], review:[960,755], popup:[366,540] };
+  const sizes = { install:[1080,706], support:[281,879], review:[960,850], popup:[366,540] };
   const [expectedWidth, expectedHeight] = sizes[name.split("-")[0]];
   assert.ok(Math.abs(width-expectedWidth) < 30 && Math.abs(height-expectedHeight) < 125, name+" layout changed");
   assert.ok(surface > width*height*.55 && blue > 150, name + " theme or primary action changed");
@@ -144,6 +144,10 @@ try {
     await review.emulateMedia({colorScheme:mode});
     await snapshot(review,"review-"+mode,"main",mode === "dark");
   }
+  await review.locator("#sample").click();
+  assert.equal(await review.locator("tbody tr").count(),2);
+  assert.equal(await review.locator("#send").isVisible(),false);
+  assert.deepEqual(await worker.evaluate(()=>chrome.storage.local.getKeys()),[]);
   await review.locator("#source-pick").click();
   await review.keyboard.press("Escape");
   await review.locator("#zone-pick").click();
@@ -211,6 +215,19 @@ try {
   assert.ok((await app.evaluate(saved)).some(t=>t.instrument==="MNQ" && t.contract==="MNQH7"));
   await review.locator("#folder").click();
   assert.equal(await review.locator("#account").isEnabled(),true);
+  await review.evaluate(async()=>{
+    const directory=await navigator.storage.getDirectory();
+    const options={source:"Tradovate",name:"Sim01",zone:"UTC"};
+    await floeFolder.remember({id:"fixture",directory,options,files:[]});
+  });
+  await review.reload();
+  await review.locator("#resume").waitFor();
+  await review.locator("#resume").click();
+  await review.getByText(/Watching .*Sim01/).waitFor();
+  await review.locator("#folder").click();
+  await review.locator("#forget").click();
+  await review.locator("#resume").waitFor({state:"hidden"});
+  assert.equal(await review.evaluate(()=>floeFolder.read()),undefined);
   assert.deepEqual(errors,[]);
   console.log("Browser checks passed");
 } finally {

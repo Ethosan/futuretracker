@@ -44,7 +44,7 @@ summary{font-weight:600;color:#cfd8e4}
 <link rel="stylesheet" href="frost.css">
 <main>
 <header><img src="icon48.png" width="36" alt="">Floe <a href="https://floejournal.com/app#trades" target="_blank" rel="noopener">Open journal ↗</a></header>
-<h1>Review your fills</h1>
+<div class="quick-head"><h1>Review your fills</h1><button id="sample" type="button">Try sample</button></div>
 <p>Your CSV stays here. Queued trades use your journal’s storage, including cloud or Sheets if connected.</p>
 <form id="settings">
 <label>Report<input type="hidden" id="source" value="Tradovate"><button type="button" class="picker" id="source-pick" aria-haspopup="dialog"><span>Tradovate</span></button></label>
@@ -56,6 +56,8 @@ summary{font-weight:600;color:#cfd8e4}
 </form>
 <section id="auto-import">
 <div class="bar"><strong>Automatic CSV imports</strong><button hidden type="button" id="folder">Watch folder</button></div>
+<div class="saved"><button type="button" hidden id="resume"></button><button type="button" id="forget" hidden>Forget</button></div>
+<label id="remember-wrap" hidden><input type="checkbox" id="remember"> Remember this folder and setup on this device</label>
 <p>Keep this tab open. New or changed reports queue all closes in the file. Choose a separate folder for each account.</p>
 <small id="folder-info" role="status">Reports are read after export. Existing files are ignored until updated.</small>
 </section>
@@ -88,5 +90,6 @@ summary{font-weight:600;color:#cfd8e4}
 <div id="options"></div>
 <button type="button" id="cancel">Cancel</button>
 </dialog>
+<script src="folder.js"></script>
 <script type="module" src="review.js"></script>
 </html>
