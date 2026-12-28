@@ -45,23 +45,8 @@ export const COLUMNS = [
 ];
 
 // Dollars per one point move, per contract. Micros first, then the full-size contracts.
-export const POINT_VALUE = {
-  MES: 5,
-  MNQ: 2,
-  MGC: 10,
-  M2K: 5,
-  MYM: 0.5,
-  MCL: 100,
-  SIL: 1000,
-  ES: 50,
-  NQ: 20,
-  GC: 100,
-  RTY: 50,
-  YM: 5,
-  CL: 1000,
-  SI: 5000,
-  XAUUSD: 1,
-};
+import { POINT_VALUE } from "../extension/symbols.js";
+export { POINT_VALUE };
 // Micro contracts, which firms count separately from minis.
 export const MICROS = new Set(["MES", "MNQ", "MGC", "M2K", "MYM", "MCL", "SIL"]);
 

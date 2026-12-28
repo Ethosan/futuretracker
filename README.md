@@ -123,6 +123,10 @@ Blank dates include all supplied history. Both bounds use inclusive device-local
 
 ### Floe browser extension
 
+**Matched fills (Recorder 0.8+)**. Export a single account’s Tradovate Performance CSV, then open **Review a trade CSV** in the extension. Choose a stable account label and the report’s time zone. Check the exact contracts, prices and dates before queuing selected pairs. The preview runs locally. Queued trades can be delivered immediately to a receiving journal in the same browser profile, including a connected cloud or sheet journal. The CSV itself stays on the device.
+
+Each buy/sell fill pair becomes one record. A position with partial fills can produce several records. Reported dollar P&L may exclude fees. Use the same source and account label for repeat files. Different sources have separate identities, so avoid importing the same trades through multiple platforms. Other USD reports can use the paired CSV columns shown in the extension. Missing expiries, equal timestamps and ambiguous local times require review in the source report.
+
 On TradingView, click the extension and choose **Chart panel** or **Snapshot**. Snapshot includes the entire visible tab. Drag the title to move the panel. Enter your levels and choose **Review in journal**. Check the account and fills before saving. This works without enabling the TradeSystem receiver. The panel reads no live prices and submits no orders.
 
 #### TradeSystem authorized testing

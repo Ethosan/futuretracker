@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review fills · Floe</title>
+<style>
+*{box-sizing:border-box}
+body{color-scheme:dark;background:#0d1015;color:#f3f6fb;font:15px/1.5 system-ui;margin:0}
+main{width:min(960px,92%);margin:auto;padding:32px 0 80px}
+header,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{font-weight:650;font-size:20px;letter-spacing:-.6px;border-bottom:1px solid #2b313b;padding-bottom:22px}
+a{margin-left:auto;color:#96caff;font-size:14px;letter-spacing:0;text-decoration:none}
+h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.05em;margin:42px 0 0}
+p,small,details,th{color:#a9b6c8}
+p{margin:6px 0 22px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:16px;background:#151a22;border:1px solid #2b333e;padding:22px;border-radius:18px}
+label{font-size:13px;font-weight:600;min-width:0}
+input,select,button{background:#0e131a;border:1px solid #394452;border-radius:9px;padding:11px 12px;color:inherit;font:500 14px system-ui}
+input:not([type=checkbox]),select{display:block;width:100%;height:46px;margin-top:7px}
+button,select,input[type=file],summary{cursor:pointer}
+input::file-selector-button{cursor:pointer;background:transparent;color:#95caff;border:0;font-weight:600}
+input[type=checkbox]{accent-color:#77baff;width:16px;height:16px;vertical-align:middle}
+button{background:#9dccff;color:#09192b;font-weight:700;padding:13px 20px;border:0}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #63afff;outline-offset:3px}
+.file{grid-column:1/-1}
+.bar{justify-content:space-between;margin:22px 0 12px}
+.scroll{overflow:auto;max-height:48vh;border:1px solid #2b333e;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:12px;text-align:right;border-bottom:1px solid #282f39}
+th{position:sticky;top:0;background:#191f28;font-size:12px}
+th:first-child,td:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+td small{display:block;font-size:12px}
+td:last-child{font-weight:650}
+.gain{color:#73e4bc}.loss,#error,#issues{color:#ffa793}
+#issues{max-height:124px;overflow:auto;white-space:pre-line}
+#status{margin-top:22px;font-weight:600}
+details{font-size:14px;margin-top:22px;overflow-wrap:anywhere}
+summary{font-weight:600;color:#cfd8e4}
+</style>
+<main>
+<header><img src="icon48.png" width="36" alt="">Floe <a href="https://floejournal.com/app#trades" target="_blank" rel="noopener">Open journal ↗</a></header>
+<h1>Review your fills</h1>
+<p>Choose a single-account report. Your CSV stays on this device. Selected pairs go to the receiving journal, including cloud or sheet storage if connected.</p>
+<form id="settings">
+<label>Report<select id="source"><option>Tradovate</option><option value="CSV">Other paired CSV</option></select></label>
+<label>Account label<input id="account" maxlength="64" placeholder="e.g. Sim 01" required autocomplete="off"></label>
+<label>Report time zone<select id="zone" required><option value="">Choose a time zone</option></select></label>
+<label class="file">Performance CSV<input type="file" id="file" accept=".csv,text/csv" required></label>
+<button id="preview">Preview fills</button>
+</form>
+<div id="error" role="alert"></div>
+<div id="status" role="status"></div>
+<div id="issues"></div>
+<section hidden id="result">
+<div class="bar"><label><input type="checkbox" id="all"> Select all</label><strong id="amount"></strong></div>
+<div class="scroll"><table><thead><tr><th>Include</th><th>Symbol</th><th>Side × qty</th><th>Entry</th><th>Exit</th><th>Reported P&amp;L</th></tr></thead><tbody></tbody></table></div>
+<div class="bar"><small>Each row is one matched pair. P&amp;L may exclude fees.</small><button id="send">Queue selected</button></div>
+<p>Delivery starts when a Floe journal is receiving in this browser. Use the same label for repeat imports.</p>
+</section>
+<details><summary>Which CSVs work?</summary>
+<p>Export Performance for one account in Tradovate. Other USD reports can use the same comma-separated columns in any order. Use exact symbols like MNQH7 and distinct buy and sell fill IDs.</p>
+<code>symbol,buyFillId,sellFillId,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp</code>
+<p>Use MM/DD/YYYY HH:mm:ss in the report time zone. Milliseconds are optional. Equal times and ambiguous daylight saving times are skipped.</p></details>
+</main>
+<script type="module" src="review.js"></script>
+</html>
