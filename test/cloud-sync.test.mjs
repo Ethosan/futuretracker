@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { sync, SyncError, MAX_CHANGES } from "../functions/_lib/sync-core.js";
 import { userFromRequest } from "../functions/_lib/auth.js";
+import { GOOGLE_SCOPES } from "../src/constants.js";
 
 // A tiny stand-in for D1 on top of Node's built-in SQLite, running the real migration.
 function d1() {
@@ -67,6 +68,15 @@ test("Only Google tokens issued to Floe are accepted", async () => {
   assert.equal(await userFromRequest(r(req("tok-c").headers), env, google({}, false)), null);
   assert.equal(await userFromRequest(r(req("").headers), env, google({ aud: "floe-client", sub: "42", exp })), null);
   assert.equal(await userFromRequest(r(req("tok-d").headers), env, google({ aud: "floe-client", exp })), null, "needs a Google account id");
+});
+
+test("The sign-in the app asks for gives the server an account id", async () => {
+  // Like Google's tokeninfo: "sub" comes back only when the token was granted "openid".
+  const tokeninfo = (scope) => async () => ({ ok: true, json: async () => ({ aud: "floe-client", scope, exp: Math.floor(Date.now() / 1000) + 600, ...(scope.split(" ").includes("openid") ? { sub: "42" } : {}) }) });
+  const ask = (token, scope) => userFromRequest({ headers: { get: () => "Bearer " + token } }, { GOOGLE_CLIENT_ID: "floe-client" }, tokeninfo(scope));
+  assert.equal(await ask("scope-old", "https://www.googleapis.com/auth/drive.file"), null);
+  assert.equal(await ask("scope-app", GOOGLE_SCOPES), "g:42");
+  assert.ok(GOOGLE_SCOPES.split(" ").includes("https://www.googleapis.com/auth/drive.file"), "still reaches the person's sheet");
 });
 
 // The app side against the real server logic, through a fake fetch.
