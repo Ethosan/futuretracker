@@ -35,6 +35,7 @@ import { firmOf } from "../status.js";
 import { lookPicker, setLook, setEffects } from "../looks.js";
 import { backdropPicker, setBackdrop, usePhoto, removePhoto } from "../backdrop.js";
 import { alertConfig, notifyAllowed } from "../alerts.js";
+import { movedMessage, NEW_HOME } from "../moved.js";
 
 function alertSummary() {
   const c = alertConfig();
@@ -47,6 +48,11 @@ function installRow() {
   const mode = installMode();
   if (!mode) return "";
   return `<div class="group-label">App</div><div class="list"><div class="item"><div class="grow"><div class="title">Add to home screen</div>${mode === "ios" ? `<div class="meta">Share, then Add to Home Screen</div>` : ""}</div>${mode === "prompt" ? `<button class="btn small primary" data-install>Install</button>` : ""}</div></div>`;
+}
+
+function movedNotice(mode) {
+  const m = movedMessage(location.hostname, mode);
+  return m ? `<div class="list"><a class="item" href="${NEW_HOME}"><div class="grow"><div class="title">${esc(m.title)}</div><div class="meta">${esc(m.meta)}</div></div>${icon("chev", 'class="chev"')}</a></div>` : "";
 }
 
 function receiverText() {
@@ -81,6 +87,7 @@ export function renderSettings(root, arg) {
     <div class="topbar"><div><h1>Settings</h1></div></div>
     ${lookPicker()}
     ${backdropPicker()}
+    ${movedNotice(s.mode)}
     <div class="group-label">Your data</div>
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
@@ -89,7 +96,7 @@ export function renderSettings(root, arg) {
         { synced: s.mode === "cloud" ? "Synced with Floe cloud" : "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
       )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
       ${(s.mode === "google" || s.mode === "local") && cloudAvailable() ? `<button class="item" data-move-cloud><div class="grow"><div class="title">Move to Floe cloud</div><div class="meta" data-move-meta>Same journal on every device, except screenshots</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
-      ${(s.mode === "google" || s.mode === "local") && !cloudAvailable() ? `<a class="item" href="${CLOUD_HOME}"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Open floe.ethantam.dev to move your journal to Floe cloud</div></div>${icon("chev", 'class="chev"')}</a>` : ""}
+      ${(s.mode === "google" || s.mode === "local") && !cloudAvailable() ? `<a class="item" href="${CLOUD_HOME}"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Open floejournal.com to move your journal to Floe cloud</div></div>${icon("chev", 'class="chev"')}</a>` : ""}
       <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}

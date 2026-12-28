@@ -20,6 +20,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://floejournal.com/*",
         "https://floe.ethantam.dev/*",
         "https://futuretracker.ethantam.dev/*"
       ],
@@ -29,7 +30,7 @@
     }
   ],
   "short_name": "Floe",
-  "homepage_url": "https://floe.ethantam.dev/",
+  "homepage_url": "https://floejournal.com/",
   "icons": {
     "16": "icon16.png",
     "32": "icon32.png",

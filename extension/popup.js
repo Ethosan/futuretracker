@@ -180,7 +180,7 @@ async function init() {
   }
   const allowed = /^https:\/\/(?:[\w-]+\.)*tradesystem\.io\//i.test(tab.url);
   if (!allowed) {
-    status.textContent = /^https:\/\/(?:floe|futuretracker)\.ethantam\.dev\//.test(
+    status.textContent = /^https:\/\/(?:floejournal\.com|(?:floe|futuretracker)\.ethantam\.dev)\//.test(
       tab.url,
     )
       ? await chrome.tabs

@@ -42,7 +42,7 @@ test("an empty journal still gives a summary the widgets can draw", () => {
 });
 
 test("only the app's own message opens the widget link", () => {
-  const origin = "https://floe.ethantam.dev";
+  const origin = "https://floejournal.com";
   const port = {};
   const app = { data: "floe-widgets", source: null, origin, ports: [port] };
   assert.equal(fromApp(app, origin), true);

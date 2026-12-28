@@ -1,7 +1,7 @@
-const journal = "https://floe.ethantam.dev/";
-// The older address runs the same app, so a journal open there still counts.
+const journal = "https://floejournal.com/";
+// The older addresses run the same app, so a journal open there still counts.
 const isJournal = (url) =>
-  [journal, "https://futuretracker.ethantam.dev/"].some((base) =>
+  [journal, "https://floe.ethantam.dev/", "https://futuretracker.ethantam.dev/"].some((base) =>
     url?.startsWith(base),
   );
 const session = chrome.storage.session;

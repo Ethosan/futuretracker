@@ -7,12 +7,12 @@ import { NetworkError } from "./offline.js";
 
 const PAGE = 400; // under the server's 500-change limit
 
-// Floe cloud runs only where Floe's server code does: floe.ethantam.dev and Cloudflare's own
-// addresses, plus a local test server. The older Netlify address has no server, so it isn't offered there.
+// Floe cloud runs only where Floe's server code does: floejournal.com, the older floe.ethantam.dev
+// (the same Cloudflare Pages project) and Cloudflare's own addresses, plus a local test server. The older Netlify address has no server, so it isn't offered there.
 export function cloudAvailable(host = typeof location !== "undefined" ? location.hostname : "") {
-  return host === "floe.ethantam.dev" || host.endsWith(".pages.dev") || host === "localhost" || host === "127.0.0.1";
+  return host === "floejournal.com" || host === "floe.ethantam.dev" || host.endsWith(".pages.dev") || host === "localhost" || host === "127.0.0.1";
 }
-export const CLOUD_HOME = "https://floe.ethantam.dev/";
+export const CLOUD_HOME = "https://floejournal.com/";
 
 export function cloudApi({ getToken, onExpired = () => {}, fetch: fetchFn = (...a) => fetch(...a), endpoint = "/api/sync" }) {
   async function call(body, retry = true) {
