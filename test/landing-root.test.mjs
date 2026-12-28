@@ -59,3 +59,15 @@ test("the phone preview and MNQ walkthrough have separate controls", () => {
   assert.match(home, /data-sample/);
   assert.match(home, /\/app\?demo&session=trade#trades/);
 });
+
+test("the hero offers navigation and current demo captures", () => {
+  const home = readFileSync("index.html", "utf8");
+  assert.match(home, /data-play aria-label="Pause previews"/);
+  assert.match(home, /data-shift="-1"/);
+  assert.match(home, /data-shift="1"/);
+  assert.match(home, /href="\/app#connections"/);
+  for (const screen of ["accounts", "connections", "trades", "insights", "money"]) {
+    const capture = readFileSync("public/landing/shots/preview-" + screen + ".jpg");
+    assert.equal(capture.readUInt16BE(0), 0xffd8, screen);
+  }
+});

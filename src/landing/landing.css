@@ -298,7 +298,7 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
   .hero { padding-top: 132px; min-height: 0; }
   .hero::before { background-position: 72% 60%; }
   .hero-phone { width: min(270px, 70vw); --ry: 0deg; --rx: 0deg; }
-  .f1 { left: -18%; top: 8%; } .f2 { right: -12%; } .f3 { left: -14%; bottom: 8%; }
+  .f1 { left: -18%; top: 15%; } .f2 { right: -12%; } .f3 { left: -14%; bottom: 8%; }
   .float { padding: 9px 11px; } .float b { font-size: 13.5px; } .float span { font-size: 11.5px; }
   .cta .btn { flex: 1 1 100%; }
   .stats { grid-template-columns: minmax(0, 1fr); margin-top: 44px; }
@@ -379,15 +379,47 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
   .hero-phone { max-width: 278px; }
   .f2 { right: -14%; }
 }
-.hero-copy .btn { padding-inline: 16px; }
-.floats { position:absolute; inset:0; pointer-events:none; }
+.hero-copy .lede { max-width: 27em; }
+.hero-copy .lede a, .android-link, .sec-head a[href="/app#connections"] { color: var(--blue2); text-underline-offset: 3px; }
+.hero-copy .cta { margin: 24px 0 10px; gap: 10px; }
+.hero-copy .fine, .android-link { text-shadow: 0 1px 4px white, 0 0 10px white; display: inline-flex; vertical-align: middle; align-items: center; min-height: 44px; color: var(--ink2); }
+.android-link { font-size: 13.5px; font-weight: 600; margin-left: 12px; }
+.hero-phone .phone img { touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
+.hero-phone .phone img:active { cursor: grabbing; }
+.floats { position: absolute; inset: 0; pointer-events: none; }
 .hero-phone.paused .float { animation-play-state: paused; }
-.pager { position:absolute; left:50%; bottom:-46px; transform:translateX(-50%); display:flex; }
-.pager button { width:44px; height:44px; border:0; padding:0; background:none; cursor:pointer; position:relative; }
-.pager button::before, .pager button[aria-pressed=true]::after { content:""; position:absolute; inset:19px 5px; border-radius:9px; background:rgba(15,34,54,.18); }
-.pager button[aria-pressed=true]::after { background:var(--blue); transform-origin:left; animation:fill var(--dur) linear forwards; }
-.paused .pager button[aria-pressed=true]::after { animation:none; }
-@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.pager {
+  position: absolute; left: 50%; bottom: -64px; transform: translateX(-50%);
+  display: flex; align-items: center; border-radius: 28px;
+  background: rgba(255,255,255,.94); border: 1px solid white; box-shadow: var(--shadow);
+}
+.pager button, .pager a {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  height: 44px; width: 44px; border-radius: 24px; border: 0;
+  background: transparent; color: var(--ink); font: 600 14px Geist, sans-serif; cursor: pointer;
+}
+.pager a { width: 124px; text-decoration: none; color: var(--blue2); }
+.pager svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pager a svg { width: 15px; }
+.pager button:hover, .pager a:hover { background: #e8f3ff; }
+.pager button:active { transform: scale(.96); }
+.pager [data-play].playing path:last-child, .pager [data-play]:not(.playing) path:first-child { display: none; }
+.hero .stats { margin-top: 94px; }
+@media (max-width: 740px) {
+  .hero-copy .cta .btn { flex: 0 1 auto; padding-inline: 14px; min-height: 46px; font-size: 14px; }
+  .hero-copy .cta { margin: 18px 0 0; }
+  .hero-copy .lede { margin-top: 14px; }
+  .hero-copy .fine, .android-link { font-size: 12px; }
+  .hero-copy .fine svg { display: none; }
+  .android-link { margin-left: 4px; }
+  .hero .stats { margin-top: 84px; }
+}
+@media (max-width: 365px) {
+  .hero-copy .cta svg { display: none; }
+  .hero-copy .fine { display: none; }
+  .hero-copy .cta .btn { padding-inline: 11px; font-size: 13px; }
+}
+
 
 /* Scroll progress */
 .progress { position: fixed; left: 0; top: 0; height: 2px; width: 100%; z-index: 60; transform-origin: left; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #2a86f5, #0e9fb0); pointer-events: none; }
