@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-for (const page of ["landing.html", "public/support.html", "public/privacy.html", "public/terms.html"]) {
+for (const page of ["index.html", "public/support.html", "public/privacy.html", "public/terms.html"]) {
   test(page + " uses product branding and valid section links", () => {
     const html = readFileSync(page, "utf8");
     const visible = html.replace(/<script\b[^]*?<\/script>/gi, "").replace(/<[^>]+>/g, " ");

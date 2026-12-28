@@ -1,34 +1,409 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Floe: prop firm accounts and futures trading journal</title>
-<meta name="description" content="Track every futures prop firm account, its rules, payouts and costs, and every trade with analytics by time, session, place, setup and confidence. Saves to your own Google Drive or this device.">
+<script src="/home.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Floe: the prop firm trading journal for futures day traders</title>
+<meta name="description" content="Floe is a fast, easy trading journal for prop firm day traders. It tracks drawdown, targets and payouts across prop accounts and logs trades automatically.">
+<meta name="keywords" content="prop firm trading journal, day trading journal, futures trading journal, prop firm tracker, trading journal app, automatic trade journaling, prop firm drawdown, prop firm payouts, Tradeify, Pace Futures, Lucid Trading, Topstep, Apex Trader Funding, Take Profit Trader, My Funded Futures, FTMO, The5ers, FundedNext, FundingPips, Breakout">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Floe">
+<meta name="application-name" content="Floe">
 <link rel="canonical" href="https://floejournal.com/">
-<meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Floe">
-<meta property="og:title" content="Floe: prop firm accounts and futures trading journal">
-<meta property="og:description" content="Every prop account, every trade and what it all adds up to.">
+<meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://floejournal.com/">
-<meta property="og:image" content="https://floejournal.com/icon-512.png">
+<meta property="og:title" content="Floe: the prop firm trading journal that watches your rules">
+<meta property="og:description" content="Every prop firm account, its drawdown, targets and payouts, and every futures trade in one calm, fast place.">
+<meta property="og:image" content="https://floejournal.com/landing/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="The Floe iceberg app icon over an Arctic sea at dawn, with the words: the prop firm trading journal that watches your rules">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Floe: the prop firm trading journal that watches your rules">
+<meta name="twitter:description" content="Drawdown, targets, payouts and every futures trade for all your prop firm accounts, in one calm place.">
+<meta name="twitter:image" content="https://floejournal.com/landing/og.jpg">
+<meta name="twitter:image:alt" content="The Floe iceberg app icon over an Arctic sea at dawn">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://floejournal.com/#site", "name": "Floe", "url": "https://floejournal.com/", "publisher": {"@id": "https://floejournal.com/#org"}}, {"@type": "Organization", "@id": "https://floejournal.com/#org", "name": "Floe", "url": "https://floejournal.com/", "logo": "https://floejournal.com/icon-512.png", "email": "contact@floejournal.com", "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "contact@floejournal.com", "url": "https://floejournal.com/support"}}, {"@type": "WebApplication", "@id": "https://floejournal.com/#app", "name": "Floe", "alternateName": "Floe prop firm trading journal", "url": "https://floejournal.com/", "applicationCategory": "FinanceApplication", "operatingSystem": "Web, Android, iOS", "browserRequirements": "Requires JavaScript", "image": "https://floejournal.com/landing/og.jpg", "screenshot": ["https://floejournal.com/landing/shots/accounts-aurora.webp", "https://floejournal.com/landing/shots/insights-aurora.webp"], "description": "A trading journal and account tracker for futures prop firm day traders. It tracks drawdown, profit targets and payouts across prop accounts, and supports automatic imports with the browser extension.", "featureList": ["Prop firm drawdown, target and payout tracking", "Automatic trade import from a browser extension", "Reads trade screenshots on your phone", "Copy trading grouped into one trade idea", "Futures market hours with holidays and early closes", "Win rate, profit factor and equity curve insights"], "keywords": "prop firm, trading journal, day trading, futures, drawdown, payouts"}, {"@type": "FAQPage", "@id": "https://floejournal.com/#faq", "mainEntity": [{"@type": "Question", "name": "Where are my trades kept?", "acceptedAnswer": {"@type": "Answer", "text": "On the web, choose Floe cloud, a spreadsheet in your Google Drive or this browser. You can also connect a sheet through Apps Script. The Android app keeps a separate journal on your phone."}}, {"@type": "Question", "name": "Which firms does it know?", "acceptedAnswer": {"@type": "Answer", "text": "Floe includes selected plans from 12 firms. Choose your evaluation and size when adding an account. Review the funded path for your size and check payout eligibility with your firm."}}, {"@type": "Question", "name": "Can it handle a lot of accounts?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It's made for 10 to 30 accounts and more: search by firm, size or number, a folder per firm, and copied trades folded into one line."}}, {"@type": "Question", "name": "Does it work on my phone?", "acceptedAnswer": {"@type": "Answer", "text": "Floe for Android works offline and saves your journal on the phone. It starts with an empty journal. You can also use the web journal in your mobile browser."}}, {"@type": "Question", "name": "Does it place trades or need my broker login?", "acceptedAnswer": {"@type": "Answer", "text": "No. It records closed trades. The extension reads the trades table you open and never sends orders."}}, {"@type": "Question", "name": "Is it the final word on my account?", "acceptedAnswer": {"@type": "Answer", "text": "No, the firm's own numbers are. Floe estimates from the trades it has, so check with the firm before you request a payout."}}]}]}</script>
 <meta name="theme-color" content="#f2f6fb">
 <meta name="color-scheme" content="light">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Floe">
-<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
-<script type="module" src="/src/app/main.js"></script>
-  <meta name="app-version" content="0.19.0">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/landing/dawn-1920.webp" imagesrcset="/landing/dawn-1920.webp 1x, /landing/dawn-3840.webp 2x">
+<script type="module" src="/src/landing/landing.js"></script>
+  <meta name="app-version" content="0.19.1">
 </head>
 <body>
-<div id="app"><noscript>Floe needs JavaScript.</noscript></div>
+<div class="intro" data-intro aria-hidden="true">
+  <div class="intro-mark">
+    <span class="intro-ring"></span>
+    <img src="/icon.svg" width="76" height="76" alt="">
+    <span class="intro-word">Floe</span>
+    <span class="intro-bar"><i></i></span>
+  </div>
+</div>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="progress" aria-hidden="true"></div>
+
+<header class="nav" id="top">
+  <div class="clock-strip">
+    <button class="year-offer" hidden aria-haspopup="dialog" data-offer>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C3 8 5 1 9 3c2 1 3 5 3 5Zm0 0c9 0 7-7 3-5-2 1-3 5-3 5Z"/></svg>
+      <span>Free 2027 <span class="year-extra">trading </span>planner</span>
+    </button>
+    <div class="clock-window" role="region" aria-label="Market clock" tabindex="0"><div class="clock-in" data-clock></div></div>
+    <button class="tape-pause" data-pause aria-label="Pause tickers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10"/></svg></button>
+  </div>
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="Floe, back to top"><img src="/icon.svg" alt="" width="32" height="32"><span>Floe</span></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#tour">Tour</a><a href="#sim">Try it</a><a href="#clock">Clock</a><a href="#looks">Looks</a><a href="#faq">FAQ</a><a href="/support">Support</a>
+    </nav>
+    <a class="btn btn-solid btn-sm" data-open-journal href="/app">Open web journal</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero scene" style="--scene: image-set(url(/landing/dawn-1920.webp) 1x, url(/landing/dawn-3840.webp) 2x)">
+    <canvas class="snow" data-snow aria-hidden="true"></canvas>
+    <div class="hero-light" aria-hidden="true"></div>
+    <div class="wrap hero-in">
+      <div class="hero-copy reveal">
+        <p class="chip-live" data-status><span class="paren">(</span><i class="pulse"></i><span data-status-text>Futures prop firm tracker</span><span class="paren">)</span></p>
+        <h1><span class="h-a">One good trade.</span> <span class="h-b">Two costly entries.</span></h1>
+        <p class="lede" data-insight>Review a sample MNQ session, from the first fill to the final card.</p>
+        <div class="cta"><a class="btn btn-solid" href="/app?demo&session=trade#trades">Explore the MNQ trade →</a></div>
+        <p class="fine">Sample session · No sign-in required · <a data-android-info href="/android">Get Android</a></p>
+      </div>
+      <div class="session-tour reveal" data-tilt>
+        <div class="session-nav" role="group" aria-label="Sample session">
+          <button data-step="0">Trade</button><button data-step="1">Account</button><button data-step="2">Review</button>
+        </div>
+        <div data-sample aria-live="polite"></div>
+      </div></div>
+    <div class="wrap">
+      <dl class="stats reveal">
+        <div><dt>Firms with rules built in</dt><dd data-count="3">3</dd></div>
+        <div><dt>Ways to break down your trades</dt><dd data-count="24">24</dd></div>
+        <div><dt>Servers holding your trades</dt><dd>0</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Statement -->
+  <section class="statement wrap" aria-label="Why Floe">
+    <p class="words" data-words>Prop accounts rarely fail on one bad trade. They fail on the rule you forgot was there.</p>
+  </section>
+
+  <!-- Tour -->
+  <section class="band scene scene-soft" id="tour" style="--scene: image-set(url(/landing/noon-1920.webp) 1x, url(/landing/noon-3840.webp) 2x)">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">The tour</p>
+        <h2>From evaluation to payout</h2>
+        <p>From the first evaluation to the payout landing in your bank.</p>
+      </header>
+      <div class="rail" data-rail>
+        <ol class="tour">
+          <li class="shot reveal">
+            <figure class="phone sm"><img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" loading="lazy" alt="Prop firm accounts grouped by firm, each showing the room left before its drawdown limit"></figure>
+            <p class="num">01</p><h3>Accounts</h3><p>Grouped by firm, worst news first, with the room left above each floor.</p>
+          </li>
+          <li class="shot reveal">
+            <figure class="phone sm"><img src="/landing/shots/trades-aurora.webp" width="1084" height="2216" loading="lazy" alt="Trading journal list of futures trades by day, with trades copied across accounts folded into one line"></figure>
+            <p class="num">02</p><h3>Trades</h3><p>Copied fills fold into one line. Open it to see what each account made.</p>
+          </li>
+          <li class="shot reveal">
+            <figure class="phone sm"><img src="/landing/shots/insights-aurora.webp" width="1084" height="2216" loading="lazy" alt="Day trading insights: net profit, win rate, profit factor and the equity curve"></figure>
+            <p class="num">03</p><h3>Insights</h3><p>Your curve, win rate and profit factor, split by hour, session, setup and mood.</p>
+          </li>
+          <li class="shot reveal">
+            <figure class="phone sm"><img src="/landing/shots/money-aurora.webp" width="1084" height="2216" loading="lazy" alt="Prop firm payouts: money ready to withdraw now, payouts due in the next two weeks and each account's next payout date"></figure>
+            <p class="num">04</p><h3>Money</h3><p>What you can request now, what lands in the next two weeks, and what each account cost.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Size today -->
+  <section class="wrap sec" id="size">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Try it</p>
+      <h2>How many contracts can you take today?</h2>
+      <p>Pick an account and your stop. Floe works this out for every account, every morning.</p>
+    </header>
+    <div class="sizer glass reveal">
+      <div class="sizer-in">
+        <fieldset>
+          <legend>Account</legend>
+          <div class="seg" role="radiogroup" aria-label="Account" data-group="acct">
+            <button role="radio" aria-checked="true" data-v="0">Tradeify 50K</button>
+            <button role="radio" aria-checked="false" data-v="1">Lucid 50K</button>
+            <button role="radio" aria-checked="false" data-v="2">Pace 100K</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Contract</legend>
+          <div class="seg" role="radiogroup" aria-label="Contract" data-group="inst">
+            <button role="radio" aria-checked="true" data-v="MES">MES</button>
+            <button role="radio" aria-checked="false" data-v="MNQ">MNQ</button>
+            <button role="radio" aria-checked="false" data-v="MGC">MGC</button>
+          </div>
+        </fieldset>
+        <label class="slide">
+          <span class="slide-top"><span>Stop</span><b data-out="stop">6 points</b></span>
+          <input type="range" min="1" max="40" step="1" value="6" data-in="stop" aria-label="Stop in points">
+        </label>
+        <div class="meter">
+          <div class="slide-top"><span>At that size</span><b data-out="used"></b></div>
+          <div class="bar" aria-hidden="true"><i data-out="bar"></i></div>
+          <p class="meter-note" data-out="left"></p>
+        </div>
+      </div>
+      <div class="sizer-out" aria-live="polite">
+        <p class="label">Size limit</p>
+        <p class="big"><span data-out="n">32</span> <span data-out="sym">MES</span></p>
+        <p class="why" data-out="why"></p>
+        <dl class="limits">
+          <div><dt>Drawdown room</dt><dd data-out="room"></dd></div>
+          <div><dt>Daily loss left</dt><dd data-out="dll"></dd></div>
+          <div><dt>Firm's max</dt><dd data-out="max"></dd></div>
+        </dl>
+        <p class="note">Example accounts. In the app the numbers come from your own trades and each firm's rules.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Copy-trade simulator -->
+  <section class="wrap sec" id="sim">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Try it</p>
+      <h2>Log one trade. Watch every account move.</h2>
+      <p>Three example accounts. Copy a trade to them and see the room, the target and the payout days change.</p>
+    </header>
+    <div class="sim glass reveal">
+      <div class="sim-ctrl">
+        <fieldset><legend>Contract</legend>
+          <div class="seg" role="radiogroup" aria-label="Contract" data-group="simInst">
+            <button role="radio" aria-checked="true" data-v="MNQ">MNQ</button><button role="radio" aria-checked="false" data-v="MES">MES</button>
+          </div></fieldset>
+        <fieldset><legend>Side</legend>
+          <div class="seg" role="radiogroup" aria-label="Side" data-group="simSide">
+            <button role="radio" aria-checked="true" data-v="long">Long</button><button role="radio" aria-checked="false" data-v="short">Short</button>
+          </div></fieldset>
+        <fieldset><legend>Contracts per account</legend>
+          <div class="stepper"><button type="button" data-step="-1" aria-label="One fewer contract">−</button><b data-out="simQty">2</b><button type="button" data-step="1" aria-label="One more contract">+</button></div></fieldset>
+        <fieldset><legend>How it ended</legend>
+          <div class="seg seg-wrap" role="radiogroup" aria-label="Result in points" data-group="simPts">
+            <button role="radio" aria-checked="false" data-v="-40">−40 pts</button><button role="radio" aria-checked="false" data-v="-15">−15</button><button role="radio" aria-checked="true" data-v="20">+20</button><button role="radio" aria-checked="false" data-v="60">+60</button>
+          </div></fieldset>
+        <div class="sim-go">
+          <button type="button" class="btn btn-solid" data-sim-go>Log trade <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></button>
+          <button type="button" class="btn btn-glass btn-sm" data-sim-reset>Start over</button>
+        </div>
+      </div>
+      <div class="sim-board">
+        <ul class="sim-accts" data-sim-accts></ul>
+        <div class="sim-log">
+          <div class="sim-log-head"><span>Today</span><b data-out="simDay">$0</b></div>
+          <ol data-sim-log><li class="empty">No trades yet. Log one.</li></ol>
+        </div>
+      </div>
+      <div class="toasts" data-toasts aria-live="polite"></div>
+    </div>
+    <p class="sim-foot reveal">Example accounts and simplified rules. In the app each account follows its firm's real drawdown, target and payout rules.</p>
+  </section>
+
+  <!-- Market hours -->
+  <section class="wrap sec" id="clock">
+    <div class="split">
+      <header class="sec-head left reveal">
+        <p class="eyebrow">Market hours</p>
+        <h2>Check market hours in your time zone</h2>
+        <p>Holidays, 1 PM half days, the shorter futures sessions on holidays and the daily break, all in your own time zone. Home in the app counts down to the next open or close and says when today is a holiday or a half day.</p>
+        <dl class="clock-facts">
+          <div><dt>Futures</dt><dd data-out="cFut">…</dd></div>
+          <div><dt data-out="cNextL">Next change</dt><dd data-out="cNext">…</dd></div>
+          <div><dt>New York stocks</dt><dd data-out="cNy">…</dd></div>
+        </dl>
+        <p class="up-head">Coming up</p>
+        <ul class="upcoming" data-upcoming></ul>
+      </header>
+      <div class="dial-card glass reveal">
+        <svg class="dial" viewBox="0 0 320 320" data-dial role="img" aria-label="A 24-hour ring in your time zone with the Asia, London and New York sessions, the futures break and the time now"></svg>
+        <ul class="dial-key"><li><i class="s-asia"></i>Asia</li><li><i class="s-ldn"></i>London</li><li><i class="s-ny"></i>New York</li><li><i class="s-brk"></i>Futures break</li><li><i class="s-bad"></i>Your worst hour</li></ul>
+        <p class="dial-hour" data-out="cHour">Tap an hour on the ring to see how you usually do in it.</p>
+        <p class="note">Hours are for index futures like ES and NQ and their micros. Win rates are an example; in the app they come from your own trades.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Habits -->
+  <section class="band scene" id="habits" style="--scene: image-set(url(/landing/aurora-1920.webp) 1x, url(/landing/aurora-3840.webp) 2x)">
+    <canvas class="snow" data-snow aria-hidden="true"></canvas>
+    <div class="aurora-sway" aria-hidden="true"></div>
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <p class="eyebrow">Habits</p>
+        <h2>It notices the trades you regret</h2>
+        <p>It reads your own history and speaks up only when it matters.</p>
+      </header>
+      <ul class="cards">
+        <li class="card glass reveal"><span class="tag warn">Revenge</span><h3>Back in too fast</h3><p>Tagged when you re-enter within 15 minutes of a loss at the same size or bigger.</p></li>
+        <li class="card glass reveal"><span class="tag warn">Overtrading</span><h3>Past your usual day</h3><p>Tagged when you take more than twice your normal number of trades.</p></li>
+        <li class="card glass reveal"><span class="tag blue">Worst hours</span><h3>A quiet heads-up</h3><p>One line on Home when you trade in an hour you usually lose in.</p></li>
+        <li class="card glass reveal"><span class="tag blue">Monday recap</span><h3>Last week, short</h3><p>Waiting on Monday morning, put away once you've read it.</p></li>
+        <li class="card glass reveal"><span class="tag ok">Check-in</span><h3>After New York closes</h3><p>Did you follow your plan? One tap, then your streak and the week.</p></li>
+        <li class="card glass reveal"><span class="tag ok">Rule alerts</span><h3>Before a rule breaks</h3><p>Near the daily loss limit, low room, payout ready or evaluation passed.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Ways in -->
+  <section class="wrap sec" id="in">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Getting trades in</p>
+      <h2>Import closed trades</h2>
+      <p>Log by hand when you want to. Most days you won't need to.</p>
+    </header>
+    <ul class="ways">
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><path d="m17 15 2.5 2.5L23 13"/></svg><div><h3>Browser extension</h3><p>Closed trades from TradeSystem save themselves while the app is open.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M14 3.5V8h4.5M9.5 13h5M9.5 16.5h5"/></svg><div><h3>TradingView paper</h3><p>Bring in the balance history file, one per account.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2"/><rect x="9.5" y="11" width="11" height="8" rx="2"/></svg><div><h3>Copy trading</h3><p>Same contract, side and minute on several accounts becomes one trade idea.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg><div><h3>Screenshot</h3><p>Snap the trade window on your platform. Floe reads it on your phone and fills in the trade.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><div><h3>By hand</h3><p>One short form with the setup, your confidence and how you felt.</p></div></li>
+    </ul>
+  </section>
+
+  <!-- Looks -->
+  <section class="band scene" id="looks" style="--scene: image-set(url(/landing/fjord-1920.webp) 1x, url(/landing/fjord-3840.webp) 2x)">
+    <div class="wrap split looks">
+      <header class="sec-head left reveal">
+        <p class="eyebrow">Looks</p>
+        <h2>Same accounts, different looks</h2>
+        <p>Compare three styles on the same Accounts screen. Find all eight in More.</p>
+        <div class="look-tabs" role="tablist" aria-label="Looks">
+          <button role="tab" aria-selected="true" aria-controls="lookPanel" data-look="0"><b>Aurora</b><span>Soft light and glass over a fine dot grid.</span></button>
+          <button role="tab" aria-selected="false" aria-controls="lookPanel" data-look="1"><b>Ticker</b><span>Crisp white panels with blue accents.</span></button>
+          <button role="tab" aria-selected="false" aria-controls="lookPanel" data-look="2"><b>Desk</b><span>Grid paper, fine outlines and monospaced figures.</span></button>
+        </div>
+      </header>
+      <div class="look-stage reveal" id="lookPanel" role="tabpanel">
+        <figure class="phone"><img data-look-img src="/landing/shots/compare-aurora.webp" width="782" height="1598" loading="lazy" alt="The Floe Accounts screen in the Aurora look"></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Make it yours -->
+  <section class="wrap sec" id="yours">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Make it yours</p>
+      <h2>Your name, your view</h2>
+      <p>Preview the same backdrops you can use in Floe.</p>
+    </header>
+    <div class="yours reveal">
+      <div class="yours-stage" data-yours-stage>
+        <div class="mini glass">
+          <div class="mini-top"><div><b data-out="yGreet">Good evening</b><span data-out="yDate"></span></div><span class="ny-pill" data-out="yNy">NY …</span></div>
+          <p class="mini-label">December</p>
+          <p class="mini-big">+$1,174</p>
+          <svg class="mini-curve" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 58 L30 52 L55 55 L80 40 L105 44 L130 30 L160 34 L190 20 L220 26 L250 12 L300 6"/></svg>
+        </div>
+      </div>
+      <div class="yours-ctrl">
+        <label class="field"><span>What should we call you?</span><input type="text" maxlength="24" autocomplete="given-name" placeholder="Your first name" data-yours-name></label>
+        <p class="field-label">Backdrop</p>
+        <div class="swatches" role="radiogroup" aria-label="Backdrop" data-group="scene">
+          <button role="radio" aria-checked="true" data-v="dawn" style="--sw: url(/landing/dawn-640.webp)"><span>Dawn</span></button>
+          <button role="radio" aria-checked="false" data-v="noon" style="--sw: url(/landing/noon-640.webp)"><span>Noon</span></button>
+          <button role="radio" aria-checked="false" data-v="aurora" style="--sw: url(/landing/aurora-640.webp)"><span>Aurora</span></button>
+          <button role="radio" aria-checked="false" data-v="fjord" style="--sw: url(/landing/fjord-640.webp)"><span>Fjord</span></button>
+          <button role="radio" aria-checked="false" data-v="bluehour" style="--sw: url(/landing/bluehour-640.webp)"><span>Blue hour</span></button>
+        </div>
+        <p class="fine">Kept on this device only.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Firms -->
+  <section id="firms" class="wrap firms reveal" aria-label="Firms">
+    <p>Prop firm presets</p>
+    <ul class="firm-list" data-firms></ul>
+    <dialog class="firm-dialog" aria-labelledby="firm-title">
+      <form method="dialog"><button aria-label="Close rules">&#215;</button></form>
+      <div data-firm-content></div>
+    </dialog>
+    <p class="fine">Select a firm to see plans and official rules.</p>
+  </section>
+
+  <!-- FAQ -->
+  <section class="wrap sec" id="faq">
+    <header class="sec-head reveal"><p class="eyebrow">Questions</p><h2>Common questions</h2></header>
+    <div class="faq">
+      <details class="reveal"><summary>Where are my trades kept?</summary><p>On the web, choose Floe cloud, a spreadsheet in your Google Drive or this browser. You can also connect a sheet through Apps Script. The Android app keeps a separate journal on your phone.</p></details>
+      <details class="reveal"><summary>Which firms does it know?</summary><p>Floe includes selected plans from 12 firms. Choose your evaluation and size when adding an account. Review the funded path for your size and check payout eligibility with your firm.</p></details>
+      <details class="reveal"><summary>Can it handle a lot of accounts?</summary><p>Yes. It's made for 10 to 30 accounts and more: search by firm, size or number, a folder per firm, and copied trades folded into one line.</p></details>
+      <details class="reveal"><summary>Does it work on my phone?</summary><p>Floe for Android works offline and saves your journal on the phone. It starts with an empty journal. You can also use the web journal in your mobile browser.</p></details>
+      <details class="reveal"><summary>Does it place trades or need my broker login?</summary><p>No. It records closed trades. The extension reads the trades table you open and never sends orders.</p></details>
+      <details class="reveal"><summary>Is it the final word on my account?</summary><p>No, the firm's own numbers are. Floe estimates from the trades it has, so check with the firm before you request a payout.</p></details>
+      <nav class="faq-links" aria-label="Help and policies"><a href="/support">Browse support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+  </section>
+
+  <!-- Final call -->
+  <section class="final scene" style="--scene: image-set(url(/landing/bluehour-1920.webp) 1x, url(/landing/bluehour-3840.webp) 2x)">
+    <canvas class="snow" data-snow aria-hidden="true"></canvas>
+    <div class="wrap final-in reveal">
+      <h2>Trade your plan. Let the app watch the rules.</h2>
+      <div class="cta">
+        <a class="btn btn-solid" data-open-journal href="/app">Open web journal <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+        <a class="btn btn-glass" data-android-info href="/android">Get the Android app</a>
+          <a href="/app?demo" class="btn btn-glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Try the web demo</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="tape" aria-hidden="true"><div class="tape-in" data-tape></div></div>
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="#top"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
+      <p>The trading journal for futures prop firm accounts.</p>
+    </div>
+    <nav class="foot-cols" aria-label="More">
+      <div><h3>Floe</h3><a href="#tour">Tour</a><a href="#sim">Try it</a><a href="#clock">Market hours</a><a href="#faq">FAQ</a></div>
+      <div><h3>Help</h3><a href="/support">Support</a><a href="/support#contact">Report a problem</a><a href="mailto:contact@floejournal.com">Email</a></div>
+      <div><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+    </nav>
+    <a class="btn btn-solid foot-cta" data-open-journal href="/app">Open web journal <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+  <div class="wrap"><div class="foot-risk"><p><b>Risk warning.</b> Trading futures carries a high risk of losing money. Floe is a journal, not financial advice, and its figures are estimates. Check your firm's own numbers before you act.</p></div></div>
+  <p class="foot-copy"><span>© 2026 Floe</span><span class="ver" data-version></span></p>
+</footer>
+<dialog id="year-planner" class="firm-dialog" aria-labelledby="year-title">
+  <form method="dialog"><button aria-label="Close planner">&#215;</button></form>
+  <p class="eyebrow">New Year 2027</p>
+  <h2 id="year-title">Your weekly trading review</h2>
+  <p>Start each week with one rule to follow. At the end of the week, record the result and choose one change for next time.</p>
+  <p>Every week of 2027 is dated for you. Open the CSV in Excel or Google Sheets. No sign-up required.</p>
+  <a class="btn btn-solid" href="/floe-2027-review.csv" download>Download free planner <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 14v3h14v-3"/></svg></a>
+</dialog>
+<dialog id="android-install" aria-labelledby="android-title">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2 id="android-title">Floe for Android</h2>
+  <p>Scan with your phone to get the app.</p>
+  <img src="/download/android-qr.png" width="176" height="176" alt="QR code for the Floe Android download page">
+  <a class="btn btn-solid" href="/android">Open download page</a>
+</dialog>
 </body>
 </html>

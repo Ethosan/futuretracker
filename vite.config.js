@@ -21,7 +21,7 @@ function serviceWorker() {
       const files = [...assets, ...PUBLIC_PRECACHE.map((f) => "/" + f)];
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync("dist" + f));
-      const head = `const PRECACHE = ${JSON.stringify(["/", "/classic.html", ...files])};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\n`;
+      const head = `const PRECACHE = ${JSON.stringify(["/app", "/classic.html", ...files])};\nconst VERSION = "${hash.digest("hex").slice(0, 12)}";\n`;
       writeFileSync("dist/sw.js", head + readFileSync("sw.js", "utf8"));
     },
   };
@@ -59,7 +59,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __FORCE_DEMO__: JSON.stringify(process.env.FT_PREVIEW_DEMO === "1") },
   build: {
     rollupOptions: {
-      input: { main: resolve(__dirname, "index.html"), classic: resolve(__dirname, "classic.html"), landing: resolve(__dirname, "landing.html"), notfound: resolve(__dirname, "404.html") },
+      input: { main: resolve(__dirname, "app.html"), classic: resolve(__dirname, "classic.html"), landing: resolve(__dirname, "index.html"), notfound: resolve(__dirname, "404.html") },
     },
   },
   plugins: [serviceWorker(), ocrFiles(), {

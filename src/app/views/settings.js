@@ -162,7 +162,7 @@ export function renderSettings(root, arg) {
     ${installRow()}
     <div class="group-label">About</div>
     <div class="list">
-      <a class="item" href="/?demo"><div class="grow"><div class="title">Try the demo</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/app?demo"><div class="grow"><div class="title">Try the demo</div></div>${icon("chev", 'class="chev"')}</a>
       <div class="item"><img src="/icon.svg" width="36" height="36" alt="" style="border-radius:9px;flex:none"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
     </div>
   `;
