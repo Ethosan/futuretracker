@@ -19,7 +19,7 @@ export function tradesToCsv(trades) {
 `);
 }
 
-export function parseCsv(text) {
+export function parseCsv(text, delimiter = ",") {
   const rows = [];
   let row = [],
     cell = "",
@@ -42,7 +42,7 @@ export function parseCsv(text) {
       if (ch === '"') {
         quoted = true;
       } else {
-        if (ch === ",") {
+        if (ch === delimiter) {
           row.push(cell);
           cell = "";
         } else {
