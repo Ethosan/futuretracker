@@ -1,59 +1,73 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install Floe Recorder</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#0a111d;color:#ebf3ff;font:16px/1.55 system-ui;color-scheme:dark}
-main{max-width:830px;width:90%;margin:0 auto;padding:28px 0 70px}
-header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-header{justify-content:space-between;border-bottom:1px solid #27364a;padding-bottom:18px}
-header a:first-child{font-size:23px;letter-spacing:-1px;color:white}
-a{color:#a1d1ff;text-decoration:none;font-weight:600}
-a:hover{text-decoration:underline}
-h1{font-size:clamp(36px,6vw,58px);letter-spacing:-.052em;line-height:1.1;margin:44px 0 12px}
-p{color:#b9c7db;margin:6px 0 18px;max-width:65ch}
-button,select,.cta{display:inline-block;border:1px solid #445570;background:#19283d;padding:12px 15px;border-radius:12px;font:600 15px system-ui;color:#edf5ff;cursor:pointer;max-width:100%}
-.cta{background:#a1d1ff;color:#081423;border-color:transparent}
-:focus-visible{outline:3px solid #81e5ce;outline-offset:3px}
-section{background:#121e30;border:1px solid #2d405a;padding:22px;border-radius:18px;margin:25px 0}
-#share{margin-bottom:18px}
-h2{font-size:19px;margin:0 0 8px;letter-spacing:-.3px}
-code{display:block;overflow-wrap:anywhere;font-size:15px;color:#a1d1ff}
-hr{border:0;border-top:1px solid #304159;margin:22px 0}
-#state{color:#8feacf;font-weight:600}
-#device{color:#ffd69c}
-[hidden]{display:none}
-@media(max-width:540px){.row>*{width:100%;text-align:center}section{padding:17px}header{font-size:14px}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Install Floe Recorder · Floe</title>
+<meta name="description" content="Download Floe Recorder for your desktop browser. Mark up TradingView and Tradovate charts and bring selected trades into your Floe journal.">
+<link rel="canonical" href="https://floejournal.com/extension">
+<meta name="theme-color" content="#eef3f9">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pages/pages.css">
+<link rel="stylesheet" href="/pages/recorder.css">
+  <meta name="app-version" content="0.21.4">
+</head>
+<body>
+<div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30">Floe</a>
+    <nav class="pill" aria-label="Pages"><a href="/">Overview</a><a href="/extension" aria-current="page">Recorder</a><a href="/support">Support</a></nav>
+    <a class="btn btn-solid btn-sm" href="/app#trades">Open journal <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+  </div>
+</header>
 <main>
-<header><a href="/">Floe</a><a href="/app#trades">Open journal ↗</a></header>
-<h1>Install Floe Recorder</h1>
-<p>Mark up a chart in TradingView or Tradovate, review exported fills and send selected trades to your journal.</p>
-<p id="device" hidden></p>
-<button id="share" hidden>Send setup link to desktop</button>
-<div class="row">
-<select id="browser" aria-label="Choose desktop browser"><option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="brave">Brave</option><option value="chromium">Chromium</option></select>
-<a class="cta" href="/floe-extension.zip" download>Download Recorder ZIP ↓</a>
-</div>
-<section>
-<h2>1. Extract the ZIP</h2>
-<p>Open Downloads and extract the ZIP to a folder you’ll keep. Leave the files together.</p>
-<hr>
-<h2>2. Load the folder</h2>
-<p>Copy this address into a new tab in your desktop browser.</p>
-<div class="row"><code id="address">chrome://extensions</code><button id="copy">Copy address</button></div>
-<p>Turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and select the folder containing <b>manifest.json</b>. Pin Floe from the Extensions menu.</p>
-<hr>
-<h2>3. Connect your journal</h2>
-<p>After installing, refresh this page and any open Floe tabs in the same browser profile. The check reads the extension version without sending trades.</p>
-<p id="state" role="status"></p>
-<div class="row"><button id="check">Check installation</button><a class="cta" href="/app#trades">Open journal ↗</a></div>
-</section>
-<h2>Already installed?</h2><p>Extract the latest ZIP over the same folder, click Reload on Floe in the extensions list, then refresh your journal and chart tabs.</p>
-<h2>First snapshot</h2><p>On a TradingView or Tradovate chart, open Floe and choose <b>Annotate</b>. The snapshot includes the entire visible tab. Hide private details before capture. PNG exports include visible marks and omit the toolbar.</p>
-<a href="/support">Get help</a>
+  <div class="intro reveal">
+    <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h5a3 3 0 1 1 6 0h5v5a3 3 0 1 1 0 6v5h-6a3 3 0 1 0-6 0H4v-6a3 3 0 1 0 0-6z"/></svg>Desktop extension</div>
+    <h1>Floe <span>Recorder</span></h1>
+    <p class="lead">Mark up TradingView and Tradovate charts, review your fills and send selected trades to your journal.</p>
+    <p id="device" hidden></p>
+    <button class="btn btn-solid" id="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 12v8h16v-8"/></svg><span>Send setup link to desktop</span></button>
+    <div class="actions">
+      <div class="picker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1"/></svg>
+        <select id="browser" aria-label="Choose desktop browser"><option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="brave">Brave</option><option value="chromium">Chromium</option></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <a class="btn btn-solid" href="/floe-extension.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download ZIP</a>
+    </div>
+    <p class="privacy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></svg>No broker login required</p>
+  </div>
+  <section class="setup reveal d1" aria-labelledby="setup-title">
+    <h2 id="setup-title">Install in <span id="chosen">Google Chrome</span></h2>
+    <ol>
+      <li><h3>Extract the ZIP</h3><p>Unzip the download into a folder you’ll keep. Leave the files together.</p></li>
+      <li><h3>Load the extension</h3><p>Paste this address into a new browser tab.</p>
+        <div class="address-bar">
+          <code id="address">chrome://extensions</code>
+          <button id="copy" aria-label="Copy extension manager address"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg><span id="copy-text" role="status">Copy</span></button>
+        </div>
+        <p>Turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and select the folder containing <b>manifest.json</b>.</p>
+      </li>
+      <li><h3>Check the connection</h3><p>Refresh this page and your journal in the same browser profile. The check sends no trades.</p>
+        <div class="connection">
+          <span id="state" role="status">Checking this browser…</span>
+          <button class="btn btn-glass btn-sm" id="check">Check again</button>
+        </div>
+      </li>
+    </ol>
+  </section>
 </main>
+<footer>
+  <details><summary>Updating Recorder</summary><p>Extract the latest ZIP over the same folder. Click <b>Reload</b> on Floe in the extensions list, then refresh your journal and chart tabs.</p></details>
+  <details><summary>Your first snapshot</summary><p>Pin Floe from the Extensions menu. On a TradingView or Tradovate chart, open Floe and choose <b>Annotate</b>. Hide private details first. The snapshot includes the entire visible tab. PNG exports include visible marks and omit the toolbar.</p></details>
+  <a href="/support">Get support ↗</a>
+</footer>
+<script type="module" src="/pages/pages.js"></script>
 <script src="/install-recorder.js"></script>
+</body>
 </html>
