@@ -21,7 +21,6 @@
     {
       "matches": [
         "https://floejournal.com/*",
-        "https://floe.ethantam.dev/*",
         "https://futuretracker.ethantam.dev/*"
       ],
       "js": [

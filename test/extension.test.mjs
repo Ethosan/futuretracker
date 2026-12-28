@@ -205,7 +205,6 @@ test("extension download is reproducible, unpackable and scoped to the journal",
   ]);
   assert.deepEqual(manifest.content_scripts[0].matches, [
     "https://floejournal.com/*",
-    "https://floe.ethantam.dev/*",
     "https://futuretracker.ethantam.dev/*",
   ]);
   assert.deepEqual(
