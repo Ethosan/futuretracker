@@ -207,7 +207,7 @@ if (diag) {
   });
   const mail = $("[data-mail]");
   const setMail = () => {
-    if (mail) mail.href = "mailto:contact@ethantam.dev?subject=" + encodeURIComponent("Floe problem") +
+    if (mail) mail.href = "mailto:contact@floejournal.com?subject=" + encodeURIComponent("Floe problem") +
       "&body=" + encodeURIComponent("What happened:\n\n\nWhat I expected:\n\n\n---\n" + text());
   };
   setMail();

@@ -169,7 +169,9 @@ test("A dropped connection, a server error or a strange answer keeps the trade f
 });
 
 test("Floe cloud is offered only where its server runs", () => {
+  assert.equal(cloudAvailable("floejournal.com"), true);
   assert.equal(cloudAvailable("floe.ethantam.dev"), true);
+  assert.equal(cloudAvailable("www.floejournal.com"), false); // redirected to the apex before the app loads
   assert.equal(cloudAvailable("floe-5ag.pages.dev"), true);
   assert.equal(cloudAvailable("futuretracker.ethantam.dev"), false);
   assert.equal(cloudAvailable("futuretracker.netlify.app"), false);

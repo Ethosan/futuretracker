@@ -180,6 +180,6 @@ export function paintCard(canvas, facts, { background, logo, avatar, name, shade
     badge(avatar, left + 244, Array.from(name)[0].toUpperCase());
     label(name, left + 282 + nameWidth / 2, 899, 36, 700, wide ? 305 : 500);
   }
-  label("floe.ethantam.dev", 500, 957, wide ? 34 : 28, 500);
+  label("floejournal.com", 500, 957, wide ? 34 : 28, 500);
   c.restore();
 }

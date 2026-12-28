@@ -4,7 +4,7 @@
 
 A futures trading journal built around prop firm accounts. See how much room each account has left, what its rules allow today and when a payout is due, then log the trade behind it. Trades save to your own Google Drive or this device, and it works offline. Install it from the browser, or try the demo first.
 
-**[floe.ethantam.dev](https://floe.ethantam.dev)** · [Demo](https://floe.ethantam.dev/?demo) · [About Floe](https://floe.ethantam.dev/landing)
+**[floejournal.com](https://floejournal.com)** · [Demo](https://floejournal.com/?demo) · [About Floe](https://floejournal.com/landing)
 
 Open a trade and choose **Share trade** for a landscape (16:9) or rounded square (1:1) 4K PNG or, on supported browsers, a six-second video with optional ambience. **Originals** includes supplied images and two silent excerpts of real NASA footage, [ISS aurora](https://svs.gsfc.nasa.gov/31281/) and [SDO solar flare](https://svs.gsfc.nasa.gov/14497/). **Feed** includes moving scenes. **Art** groups stills by Anime, Nature, Films, Cars and Fine art. Changing the background keeps the selected shape. Adjust the vertical crop to frame tall images. Rounded square PNGs have transparent corners. Videos use a dark matte. Backgrounds scale to fit your export, with text and candles drawn at the output resolution. **Floe** has the journal landscapes. **Yours** saves photos and muted video backgrounds in this browser. Pause a background to choose a still. Add a stop and contract count to show net return in R. Shared files omit account names and journal notes.
 
@@ -30,17 +30,18 @@ Floe checks both fills against the corresponding candle ranges, groups longer tr
 
 | | |
 | --- | --- |
-| **Live** | https://floe.ethantam.dev |
-| **Demo** | https://floe.ethantam.dev/?demo |
-| **Hosting** | Cloudflare Pages project `floe`: build `npm run build`, publish `dist`, headers in `public/_headers` |
-| **Older address** | [Legacy journal](https://futuretracker.ethantam.dev), a Netlify site built from `main` (`netlify.toml`) |
+| **Live** | https://floejournal.com |
+| **Demo** | https://floejournal.com/?demo |
+| **Hosting** | Cloudflare Pages project `floe` (custom domains floejournal.com, www.floejournal.com redirected to it, and floe.ethantam.dev): build `npm run build`, publish `dist`, headers in `public/_headers` |
+| **Email** | contact@floejournal.com, Cloudflare Email Routing (forward only; Floe sends no mail of its own) |
+| **Older addresses** | floe.ethantam.dev (until 28 Dec 2026): the same Pages project. `public/moved.js` sends anyone with no journal saved there to floejournal.com; anyone with one stays, and Settings shows how to move it. Its public pages redirect with a Cloudflare rule on the ethantam.dev zone. [futuretracker.ethantam.dev](https://futuretracker.ethantam.dev): a Netlify site built from `main` (`netlify.toml`) |
 | **Data** | Your own Google Drive (Google sign-in, `drive.file` scope), a Google Sheet through your own Apps Script, or this device (`localStorage` / IndexedDB) |
 | **Run locally** | `npm install && npm run dev`, then open http://localhost:5173 (add `?demo` for demo data) |
 | **Source** | [Floe on GitLab](https://gitlab.com/eatentam/futuretracker). Read-only mirror: [Floe on GitHub](https://github.com/Ethosan/futuretracker), which GitLab updates on every push |
 
-Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth client ID. Without it the build uses the ID the live site has always used. Its authorised JavaScript origins in Google Cloud Console must include `https://floe.ethantam.dev`, or Google sign-in is refused there.
+Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth client ID. Without it the build uses the ID the live site has always used. Its authorised JavaScript origins in Google Cloud Console must include `https://floejournal.com`, or Google sign-in is refused there.
 
-> **About the name.** Your Google Sheet is still named "Trade Journal", because the app finds it by that name. "This device only" trades belong to the address they were saved at, so move them yourself: at the older address, export the trades CSV and the backup from Settings; at the new one, import the CSV in the classic view's trade log and choose **Restore accounts and payouts** in Settings.
+> **About the name.** Your Google Sheet is still named "Trade Journal", because the app finds it by that name. "This device only" trades belong to the address they were saved at. From floe.ethantam.dev, choose **Move to Floe cloud** in Settings, then sign in at floejournal.com. From futuretracker.ethantam.dev, which has no Floe cloud, move them yourself: there, export the trades CSV and the backup from Settings; at the new one, import the CSV in the classic view's trade log and choose **Restore accounts and payouts** in Settings.
 
 > **About this source.** The original source was only on GitHub, and that account was suspended in October 2026. This code was rebuilt on 19 Oct 2026 from the live site's built files. The account came back on 28 Oct 2026, and the original source is now kept on the tag [`archive/github-main-2026-10-17`](https://gitlab.com/eatentam/futuretracker/-/tree/archive/github-main-2026-10-17) for reference; `main` (this rebuild) is the one to work on. The names, comments and file layout are new, but the behaviour is the same: the rebuilt app was checked against the live one in demo mode, screen by screen (139 screens, including charts pixel for pixel, logging a trade, and the first-run setup screen), with no differences.
 
@@ -111,7 +112,7 @@ Check results against the platform. Only supported instruments are imported. Ide
 
 ### Import TradeSystem history
 
-Open [Import all historical trades](https://floe.ethantam.dev/?connect=history#trade-log) from the extension or choose **Connect trades → TradeSystem** outside demo mode. Use the same account ID as automatic capture. Paste one page of complete rows or add multiple TXT or TSV files, one page per file. You can also prepare CSV files using this format with Eastern exit dates and times, positive whole quantities and signed dollar amounts.
+Open [Import all historical trades](https://floejournal.com/?connect=history#trade-log) from the extension or choose **Connect trades → TradeSystem** outside demo mode. Use the same account ID as automatic capture. Paste one page of complete rows or add multiple TXT or TSV files, one page per file. You can also prepare CSV files using this format with Eastern exit dates and times, positive whole quantities and signed dollar amounts.
 
 ```csv
 symbol,side,day,time,qty,pnl
@@ -128,7 +129,7 @@ On TradingView, click the extension and choose **Chart panel** or **Snapshot**. 
 
 [TradeSystem terms](https://tradesystem.io/terms) prohibit scraping. Obtain explicit authorization from TradeSystem before using automatic table reading. The signed-in layout has not been verified. This is an experimental, read-only adapter.
 
-1. [Download the extension](https://floe.ethantam.dev/floe-extension.zip) and extract it into a permanent folder. Open `chrome://extensions` or `edge://extensions`, enable Developer mode, choose **Load unpacked** and select the folder containing the manifest. To update, replace the files in that folder and click **Reload** on the extension. In the same browser profile, refresh the production journal outside demo mode. Under **Connect trades → Browser extension**, select **Test connection**. The extension page shows the version, receiver state and pending trades. Receiver on only confirms the journal is listening. Confirm the row count in the extension and last delivery in the journal. This tests the browser link without sending trade data. Choose **Receive closed trades automatically** to start now and resume when the journal opens on this device. Only one tab receives at a time. Switch it off to forget the preference. For temporary delivery use **Receive in this tab** alone. Changing journal storage resets automatic receiving.
+1. [Download the extension](https://floejournal.com/floe-extension.zip) and extract it into a permanent folder. Open `chrome://extensions` or `edge://extensions`, enable Developer mode, choose **Load unpacked** and select the folder containing the manifest. To update, replace the files in that folder and click **Reload** on the extension. In the same browser profile, refresh the production journal outside demo mode. Under **Connect trades → Browser extension**, select **Test connection**. The extension page shows the version, receiver state and pending trades. Receiver on only confirms the journal is listening. Confirm the row count in the extension and last delivery in the journal. This tests the browser link without sending trade data. Choose **Receive closed trades automatically** to start now and resume when the journal opens on this device. Only one tab receives at a time. Switch it off to forget the preference. For temporary delivery use **Receive in this tab** alone. Changing journal storage resets automatic receiving.
 2. On TradeSystem open Trade Explorer or the Trades table for one account. Check the detected account and confirm you have explicit permission from TradeSystem. Choose **Start automatic capture** and grant access to that site. Capture resumes there after reload or browser restart when you reopen the updating list. A different or ambiguous account pauses capture. Use **Turn off automatic capture** before changing accounts. If the account cannot be detected, use **Identify account label** and click the single-account label. Manually selected labels support **Watch until reload** only. Never select a combined view. The extension queues trades locally while the journal is closed. Stopping capture does not discard pending trades.
 3. Leave the table open and updating. Only rendered rows are available. The first batch includes visible history. Check the popup for skipped rows. Expand **Review pending trades** to check accounts and exits. Select individual rows or all pending trades and confirm **Discard selected** to remove them from the queue. Delivery continues during review. Turn off receiving before reviewing if you need to prevent new deliveries. Discarding cannot recall a delivery in progress. Deleting a journal row does not prevent future re-import.
 4. For exit screenshots, filter the journal to that account, select the instrument and share a dedicated permitted chart tab. The entire tab is captured when a fresh matching exit arrives. Keep the chart on that instrument. Changing the journal account stops sharing. Delivery delays, stale timestamps or browser throttling can prevent capture. The extension records reported closes and does not infer fills, stops or targets. The journal uses device-local exit dates, so late ET closes can appear on the next day. For a given account use one history source. Rows with exchange IDs and rows without IDs can overlap.
@@ -189,4 +190,4 @@ See the [privacy policy](public/privacy.html) and [terms](public/terms.html). Re
 
 ## Security
 
-Found a security problem? See [floe.ethantam.dev/.well-known/security.txt](https://floe.ethantam.dev/.well-known/security.txt), or email contact@ethantam.dev.
+Found a security problem? See [floejournal.com/.well-known/security.txt](https://floejournal.com/.well-known/security.txt), or email contact@floejournal.com.

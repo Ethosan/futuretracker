@@ -204,6 +204,7 @@ test("extension download is reproducible, unpackable and scoped to the journal",
     "https://*.tradesystem.io/*",
   ]);
   assert.deepEqual(manifest.content_scripts[0].matches, [
+    "https://floejournal.com/*",
     "https://floe.ethantam.dev/*",
     "https://futuretracker.ethantam.dev/*",
   ]);
@@ -233,7 +234,7 @@ test("bridge tests expose only version and count, and delivery requires an ackno
   const events = new EventTarget(),
     messages = [],
     removed = [];
-  const location = { origin: "https://floe.ethantam.dev" };
+  const location = { origin: "https://floejournal.com" };
   const window = {
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),

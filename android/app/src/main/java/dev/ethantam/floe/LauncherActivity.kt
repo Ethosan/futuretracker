@@ -87,7 +87,7 @@ class LauncherActivity : Activity() {
                 }
                 action("Privacy policy") {
                     AlertDialog.Builder(this).setTitle("Floe privacy policy")
-                        .setMessage("Etos Studios stores accounts, trades, payouts and expenses in this app on your device. Home screen widgets use a local summary. The Android app does not send your journal to Etos Studios or third parties. Clearing app storage removes local records. For privacy questions, contact contact@ethantam.dev.")
+                        .setMessage("Etos Studios stores accounts, trades, payouts and expenses in this app on your device. Home screen widgets use a local summary. The Android app does not send your journal to Etos Studios or third parties. Clearing app storage removes local records. For privacy questions, contact contact@floejournal.com.")
                         .setPositiveButton("Close", null).show()
                 }
             }
