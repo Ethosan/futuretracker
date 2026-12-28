@@ -14,6 +14,7 @@ import { renderTrades, openTradeDetail, shareTrade } from "./views/journal.js";
 import { renderHome } from "./views/home.js";
 import { renderAccounts, renderAccount } from "./views/accounts.js";
 import { renderInsights } from "./views/insights.js";
+import { renderConnections } from "./views/connections.js";
 import { renderSettings } from "./views/settings.js";
 import { renderMoney } from "./views/money.js";
 import { openTradeSheet } from "./sheets/trade.js";
@@ -41,7 +42,7 @@ const TABS = [
   { id: "insights", label: "Insights", icon: "insights" },
   { id: "settings", label: "More", icon: "more", side: "Settings", sideIcon: "settings" },
 ];
-const SIDE = [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]];
+const SIDE = [TABS[2], TABS[0], TABS[1], TABS[3], {id:"connections",label:"Connections",icon:"sync"}, TABS[4]];
 
 initApp();
 const root = document.getElementById("app");
@@ -116,11 +117,12 @@ function route() {
     }
   } else if (name === "account") renderAccount(section, arg);
   else if (name === "insights") renderInsights(section, arg);
+  else if (name === "connections") renderConnections(section,arg);
   else if (name === "settings") renderSettings(section, arg);
   else if (name === "money") renderMoney(section);
   else renderHome(section);
   const fab = document.querySelector(".fab");
-  if (fab) fab.hidden = name === "settings";
+  if (fab) fab.hidden = name === "settings" || name === "connections";
   if (!stillRender) reveal(section);
 }
 
@@ -157,6 +159,7 @@ addEventListener("hashchange", () => {
 });
 // Data changes redraw the screen in place, without the entrance animation.
 onChange(() => {
+  if (document.querySelector("#view .connections") && location.hash.split("/")[0]==="#connections") return;
   const y = scrollY;
   stillRender = true;
   route();
