@@ -1194,7 +1194,20 @@ th .acc-firm { font-size: 12px; }
 .wiz-facts dt { font-size: 12px; color: var(--text2); }
 .wiz-facts dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
 .wiz-custom { color: var(--text2); font-size: 15px; margin: 0 0 auto; }
-.wiz-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.wiz-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; }
+.wiz-nav[hidden] { display: none; }
+.wiz-dots { display: flex; justify-content: center; gap: 6px; }
+.wiz-step, .by-mouse { display: none; }
+.wiz-step { place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-solid); color: var(--text); cursor: pointer; }
+.wiz-step svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wiz-step[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+@media (any-hover: hover) and (any-pointer: fine) {
+  .wiz-step { display: grid; }
+  .by-mouse { display: inline; }
+  .by-touch { display: none; }
+  .wiz-rail { cursor: grab; user-select: none; }
+  .wiz-rail:active { cursor: grabbing; }
+}
 .wiz-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: width 0.2s, background 0.2s; }
 .wiz-dots i.on { width: 18px; border-radius: 3px; background: var(--text); }
 .wiz-hint { text-align: center; font-size: 13px; color: var(--text2); margin: 6px 0 0; }

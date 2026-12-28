@@ -41,9 +41,9 @@ android:
       when: never
     - if: '$CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_TAG =~ /^android-v[0-9]+[.][0-9]+[.][0-9]+$/'
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes: [android/**/*, package.json, .gitlab-ci.yml]
+      changes: [android/**/*, .gitlab-ci.yml]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: [android/**/*, package.json, .gitlab-ci.yml]
+      changes: [android/**/*, .gitlab-ci.yml]
   script:
     - if [ -n "$CI_COMMIT_TAG" ]; then test -n "$FLOE_KEYSTORE_B64" && test -n "$FLOE_KEY_PASS" || exit 1; fi
     - cd android
