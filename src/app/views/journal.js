@@ -87,11 +87,10 @@ export function openTradeDetail(id) {
   const rows = [
     ["Account", t._acc ? accountName(t._acc) : t.account],
     ["Contract", t.contract],
-    ["Date", niceDate(t.date)],
     [!t.entryTime && t.exitTime ? "Exit time" : "Time", [t.entryTime, t.exitTime].filter(Boolean).join(" → ")],
     ["Session", t.session],
-    ["Contracts", t.contracts],
-    ["Entry → exit", t.entry && t.exit ? `${displayPrice(t.entry)} → ${displayPrice(t.exit)}` : ""],
+    ["Entry", t.entry ? displayPrice(t.entry) : ""],
+    ["Exit", t.exit ? displayPrice(t.exit) : ""],
     ["Stop / target", [t.stop, t.target].filter(Boolean).join(" / ")],
     ["Planned R:R", t.rr || ""],
     ["Gross / fees", t.commission && Number(t.commission) ? `${usd(Number(String(t.grossPnl).replace(/[$,]/g, "")) || t.netPnl)} / ${usd(-Math.abs(Number(t.commission)))}` : ""],
@@ -120,13 +119,9 @@ export function openTradeDetail(id) {
   const body = `
     <div class="td-head">
       <div class="v num ${cls(t.netPnl)}">${usd(t.netPnl)}</div>
-      <div class="td-sub">${countsAsTrade(t) ? "" : "P&amp;L only &middot; "}<span class="dir ${t.dir === "Short" ? "short" : "long"}">${t.dir === "Short" ? "▼" : "▲"}</span> ${esc(t.instrument || "")}${r != null && isFinite(r) ? ` · <b>${(r >= 0 ? "+" : "") + r.toFixed(2)}R</b>` : ""}${hold != null ? ` · ${esc(duration(hold))}` : ""}</div>
+      <div class="td-sub td-summary">${countsAsTrade(t) ? "" : "P&amp;L only &middot; "}<span class="dir ${t.dir === "Short" ? "short" : "long"}">${t.dir === "Short" ? "▼" : "▲"}</span> ${esc([t.instrument,t.dir,t.contracts ? "× "+t.contracts : ""].filter(Boolean).join(" "))}${r != null && isFinite(r) ? ` · <b>${(r >= 0 ? "+" : "") + r.toFixed(2)}R</b>` : ""}${hold != null ? ` · ${esc(duration(hold))}` : ""}</div>
     </div>
-    ${related.length > 1 ? `<details class="fold"><summary>Session · ${sessionCount} ${sessionCount === 1 ? "trade" : "trades"} · ${usd(related.reduce((n,x) => n + Number(x.netPnl),0))}</summary>
-      <p class="form-note">${mistakes.length} with mistakes · ${usd(mistakes.reduce((n,x) => n + Number(x.netPnl),0))}</p>
-      ${related.map(x => `<button class="item" data-trade="${esc(x.id)}">${esc([x.entryTime,countsAsTrade(x) ? x.mistake || x.strat : "P&L only",x.emo].filter(Boolean).join(" · "))} ${usd(x.netPnl)}</button>`).join("")}</details>` : ""}
-    ${week.length ? `<details class="fold"><summary>Week · ${week.filter(x=>adherenceOf(x)==="followed").length} of ${week.length} marked on plan</summary>
-      ${week.map(x=>`<button class="item" data-trade="${esc(x.id)}"><span class="wraps">${esc([niceDate(x.date),x.strat,x.emo,x.lesson].filter(Boolean).join(" · "))}</span></button>`).join("")}</details>` : ""}
+    <div class="card trade-facts"><dl class="kv">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
     <canvas data-review-chart hidden width="1000" height="510" style="width:100%" aria-label="Trade candles"></canvas>
     <div data-view-tools hidden>
       ${controls}
@@ -141,15 +136,17 @@ export function openTradeDetail(id) {
     </div>
     <details class="fold" data-bars hidden></details>
     <p class="form-note" data-chart-note></p>
-    <button class="btn primary trade-share" data-card>Share trade</button>
     ${tags.length ? `<div class="chips wrap tags">${tags.map((x) => `<span class="chip static">${esc(x)}</span>`).join("")}</div>` : ""}
     ${splitList(t.signals).length ? `<div class="chips wrap tags sig-tags" aria-label="Signals">${splitList(t.signals).map((x) => `<span class="chip static sig">${esc(x)}</span>`).join("")}</div>` : ""}
     ${t.chart && /^https:\/\//.test(t.chart) ? `<a href="${esc(t.chart)}" target="_blank" rel="noopener noreferrer"><img src="${esc(t.chart)}" alt="Chart for this trade" class="td-chart" loading="lazy"></a>` : t.chart ? `<img alt="Chart for this trade" class="td-chart" data-shot>` : ""}
-    <details class="fold"><summary><span>More</span></summary>
-      <div class="card"><dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
-      ${legsHtml(t)}
-      ${text.map(([k, v]) => `<div class="group-label">${esc(k)}</div><div class="card" style="white-space:pre-wrap">${esc(v)}</div>`).join("")}
-    </details>
+    ${legsHtml(t)}
+    ${text.length ? `<details class="fold"><summary>Trade notes</summary>${text.map(([k,v])=>`<div class="group-label">${esc(k)}</div><div class="card" style="white-space:pre-wrap">${esc(v)}</div>`).join("")}</details>` : ""}
+    ${related.length > 1 ? `<details class="fold"><summary>Session · ${sessionCount} ${sessionCount === 1 ? "trade" : "trades"} · ${usd(related.reduce((n,x) => n + Number(x.netPnl),0))}</summary>
+      <p class="form-note">${mistakes.length} with mistakes · ${usd(mistakes.reduce((n,x) => n + Number(x.netPnl),0))}</p>
+      ${related.map(x => `<button class="item" data-trade="${esc(x.id)}">${esc([when(x),x.instrument,x.dir,countsAsTrade(x) ? x.mistake || x.strat : "P&L only",x.emo].filter(Boolean).join(" · "))} ${usd(x.netPnl)}</button>`).join("")}</details>` : ""}
+    ${week.length ? `<details class="fold"><summary>Week · ${week.filter(x=>adherenceOf(x)==="followed").length} of ${week.length} marked on plan</summary>
+      ${week.map(x=>`<button class="item" data-trade="${esc(x.id)}"><span class="wraps">${esc([niceDate(x.date),x.strat,x.emo,x.lesson].filter(Boolean).join(" · "))}</span></button>`).join("")}</details>` : ""}
+    <button class="btn trade-share" data-card>Share trade</button>
   `;
   const detail = openSheet({ title: niceDate(t.date), body, cancelLabel: "Close", doneLabel: "Edit", onDone: () => setTimeout(() => openTradeSheet(t), 50) });
   const shot = detail.querySelector("[data-shot]");
@@ -230,7 +227,9 @@ const SOURCES = [["live", "Live"], ["bt", "Backtest"], ["all", "All"]];
 // Columns the List view can show, beyond the symbol and the P&L that are always there.
 export const LOG_COLUMNS = [
   ["date", "Date", (t) => niceDate(t.date)],
-  ["time", "Time", (t) => when(t)],
+  ["time", "Time", (t) => !t.entryTime && t.exitTime ? "Exit " + t.exitTime : when(t)],
+  ["entry", "Entry", (t) => t.entry ? displayPrice(t.entry) : ""],
+  ["exit", "Exit", (t) => t.exit ? displayPrice(t.exit) : ""],
   ["account", "Account", (t) => (t._acc ? accountName(t._acc) : t.account || "")],
   ["side", "Side", (t) => t.dir || ""],
   ["size", "Size", (t) => t.contracts || ""],
@@ -248,7 +247,7 @@ export const LOG_COLUMNS = [
   }],
   ["grade", "Grade", (t) => t.grade || ""],
 ];
-const DEFAULT_COLS = ["date", "time", "account", "side", "setup"];
+const DEFAULT_COLS = ["date", "time", "side", "size", "entry", "exit", "account"];
 const pref = (k, d) => {
   try {
     return localStorage.getItem(k) || d;
@@ -294,7 +293,7 @@ export function renderTrades(root) {
   const btCount = app.backtests?.length || 0;
   const sources = `<div class="seg inline src-seg" data-source>${SOURCES.map(([v, l]) => `<button type="button" data-src="${v}" aria-pressed="${source === v}">${l}${v === "bt" && btCount ? ` <span class="faint">${btCount}</span>` : ""}</button>`).join("")}</div>`;
   root.innerHTML = `
-    <div class="topbar"><div><h1>Trades</h1></div><a class="chip" href="#connections">Import</a><a class="chip" href="#connections/TradeSystem">Paste TradeSystem</a><button class="chip" data-mask aria-pressed="${!!app.hideMoney}">${app.hideMoney ? "Show" : "Hide"} P&amp;L</button>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
+    <div class="topbar trades-head"><div><h1>Trades</h1></div><button class="chip" data-mask aria-pressed="${!!app.hideMoney}">${app.hideMoney ? "Show" : "Hide"} P&amp;L</button><nav aria-label="Trade actions"><a class="chip" href="#connections">Import</a><a class="chip" href="#connections/TradeSystem">Paste TradeSystem</a>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</nav></div>
     <nav class="tabs log-tabs" aria-label="Trade log views">${VIEWS.map(([v, l]) => `<button data-m="${v}" aria-pressed="${tradesMode === v}">${l}</button>`).join("")}</nav>
     ${filterBar(sources)}
     ${source !== "live" ? liveVsBacktest() : ""}
@@ -520,9 +519,9 @@ function statStrip(list) {
 // One row per trade. It scrolls sideways when you pick many columns, so nothing is squeezed.
 function logTable(list) {
   const cols = logColumns().map((k) => LOG_COLUMNS.find((c) => c[0] === k));
-  const rows = list.slice(0, 800).map((t) => `<tr data-trade="${esc(t.id)}"><th scope="row"><b>${esc(t.instrument || "—")}</b>${countsAsTrade(t) ? "" : '<i class="bt-tag">P&amp;L only</i>'}${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""}</th>${cols.map((c) => `<td class="${c[0] === "r" || c[0] === "fees" || c[0] === "size" ? "num" : ""}">${esc(String(c[2](t)))}</td>`).join("")}<td class="num ${cls(t.netPnl)}"><b>${money(t.netPnl, { sign: true })}</b></td><td><button class="link" data-share-id="${esc(t.id)}">Share</button></td></tr>`).join("");
+  const rows = list.slice(0, 800).map((t) => `<tr data-trade="${esc(t.id)}"><th scope="row"><b>${esc(t.instrument || "—")}</b>${countsAsTrade(t) ? "" : '<i class="bt-tag">P&amp;L only</i>'}${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""}</th><td class="num ${cls(t.netPnl)}"><b>${money(t.netPnl, { sign: true })}</b></td>${cols.map((c) => `<td class="${c[0] === "r" || c[0] === "fees" || c[0] === "size" ? "num" : ""}">${esc(String(c[2](t)))}</td>`).join("")}<td><button class="link" data-share-id="${esc(t.id)}">Share</button></td></tr>`).join("");
   return `<div class="log-head"><span class="faint">${list.length > 800 ? "Latest 800 of " + list.length : list.filter(countsAsTrade).length + " trades"}</span><button type="button" class="chip-btn" data-cols>${icon("filter")}Columns</button></div>
-  <div class="log-wrap"><table class="log-table"><thead><tr><th scope="col">Symbol</th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}<th scope="col" class="num">P&amp;L</th><th>Card</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="log-wrap"><table class="log-table"><thead><tr><th scope="col">Symbol</th><th scope="col" class="num">P&amp;L</th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}<th>Card</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function openColumns(onSaved) {

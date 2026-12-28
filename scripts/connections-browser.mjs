@@ -47,8 +47,11 @@ try{
   // Fictional candles confined to this isolated local test browser.
   await page.goto(site+"/app#trades");
   await page.click('[data-m="list"]');
+  await shot("trade-list");
   const openTrade=()=>page.locator("#view [data-trade]").first().click();
   await openTrade();
+  await page.waitForSelector(".trade-facts");
+  await shot("review");
   await page.click("[data-bars] > summary");
   const minutes=["Timestamp,Open,High,Low,Close,Symbol,Contract,Source"];
   for(let i=0;i<33;i++){
@@ -151,6 +154,8 @@ try{
   await page.fill("#tf-stop","21004.47");
   assert.equal(await page.locator("[data-tick]").count(),0);
   await shot("stop");
+  await page.setViewportSize({width:1100,height:900});
+  await shot("entry-wide");
   await page.click('dialog[open] [data-x="done"]');
   await page.locator("#tf-stop").waitFor({state:"detached"});
   assert.deepEqual(errors,[]);
