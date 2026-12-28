@@ -272,11 +272,63 @@ background.src = "/card-art/apex.webp";
 logo.src = "/icon-192.png";
 Promise.all([background.decode(), logo.decode()]).then(() =>
   paintCard(canvas, cardFacts(featured, true), { background, logo, wide: true, name: "", shade: 18 }));
+const profit = net(sample);
+const payout = sampleRules.minPayout;
+const progress = Math.max(0, Math.min(100, profit / payout * 100));
+const sessionDate = new Date(featured.date + "T00:00:00Z").toLocaleDateString("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+function accountPreview() {
+  return `<div class="preview-account">
+    <header class="preview-summit">
+      <span>${esc(featured.account)} &middot; Sample account</span>
+      <strong>${usd0(sampleRules.start + profit)}</strong>
+      <span>${usd0(profit, true)} net profit</span>
+    </header>
+    <div class="preview-stats">
+      <div>
+        <span>Drawdown room</span>
+        <b>${usd0(sampleRules.dd + profit)}</b>
+        <small>${usd0(sampleRules.start - sampleRules.dd)} floor</small>
+      </div>
+      <div>
+        <span>Payout minimum</span>
+        <b>${usd0(payout)}</b>
+        <small>${usd0(Math.max(0, payout - profit))} to go</small>
+      </div>
+      <div class="preview-ring" role="progressbar" aria-label="Payout progress" aria-valuenow="${Math.round(progress)}">
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r="34" stroke="#e3eef9"/>
+          <circle cx="40" cy="40" r="34" stroke="currentColor" pathLength="100" stroke-dasharray="${progress} 100" stroke-linecap="round"/>
+        </svg>
+        ${Math.round(progress)}%
+      </div>
+    </div>
+  </div>`;
+}
+
+function reviewPreview() {
+  return `<div class="preview-review">
+    <header class="preview-summit">
+      <span>${sessionDate} &middot; Chicago time</span>
+      <strong>${usd0(profit, true)} <small>session net</small></strong>
+    </header>
+    ${sample.map(t => `<a href="/app?demo&session=${t.id}#trades">
+      <time>${t.entryTime}</time>
+      <span>${esc(t.mistake || t.strat)}</span>
+      <b class="${t.netPnl < 0 ? "loss" : "gain"}">${usd0(t.netPnl, true)}</b>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+    </a>`).join("")}
+  </div>`;
+}
+
 function showSession(step) {
-  for (const button of $$("[data-step]", $(".session-nav"))) button.setAttribute("aria-pressed", button.dataset.step === step);
+  for (const button of $$("[data-step]", $(".session-nav"))) {
+    button.setAttribute("aria-pressed", button.dataset.step === step);
+  }
   if (step === "0") panel.replaceChildren(canvas);
-  else if (step === "1") panel.innerHTML = `<small>${featured.account} · Sample rules</small><strong>${usd0(sampleRules.dd + net(sample))} room left</strong>Net profit is ${usd0(net(sample))}. Another ${usd0(sampleRules.minPayout - net(sample))} reaches the ${usd0(sampleRules.minPayout)} payout minimum.`;
-  else panel.innerHTML = `<small>28 Dec 2026 · Chicago time</small>${sample.map(t => `<a href="/app?demo&session=${t.id}#trades">${t.entryTime} · ${t.mistake || t.strat}<b>${usd0(t.netPnl,true)} ↗</b></a>`).join("")}`;
+  else panel.innerHTML = step === "1" ? accountPreview() : reviewPreview();
 }
 $(".session-nav").onclick = e => { if (e.target.dataset.step) showSession(e.target.dataset.step); };
 showSession("0");
