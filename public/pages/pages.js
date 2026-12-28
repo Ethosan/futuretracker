@@ -139,7 +139,7 @@ if (toc) {
 const q = $("[data-search]");
 if (q) {
   const items = $$(".qa");
-  const groups = $$(".group");
+  const groups = $$(".group:not(#contact)");
   const empty = $("[data-empty]");
   const topics = $("[data-topics]");
   const norm = (s) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
@@ -166,7 +166,14 @@ if (q) {
 // Open an answer when its link is followed, for example /support#widgets-empty.
 const openHash = () => {
   const t = location.hash && document.getElementById(location.hash.slice(1));
-  if (t && t.matches(".qa")) t.open = true;
+  if (t && t.matches(".qa")) {
+    if (t.hidden && q) {
+      q.value = "";
+      q.dispatchEvent(new Event("input"));
+    }
+    t.open = true;
+    t.scrollIntoView();
+  }
 };
 addEventListener("hashchange", openHash);
 openHash();
@@ -200,16 +207,68 @@ if (diag) {
       .catch(() => { rows["Offline copy"] = "Unknown"; draw(); });
   } else { rows["Offline copy"] = "Not supported"; draw(); }
   const text = () => Object.entries(rows).map(([k, v]) => `${k}: ${v}`).join("\n");
-  const copyBtn = $("[data-copy-diag]");
-  copyBtn?.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(text()); copyBtn.textContent = "Copied"; }
-    catch { copyBtn.textContent = "Select the list above to copy it"; }
+  const form = $("#report");
+  const message = $("#message");
+  const include = $("#include");
+  const status = $("#report-status");
+  const manual = $("#manual-copy");
+  const { area, kind } = form.elements;
+  if (new URLSearchParams(location.search).get("area") === "recorder") area.value = "Recorder";
+
+  function update() {
+    const bug = kind.value === "Report a bug";
+    $(".report-label").textContent = bug ? "What happened?" : "Your question";
+    message.placeholder = bug ? "What did you try? What did you expect to happen?" : "What would you like help with?";
+    $("#length").textContent = message.value.length + " / " + message.maxLength;
+    diag.hidden = !include.checked;
+    message.removeAttribute("aria-invalid");
+    status.textContent = "";
+    manual.hidden = true;
+    manual.value = "";
+  }
+  form.addEventListener("input", update);
+  update();
+
+  function report() {
+    if (!message.value.trim()) {
+      status.textContent = "Write a message first.";
+      message.setAttribute("aria-invalid", "true");
+      message.focus();
+      return;
+    }
+    return {
+      subject: "Floe " + area.value + " - " + kind.value,
+      body: message.value.trim() + (include.checked ? "\n\n" + text() : ""),
+    };
+  }
+
+  const address = "contact@floejournal.com";
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const draft = report();
+    if (!draft) return;
+    const url = "mailto:" + address + "?subject=" + encodeURIComponent(draft.subject) +
+      "&body=" + encodeURIComponent(draft.body);
+    if (url.length > 1900) {
+      status.textContent = "This draft is long. Copy the message and email it to " + address + ".";
+      return;
+    }
+    status.textContent = "No email app? Copy the message and send it to " + address + ".";
+    location.href = url;
   });
-  const mail = $("[data-mail]");
-  const setMail = () => {
-    if (mail) mail.href = "mailto:contact@floejournal.com?subject=" + encodeURIComponent("Floe problem") +
-      "&body=" + encodeURIComponent("What happened:\n\n\nWhat I expected:\n\n\n---\n" + text());
-  };
-  setMail();
-  mail?.addEventListener("click", setMail);
+  $("[data-copy]").addEventListener("click", async () => {
+    const draft = report();
+    if (!draft) return;
+    const content = draft.subject + "\n\n" + draft.body;
+    try {
+      await navigator.clipboard.writeText(content);
+      status.textContent = "Copied. Send your message to " + address + ".";
+    } catch {
+      status.textContent = "Copy the selected text and email it to " + address + ".";
+      manual.value = content;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+    }
+  });
 }

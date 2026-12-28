@@ -153,7 +153,8 @@
     #queueError {
       color: #ff8080;
     }
-  </style>
+    .help-links { display:flex; justify-content:space-between; border-top:1px solid #323437; margin-top:12px; padding-top:12px; }
+</style>
   <header>
     <img src="icon48.png" alt="" width="34" /><strong>Floe</strong
     ><small id="version"></small>
@@ -226,5 +227,9 @@
     <button id="clear" disabled>Discard selected</button>
   </details>
   <p id="queueError" role="alert" hidden></p>
+  <nav class="help-links" aria-label="Support">
+    <a href="https://floejournal.com/support#extension" target="_blank" rel="noopener">Recorder help</a>
+    <a href="https://floejournal.com/support?area=recorder#contact" target="_blank" rel="noopener">Report a bug &nearr;</a>
+  </nav>
   <script src="popup.js"></script>
 </html>

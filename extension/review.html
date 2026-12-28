@@ -39,6 +39,7 @@ td:last-child{font-weight:650}
 #status{margin-top:22px;font-weight:600}
 details{font-size:14px;margin-top:22px;overflow-wrap:anywhere}
 summary{font-weight:600;color:#cfd8e4}
+  .help-links { display:flex; justify-content:space-between; border-top:1px solid #323437; margin-top:12px; padding-top:12px; }
 </style>
 <main>
 <header><img src="icon48.png" width="36" alt="">Floe <a href="https://floejournal.com/app#trades" target="_blank" rel="noopener">Open journal ↗</a></header>
@@ -64,6 +65,10 @@ summary{font-weight:600;color:#cfd8e4}
 <p>Export Performance for one account in Tradovate. Other USD reports can use the same comma-separated columns in any order. Use exact symbols like MNQH7 and distinct buy and sell fill IDs.</p>
 <code>symbol,buyFillId,sellFillId,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp</code>
 <p>Use MM/DD/YYYY HH:mm:ss in the report time zone. Milliseconds are optional. Equal times and ambiguous daylight saving times are skipped.</p></details>
+  <nav class="help-links" aria-label="Support">
+    <a href="https://floejournal.com/support#extension" target="_blank" rel="noopener">Recorder help</a>
+    <a href="https://floejournal.com/support?area=recorder#contact" target="_blank" rel="noopener">Report a bug &nearr;</a>
+  </nav>
 </main>
 <script type="module" src="review.js"></script>
 </html>
