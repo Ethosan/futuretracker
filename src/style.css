@@ -88,7 +88,7 @@
 }
 @keyframes ds-fade{ from{ opacity: 0 } to{ opacity: 1 } }
 @keyframes ds-pulse{ 50%{ opacity: .45 } }
-/* ── futuretracker: dark only (<html data-theme="dark">) ── */
+/* ── floe: dark only (<html data-theme="dark">) ── */
 :root{
   --ds-accent-d: oklch(91.1% 0.173 125); --ds-accent-press-d: oklch(85% 0.17 125);   /* lime: 15.8:1 */
   --ds-on-accent-d: oklch(0% 0 0);                                                   /* 16.7:1 */

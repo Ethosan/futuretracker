@@ -152,7 +152,7 @@ export function setupExtensionLink(stopSharing, ready) {
       return pause();
     }
     navigator.locks
-      .request("futuretracker-receiver", { ifAvailable: true }, (lock) => {
+      .request("floe-receiver", { ifAvailable: true }, (lock) => {
         if (!lock) {
           pause();
           status("Another journal tab is receiving. Turn it off there first.");
