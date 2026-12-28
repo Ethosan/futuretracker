@@ -1,3 +1,15 @@
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+function database(){
+  const db=new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../scripts/broker-sessions.sql",import.meta.url),"utf8"));
+  return {db,prepare(sql){
+    const query=db.prepare(sql);
+    return {bind(...args){
+      return {first:()=>query.get(...args),run:()=>({meta:query.run(...args)})};
+    }};
+  }};
+}
 import test from "node:test";
 import assert from "node:assert/strict";
 import {projectLogin, projectRows, reconcile} from "../src/app/feeds.js";
@@ -32,10 +44,11 @@ test("missing, ambiguous, mismatched and continuous contracts cannot generate a 
 });
 test("Tradovate gate, callback binding, account scope and session confidentiality",async()=>{
   const host="https://floejournal.com", url=host+"/api/tradovate";
-  const env={TRADOVATE_CLIENT_ID:"client",TRADOVATE_CLIENT_SECRET:"fixture",TRADOVATE_ENABLED:"true"};
+  const env={BROKER_SESSIONS:database(),TRADOVATE_CLIENT_ID:"client",TRADOVATE_CLIENT_SECRET:"fixture",TRADOVATE_ENABLED:"true"};
   let sessionId;
   const request=(action,Cookie="",Origin=host)=>new Request(url,{method:"POST",headers:{Origin,Cookie,"Content-Type":"application/json"},body:JSON.stringify({action,sessionId,environment:"demo",account:"Practice",accountId:45})});
-  assert.equal((await broker({env:{},request:request("status")})).status,404);
+  assert.equal((await broker({env:{...env,BROKER_SESSIONS:undefined},request:request("status")})).status,404);
+  assert.equal((await broker({env:{...env,TRADOVATE_ENABLED:"false"},request:request("status")})).status,404);
   assert.equal((await broker({env,request:request("start","","https://other.example")})).status,403);
   const start=await broker({env,request:request("start")});
   const state=new URL((await start.json()).url).searchParams.get("state");
@@ -48,7 +61,10 @@ test("Tradovate gate, callback binding, account scope and session confidentialit
   const res=await callback(state);
   const cookie=res.headers.getSetCookie().find(h=>h.startsWith("__Secure-floe-session"));
   assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
-  assert.ok(!cookie.includes("private-token"));
+  assert.match(cookie,/^__Secure-floe-session=[a-f0-9-]{36};/);
+  const row=env.BROKER_SESSIONS.db.prepare("SELECT * FROM broker_sessions").get();
+  assert.ok(!row.ciphertext.includes("private-token"));
+  assert.ok(!cookie.includes(row.handle_hash));
   const send=async(_,init)=>{
     assert.equal(init.headers.Authorization,"Bearer private-token");
     return Response.json([account]);
@@ -58,6 +74,9 @@ test("Tradovate gate, callback binding, account scope and session confidentialit
   sessionId=info.sessionId;
   assert.deepEqual(info.accounts,[account]);
   assert.equal((await broker({env,request:request("snapshot",cookie)},send)).status,502);
+  assert.equal((await broker({env,request:request("stop",cookie)},send)).status,200);
+  const stale=await broker({env,request:request("status",cookie)},send);
+  assert.equal((await stale.json()).connected,false);
 });
 
 import {reportFor} from "../extension/reports.js";
@@ -75,7 +94,7 @@ test("Tradovate renews once per rotation, separates demo reads and bounds sessio
   const start=Date.now();
   t.mock.method(Date,"now",()=>start);
   const origin="https://floejournal.com",url=origin+"/api/tradovate";
-  const env={TRADOVATE_ENABLED:"true",TRADOVATE_CLIENT_ID:"fixture",TRADOVATE_CLIENT_SECRET:"fixture"};
+  const env={BROKER_SESSIONS:database(),TRADOVATE_ENABLED:"true",TRADOVATE_CLIENT_ID:"fixture",TRADOVATE_CLIENT_SECRET:"fixture"};
   let cookie="",sessionId,rotations=0;
   const send=async(path,options)=>{
     if(path.endsWith("/account/list")){
@@ -110,14 +129,17 @@ test("Tradovate renews once per rotation, separates demo reads and bounds sessio
     t.mock.method(Date,"now",()=>start+minutes*60000);
     assert.equal((await post("status")).status,409);
     const rotated=await post("renew");
-    update(rotated);
+    assert.equal(rotated.status,200);
+    assert.equal(rotated.headers.has("Set-Cookie"),false);
     assert.equal((await post("renew")).headers.has("Set-Cookie"),false);
     assert.equal((await (await post("status")).json()).sessionId,sessionId);
   }
   assert.equal(rotations,2);
   sessionId="another-session";
   assert.equal((await post("renew")).status,401);
-  assert.match((await post("stop")).headers.get("Set-Cookie"),/Max-Age=0/);
+
   t.mock.method(Date,"now",()=>start+12*3600000);
   assert.equal((await (await post("status")).json()).connected,false);
+  assert.match((await post("stop")).headers.get("Set-Cookie"),/Max-Age=0/);
+  assert.equal(env.BROKER_SESSIONS.db.prepare("SELECT count(*) AS n FROM broker_sessions").get().n,0);
 });

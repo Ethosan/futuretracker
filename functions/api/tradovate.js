@@ -17,21 +17,56 @@ async function key(secret){
   const hash=await crypto.subtle.digest("SHA-256",encoder.encode("Floe Tradovate session:"+secret));
   return crypto.subtle.importKey("raw",hash,"AES-GCM",false,["encrypt","decrypt"]);
 }
-async function seal(data,secret){
+async function seal(data,secret,hash){
   const iv=crypto.getRandomValues(new Uint8Array(12));
-  const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},await key(secret),encoder.encode(JSON.stringify(data)));
+  const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:encoder.encode(hash)},await key(secret),encoder.encode(JSON.stringify(data)));
   return btoa(String.fromCharCode(...iv,...new Uint8Array(cipher))).replace(/=+$/,"");
 }
-async function session(request,secret){
-  try{
-    const bytes=Uint8Array.from(atob(read(request,"session")),c=>c.charCodeAt(0));
-    const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},await key(secret),bytes.slice(12));
-    const data=JSON.parse(new TextDecoder().decode(raw));
-    if(data.id && data.deadline>Date.now() && (data.expiry>Date.now() || data.refreshUntil>Date.now()) && ["live","demo"].includes(data.environment))return data;
-  }catch{}
+async function handleHash(handle){
+  const digest=await crypto.subtle.digest("SHA-256",encoder.encode(handle));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+async function forget(db,request){
+  const handle=read(request,"session");
+  if(handle)await db.prepare("DELETE FROM broker_sessions WHERE handle_hash=?").bind(await handleHash(handle)).run();
+}
+async function createSession(db,auth,secret){
+  const handle=crypto.randomUUID();
+  const hash=await handleHash(handle);
+  const expires=Math.max(auth.expiry,auth.refreshUntil||0);
+  const ciphertext=await seal(auth,secret,hash);
+  await db.prepare("DELETE FROM broker_sessions WHERE expires<=?").bind(Date.now()).run();
+  await db.prepare("INSERT INTO broker_sessions(handle_hash,ciphertext,expires) VALUES(?,?,?)")
+    .bind(hash,ciphertext,expires).run();
+  return cookie("session",handle,Math.ceil((expires-Date.now())/1000));
+}
+async function session(db,request,secret){
+  const handle=read(request,"session");
+  if(!handle)return null;
+  const hash=await handleHash(handle);
+  const row=await db.prepare("SELECT ciphertext,revision FROM broker_sessions WHERE handle_hash=? AND expires>?")
+    .bind(hash,Date.now()).first();
+  if(!row)return null;
+  const bytes=Uint8Array.from(atob(row.ciphertext),c=>c.charCodeAt(0));
+  const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),additionalData:encoder.encode(hash)},await key(secret),bytes.slice(12));
+  const data=JSON.parse(new TextDecoder().decode(raw));
+  if(data.id && data.deadline>Date.now() && (data.expiry>Date.now() || data.refreshUntil>Date.now()) && ["live","demo"].includes(data.environment))
+    return {...data,hash,revision:row.revision};
   return null;
 }
-
+async function rotate(db,auth,secret,refresh){
+  // Claim one revision before using a single-use refresh grant. A disconnect
+  // deletes the row, so even a late broker response cannot revive it.
+  const now=Date.now();
+  const lock=await db.prepare("UPDATE broker_sessions SET lock_until=?,revision=revision+1 WHERE handle_hash=? AND revision=? AND lock_until<=? AND expires>?")
+    .bind(now+30000,auth.hash,auth.revision,now,now).run();
+  if(!lock.meta.changes)throw Error("Session changed");
+  const next=await refresh();
+  const ciphertext=await seal(next,secret,auth.hash);
+  const saved=await db.prepare("UPDATE broker_sessions SET ciphertext=?,expires=?,lock_until=0 WHERE handle_hash=? AND revision=?")
+    .bind(ciphertext,Math.max(next.expiry,next.refreshUntil||0),auth.hash,auth.revision+1).run();
+  if(!saved.meta.changes)throw Error("Disconnected");
+}
 // Production OAuth has one issuer. The selected trading environment only
 // determines where we read account and execution data.
 async function exchange(send,client,secret,environment,grant,previous){
@@ -54,22 +89,15 @@ async function exchange(send,client,secret,environment,grant,previous){
     auth.refresh=data.refresh_token;
     auth.refreshUntil=Math.min(deadline,now+refreshSeconds*1000);
   }
-  let value=await seal(auth,secret);
-  // If the grant is too large for a browser cookie, keep only the short session.
-  if(value.length>=3800){
-    delete auth.refresh;
-    delete auth.refreshUntil;
-    value=await seal(auth,secret);
-  }
-  if(value.length>=3800)throw Error("Session too large");
-  const age=Math.ceil((Math.max(expiry,auth.refreshUntil||0)-now)/1000);
-  return cookie("session",value,age);
+  return auth;
+
 }
 
 export async function broker({request,env},send=fetch){
   const url=new URL(request.url);
   const client=env.TRADOVATE_CLIENT_ID,secret=env.TRADOVATE_CLIENT_SECRET;
-  if(url.origin!==host || !client || !secret || env.TRADOVATE_ENABLED!=="true")
+  const db=env.BROKER_SESSIONS;
+  if(!db || url.origin!==host || !client || !secret || env.TRADOVATE_ENABLED!=="true")
     return json({enabled:false},404);
   if(request.method==="GET"){
     const response=redirect();
@@ -79,10 +107,10 @@ export async function broker({request,env},send=fetch){
     const environment=state.split(".")[0];
     if(!["demo","live"].includes(environment))return response;
     try{
-      const sessionCookie=await exchange(send,client,secret,environment,{
+      const auth=await exchange(send,client,secret,environment,{
         grant_type:"authorization_code",code,redirect_uri:callback
       });
-      response.headers.append("Set-Cookie",sessionCookie);
+      response.headers.append("Set-Cookie",await createSession(db,auth,secret));
     }catch{}
     return response;
   }
@@ -91,6 +119,7 @@ export async function broker({request,env},send=fetch){
   try{
     const {action,environment,account,accountId,sessionId}=await request.json();
     if(action==="start" && ["demo","live"].includes(environment)){
+      await forget(db,request);
       const state=environment+"."+crypto.randomUUID();
       const query=new URLSearchParams({response_type:"code",client_id:client,redirect_uri:callback,state});
       const response=json({url:"https://trader.tradovate.com/oauth?"+query});
@@ -99,22 +128,22 @@ export async function broker({request,env},send=fetch){
       return response;
     }
     if(action==="stop"){
+      await forget(db,request);
       const response=json({ok:true});
       response.headers.append("Set-Cookie",cookie("session","",0));
       response.headers.append("Set-Cookie",cookie("state","",0,"Lax"));
       return response;
     }
-    const auth=await session(request,secret);
+    const auth=await session(db,request,secret);
     if(!auth)return json({enabled:true,connected:false},action==="status"?200:401);
     if(action!=="status" && sessionId!==auth.id)return json({error:"Account session changed."},401);
     const renew=auth.refresh && auth.refreshUntil>Date.now() && auth.renewAt<=Date.now();
     if(action==="renew"){
       const response=json({ok:true});
       if(renew){
-        const value=await exchange(send,client,secret,auth.environment,{
+        await rotate(db,auth,secret,()=>exchange(send,client,secret,auth.environment,{
           grant_type:"refresh_token",refresh_token:auth.refresh
-        },auth);
-        response.headers.append("Set-Cookie",value);
+        },auth));
       }
       return response;
     }
