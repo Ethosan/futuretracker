@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { brandLogo, BRAND_DOMAINS, markFor, firmMark, markTile, logoId } from "../src/app/marks.js";
+import { brandLogo, BRAND_DOMAINS, markFor, firmMark, markTile, platformBadge, logoId } from "../src/app/marks.js";
 
 test("Brandfetch logos for the asked-for firms, only with a client ID", () => {
   for (const k of ["tradeify", "pace", "lucid", "n-topstep", "n-fundednext", "n-the5ers", "n-fundingpips", "n-my-funded-futures", "n-vest-markets", "n-take-profit-trader"]) assert.ok(BRAND_DOMAINS[k], k);
@@ -24,4 +24,13 @@ test("The tile keeps the built-in design under the brand icon", () => {
   assert.match(html, /class="mark has-web"/);
   assert.match(html, /<svg[^>]*>.*<\/svg><img class="mark-web"[^>]*data-brand>/);
   assert.doesNotMatch(markTile({ glyph: "bolt", color: "green" }, 28), /data-brand/);
+});
+
+test("Connections shows platform logos over their letters, and just letters without one", () => {
+  for (const [p, site] of [["Tradovate", "tradovate.com"], ["TradingView", "tradingview.com"], ["NinjaTrader", "ninjatraderbrokerage.com"], ["ProjectX", "topstepx.com"]]) {
+    const html = platformBadge(p, "AB", "abcd1234");
+    assert.ok(html.includes(`/domain/${site}/`), p);
+    assert.match(html, /class="has-web"[^>]*>AB<img [^>]*data-brand>/);
+  }
+  for (const html of [platformBadge("TradeSystem", "TS", "abcd1234"), platformBadge("Closed", "+", "abcd1234"), platformBadge("Tradovate", "TR", "")]) assert.doesNotMatch(html, /<img/);
 });

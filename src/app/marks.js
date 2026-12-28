@@ -100,6 +100,20 @@ export function brandLogo(key, id = BRANDFETCH_ID) {
   return `https://cdn.brandfetch.io/domain/${d}/w/128/h/128/fallback/404/icon?c=${encodeURIComponent(id)}`;
 }
 
+// Trading platforms on the Connections page. NinjaTrader's icon is filed under its brokerage; Brandfetch has none for TradeSystem.
+Object.assign(BRAND_DOMAINS, {
+  "p-Tradovate": "tradovate.com", "p-TradingView": "tradingview.com",
+  "p-NinjaTrader": "ninjatraderbrokerage.com", "p-ProjectX": "topstepx.com",
+});
+
+// A platform's badge: its letters, with the brand icon on top. If the icon can't load, dropBrokenBrand() leaves the letters.
+export function platformBadge(source, letters, id = BRANDFETCH_ID) {
+  const src = brandLogo("p-" + source, id);
+  return src
+    ? `<b class="has-web" aria-hidden="true">${esc(letters)}<img src="${esc(src)}" alt="" draggable="false" referrerpolicy="strict-origin-when-cross-origin" data-brand></b>`
+    : `<b aria-hidden="true">${esc(letters)}</b>`;
+}
+
 // Tradeify publishes its green square icon at https://tradeify.co/ (apple-touch-icon).
 const firmIcon = key => BRAND_DOMAINS[key] === "tradeify.co" ? "/tradeify.png" : brandLogo(key);
 

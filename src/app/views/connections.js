@@ -5,6 +5,7 @@ import { esc, icon, usd } from "../ui.js";
 import { receive, receiver, onReceiver, checkExtension, setReceiving } from "../receiver.js";
 import { reportFor, detectReport, reportKey } from "../../../extension/reports.js";
 import { projectLogin, tradovate, tradovateFeed, reconcile } from "../feeds.js";
+import { platformBadge } from "../marks.js";
 import "./connections.css";
 
 const sources = {
@@ -82,7 +83,7 @@ export function renderConnections(root,arg){
     <div class="topbar"><div><h1>Connections</h1></div><a class="chip" href="#trades">Trades</a></div>
     <div data-activity aria-live="polite"></div>
     <div class="cx-grid"><nav aria-label="Trading platforms"><h2>Choose a platform</h2>
-    ${Object.entries(sources).map(([id,[initials,method]])=>`<a href="#connections/${id}" ${id===selected?'aria-current="true"':""}><b>${initials}</b><span>${labels[id]}<small>${id==="Closed"?"Closed trades or executions":method}</small></span>${icon("chev")}</a>`).join("")}
+    ${Object.entries(sources).map(([id,[initials,method]])=>`<a href="#connections/${id}" ${id===selected?'aria-current="true"':""}>${platformBadge(id,initials)}<span>${labels[id]}<small>${id==="Closed"?"Closed trades or executions":method}</small></span>${icon("chev")}</a>`).join("")}
     </nav><article>
     <a class="cx-back" href="#connections">‹ &nbsp; All platforms</a>
     <h2>${labels[selected]}</h2><p>${hint}</p>

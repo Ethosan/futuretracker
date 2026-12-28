@@ -7,6 +7,8 @@
 .cx-grid nav a:hover,.cx-btn:hover {background:var(--fill2)}
 .cx-grid nav [aria-current] {background:var(--accent-bg);color:var(--accent)}
 .cx-grid nav b {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:var(--panel-solid);color:var(--accent);font:600 14px var(--mono);border:1px solid var(--line)}
+.cx-grid nav b.has-web {position:relative;overflow:hidden}
+.cx-grid nav b img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
 .cx-grid nav svg {margin-left:auto;width:16px;flex:none}
 .cx-grid small {display:block;font-size:12px;font-weight:500;color:var(--text2);margin-top:4px}
 .cx-grid h2 {margin:0;font-size:24px;letter-spacing:-.03em}
