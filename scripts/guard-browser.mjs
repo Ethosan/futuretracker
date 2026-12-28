@@ -41,6 +41,7 @@ try{
     await page.screenshot({path:"browser-results/guard-"+name+".png"});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
+  assert.match(await panel.textContent(),/Best day · 2025-01-04/);
   await shot("desktop");
   await page.locator("[data-guard] [data-day]").press("Home");
   assert.match(await page.textContent("[data-day-info]"),/2025-01-02/);
@@ -61,5 +62,14 @@ try{
   assert.equal(await page.inputValue("[data-change]"),"");
   await page.click("[data-guard] [data-edit]");
   assert.equal(await page.inputValue("#funded-minBalance"),"53000");
+  assert.equal(await page.inputValue("#funded-consistencyWindow"),"cycle");
+  await page.locator("[data-allrules] summary").click();
+  await page.selectOption("#funded-consistencyWindow","phase");
+  await page.getByRole("button",{name:"Save",exact:true}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.tj_meta_local).some(a=>a.rules?.funded?.consistencyWindow==="phase"));
+  await page.reload();
+  await panel.waitFor();
+  assert.match(await panel.textContent(),/carry across payouts/);
+  assert.match(await panel.textContent(),/Best day · 2025-01-04/);
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}
