@@ -14,36 +14,55 @@ const DD_TYPES = [
   ["static", "Static"],
 ];
 
+const switchRow = (id, name, title, note, on) =>
+  `<div class="field switch-row"><label for="${id}">${title}<small>${note}</small></label><input id="${id}" name="${name}" type="checkbox" class="toggle" ${on ? "checked" : ""}></div>`;
+
+// Tells the styles which dates are still empty, and opens the calendar when you tap one of those.
+function markDates(form) {
+  for (const el of form.querySelectorAll('input[type="date"]')) el.toggleAttribute("data-empty", !el.value);
+}
+function bindDates(form) {
+  form.classList.add("boxed");
+  form.addEventListener("input", () => markDates(form));
+  form.addEventListener("click", (e) => {
+    if (!e.target.matches('input[type="date"][data-empty]')) return;
+    try {
+      e.target.showPicker();
+    } catch {} // Not every browser lets a page open it. Typing still works.
+  });
+}
+
 const num = (v) => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
 
 function rulesFields(prefix, r, title, planId) {
-  const f = (k, label, ph = "") =>
-    `<div class="field"><label for="${prefix}-${k}">${label}</label><input id="${prefix}-${k}" name="${prefix}.${k}" inputmode="decimal" placeholder="${ph}" value="${esc(r?.[k] ?? "")}"></div>`;
+  const f = (k, label, ph = "None", cls = "") =>
+    `<div class="field ${cls}"><label for="${prefix}-${k}">${label}</label><input id="${prefix}-${k}" name="${prefix}.${k}" inputmode="decimal" placeholder="${ph}" value="${esc(r?.[k] ?? "")}"></div>`;
   return `<div class="group-label">${title}</div><div class="form-group">
-    ${f("start", "Start balance")}
+    ${f("start", "Start balance", "e.g. 50000")}
     ${prefix === "eval" ? f("target", "Profit target", "None") : ""}
-    ${f("dd", "Max drawdown", "None")}
-    <div class="field"><label for="${prefix}-ddType">Drawdown type</label><select id="${prefix}-ddType" name="${prefix}.ddType">${DD_TYPES.map(
+    ${f("dd", "Max drawdown", "None", prefix === "eval" ? "long" : "")}
+    <div class="field long"><label for="${prefix}-ddType">Drawdown type</label><select id="${prefix}-ddType" name="${prefix}.ddType">${DD_TYPES.map(
       ([v, l]) => `<option value="${v}" ${r?.ddType === v ? "selected" : ""}>${l}</option>`,
     ).join("")}</select></div>
-    ${f("lockFloor", "Stops trailing at", "Balance where the floor locks")}
+    ${f("lockFloor", "Stops trailing at")}
     ${f("dll", "Daily loss limit", "None")}
-    ${f("dailyProfitCap","Daily profit cap","Blank if none")}
+    ${f("dailyProfitCap", "Daily profit cap")}
     ${f("consistency", "Consistency %", "None")}
-    ${prefix==="funded"?`<div class="field"><label for="funded-consistencyWindow">Best day resets</label>
+    ${prefix==="funded"?`<div class="field long"><label for="funded-consistencyWindow">Best day resets</label>
       <select id="funded-consistencyWindow" name="funded.consistencyWindow">
         <option value="cycle">After payout approval</option>
         <option value="phase" ${r?.consistencyWindow==="phase"?"selected":""}>Only on phase reset</option>
       </select></div>`:""}
-    ${prefix==="funded" && ["tradeify-lightning","pace-instant"].includes(planId)?`<div class="field"><label for="funded-consistencySchedule">Consistency rate</label>
+    ${prefix==="funded" && ["tradeify-lightning","pace-instant"].includes(planId)?`<div class="field long"><label for="funded-consistencySchedule">Consistency rate</label>
       <select id="funded-consistencySchedule" name="funded.consistencySchedule">
         <option value="auto">Use plan and purchase date</option>
         <option value="fixed" ${r?.consistencySchedule==="fixed"?"selected":""}>Fixed at entered %</option>
         <option value="progressive" ${r?.consistencySchedule==="progressive"?"selected":""}>20% → 25% → 30%</option>
       </select></div>`:""}
+    <div class="field long"><label for="${prefix}-maxContracts">Max size</label><input id="${prefix}-maxContracts" name="${prefix}.maxContracts" value="${esc(r?.maxContracts || "")}" placeholder="e.g. 4 minis / 40 micros"></div>
+    ${prefix === "funded" ? `</div><div class="group-label">Payouts</div><div class="form-group">` : ""}
     ${f("minDays", prefix === "eval" ? "Min trading days" : "Days per payout", "None")}
-    ${prefix === "funded" ? f("winningDayMin", "Winning day ≥", "e.g. 150") + f("minPayout", "Min payout") + f("payoutCap", "Payout cap") + f("minBalance","Minimum payout balance") + f("maxPayouts","Maximum payouts") + f("intervalDays","Days between requests") + f("holdSeconds","Hold longer than (seconds)") + f("holdShare","Required share above (%)") + `<div class="field"><label for="funded-split">Profit split</label><input id="funded-split" name="funded.split" value="${esc(r?.split || "")}" placeholder="90/10"></div>` : ""}
-    <div class="field"><label for="${prefix}-maxContracts">Max size</label><input id="${prefix}-maxContracts" name="${prefix}.maxContracts" value="${esc(r?.maxContracts || "")}" placeholder="e.g. 4 minis / 40 micros"></div>
+    ${prefix === "funded" ? f("winningDayMin", "Winning day at least") + f("minPayout", "Min payout") + f("payoutCap", "Payout cap") + f("minBalance","Min payout balance") + f("maxPayouts","Max payouts") + f("intervalDays","Days between requests") + f("holdSeconds","Hold over (seconds)") + f("holdShare","Share held that long (%)") + `<div class="field"><label for="funded-split">Profit split</label><input id="funded-split" name="funded.split" value="${esc(r?.split || "")}" placeholder="90/10"></div>` : ""}
   </div>`;
 }
 
@@ -80,8 +99,8 @@ export function openAccountSheet(existing = null, onSaved) {
     if (size && !sizes.includes(Number(size))) sizes.push(Number(size));
     return sizes.sort((x, y) => x - y).map((s) => `<option value="${s}" ${Number(size) === s ? "selected" : ""}>${shortSize(s)}</option>`).join("");
   }
-  const date = (k, label) =>
-    `<div class="field"><label for="ac-${k}">${label}</label><input id="ac-${k}" name="${k}" type="date" value="${esc(a[k] || "")}"></div>`;
+  const date = (k, label, cls = "") =>
+    `<div class="field ${cls}"><label for="ac-${k}">${label}</label><input id="ac-${k}" name="${k}" type="date" value="${esc(a[k] || "")}"></div>`;
   const money0 = (v) => (v == null || v === "" ? "None" : "$" + Number(v).toLocaleString("en-US"));
   function summary() {
     const e = a.rules?.eval || {}, f = a.rules?.funded || {};
@@ -190,17 +209,20 @@ export function openAccountSheet(existing = null, onSaved) {
     ${accountSources(a)}
     <p class="form-note">${planById(a.firm, a.plan)?.checked ? "Check your saved limits and funded path against the firm dashboard. " + esc(planById(a.firm, a.plan).notes) : isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
     <div class="form-group">
-      <div class="field"><label for="ac-label">Account number</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
+      <div class="field wide"><label for="ac-label">Account number</label><input id="ac-label" name="label" placeholder="As shown on the platform" value="${esc(a.label)}"></div>
       <div class="field"><label for="ac-nick">Nickname</label><input id="ac-nick" name="nickname" placeholder="Optional" value="${esc(a.nickname)}"></div>
-      <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate, Rithmic" list="ac-platforms" value="${esc(a.platform)}"><datalist id="ac-platforms">${["Tradovate", "Rithmic", "ProjectX", "NinjaTrader", "TradingView", "Quantower", "DXtrade", "Volumetrica", "TradeSystem"].map((v) => `<option value="${v}">`).join("")}</datalist></div>
+      <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate" list="ac-platforms" value="${esc(a.platform)}"><datalist id="ac-platforms">${["Tradovate", "Rithmic", "ProjectX", "NinjaTrader", "TradingView", "Quantower", "DXtrade", "Volumetrica", "TradeSystem"].map((v) => `<option value="${v}">`).join("")}</datalist></div>
     </div>
     <p class="form-note">Trades are matched to this account by its Account ID. Use the same ID the extension and imports use.</p>
     ${existing ? "" : `<details class="fold more-details"><summary><span>More details</span></summary>`}
     <div class="group-label">Purchase</div>
-    <div class="form-group">
+    <div class="form-group three">
       <div class="field"><label for="ac-cost">Price paid</label><input id="ac-cost" name="cost" inputmode="decimal" placeholder="${esc(a.rules?.price ?? "0")}" value="${esc(a.cost ?? "")}"></div>
       <div class="field"><label for="ac-fundedBy">Paid with</label><select id="ac-fundedBy" name="fundedBy">${FUNDED_BY.map((v) => `<option ${a.fundedBy === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-      ${date("purchasedAt", "Bought")}
+      ${date("purchasedAt", "Bought", "odd")}
+    </div>
+    <div class="group-label">Dates</div>
+    <div class="form-group three">
       ${date("activatedAt", "Activated")}
       ${date("passedAt", "Passed")}
       ${date("fundedAt", "Funded")}
@@ -208,16 +230,17 @@ export function openAccountSheet(existing = null, onSaved) {
       ${date("breachedAt", "Breached")}
       ${date("closedAt", "Closed")}
     </div>
-    ${existing ? "" : `<div class="form-group"><div class="field"><label for="ac-addfee">Log the fee</label><span class="small muted grow">Adds the price as an expense</span><input id="ac-addfee" name="addFee" type="checkbox" class="toggle" checked></div></div>`}
-    ${a.firm === "personal" || a.firm === "paper" ? "" : `<div class="form-group">
-      <div class="field"><label for="ac-savePlan">Save as my plan</label><span class="small muted grow">Next time, pick it and every rule is already filled in</span><input id="ac-savePlan" name="savePlan" type="checkbox" class="toggle" ${a.planTemplate || !a.plan ? "checked" : ""}></div>
-      <div class="field"><label for="ac-autoAdd">Add new ones by itself</label><span class="small muted grow">When the extension brings in an account on this plan, it's set up with these rules</span><input id="ac-autoAdd" name="autoAdd" type="checkbox" class="toggle" ${(savedPlans().find((t) => t.id === a.planTemplate)?.autoAdd ?? true) ? "checked" : ""}></div>
+    ${existing ? "" : `<div class="form-group switches">${switchRow("ac-addfee", "addFee", "Log the fee", "Adds the price as an expense.", true)}</div>`}
+    ${a.firm === "personal" || a.firm === "paper" ? "" : `<div class="form-group switches">
+      ${switchRow("ac-savePlan", "savePlan", "Save as my plan", "Next time, pick it and every rule is filled in.", a.planTemplate || !a.plan)}
+      ${switchRow("ac-autoAdd", "autoAdd", "Set up new accounts for me", "When the extension finds an account on this plan, it gets these rules.", savedPlans().find((t) => t.id === a.planTemplate)?.autoAdd ?? true)}
     </div>`}
     ${a.firm === "personal" ? "" : `<details class="fold all-rules" data-allrules><summary><span>All rules</span></summary>${rulesFields("eval", a.rules?.eval, "Evaluation")}${rulesFields("funded", a.rules?.funded, "Funded", a.plan)}</details>`}
     <div class="form-group"><div class="field stack"><label for="ac-notes">Notes</label><textarea id="ac-notes" name="notes" rows="3">${esc(a.notes || "")}</textarea></div></div>
     ${existing ? "" : `</details>`}
     ${existing ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete account</button><p class="form-note">Deleting an account keeps its trades. They show under their Account ID.</p>` : ""}
   `;
+    markDates(body);
   }
   function readForm() {
     const el = body.elements;
@@ -234,6 +257,7 @@ export function openAccountSheet(existing = null, onSaved) {
       a.rules = { ...(a.rules || {}), [phase]: r };
     }
   }
+  bindDates(body);
   render();
   body.addEventListener("change", (e) => {
     const n = e.target.name;
@@ -284,6 +308,7 @@ export function openAccountSheet(existing = null, onSaved) {
       const map = { eval: "activatedAt", passed: "passedAt", funded: "fundedAt", live: "liveAt", breached: "breachedAt", closed: "closedAt" };
       const k = map[e.target.value];
       if (k && body.elements[k] && !body.elements[k].value) body.elements[k].value = today;
+      markDates(body);
     }
   });
   const pick = (name, value) => {
@@ -407,13 +432,15 @@ export function openTxnSheet(account, existing = null, presetType = "Payout") {
       <div class="field"><label for="tx-acc">Account</label><select id="tx-acc" name="accountId"><option value="">No account</option>${app.accounts
         .map((x) => `<option value="${x.id}" ${x.id === t.accountId ? "selected" : ""}>${esc(x.nickname || x.label)}</option>`)
         .join("")}</select></div>
-      <div class="field" data-pending-row><label for="tx-pending">Requested</label><span class="small muted grow">Not received yet</span><input id="tx-pending" name="pending" type="checkbox" class="toggle" ${t.pending ? "checked" : ""}></div>
-      <div class="field"><label for="tx-note">Note</label><input id="tx-note" name="note" value="${esc(t.note || "")}" placeholder="Optional"></div>
+            <div class="field wide"><label for="tx-note">Note</label><input id="tx-note" name="note" value="${esc(t.note || "")}" placeholder="Optional"></div>
     </div>
+    <div class="form-group switches" data-pending-row>${switchRow("tx-pending", "pending", "Requested", "Not received yet.", t.pending)}</div>
     <p class="form-note">For payouts enter the gross debit. Mark a request pending until approval, then clear Requested and use the approval date. That day ends the payout cycle.</p>
     ${existing ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete</button>` : ""}`;
   const showPending = () => ($("[data-pending-row]", body).hidden = body.elements.type.value !== "Payout");
   showPending();
+  bindDates(body);
+  markDates(body);
   body.addEventListener("change", showPending);
   body.addEventListener("click", async (e) => {
     if (e.target.closest("[data-delete]") && (await confirmSheet("Delete this entry?", "It is removed from your totals."))) {
