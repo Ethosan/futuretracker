@@ -25,15 +25,15 @@
   .scene { --scene: image-set(url(/landing/fjord-1920.webp) 1x, url(/landing/fjord-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
-  <meta name="app-version" content="0.19.0">
+  <meta name="app-version" content="0.19.1">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="30" height="30"><span>Floe</span></a>
-    <nav class="pill" aria-label="Pages"><a href="/landing">About</a><a href="/support" aria-current="page">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
-    <a class="btn btn-solid btn-sm" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30"><span>Floe</span></a>
+    <nav class="pill" aria-label="Pages"><a href="/">About</a><a href="/support" aria-current="page">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    <a class="btn btn-solid btn-sm" href="/app">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
   </div>
 </header>
 
@@ -69,7 +69,7 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
           <p>Floe is a trading journal for futures prop firm accounts. It keeps each account's drawdown, profit target and payouts in view, records every trade, and shows what's working in your trading. It records closed trades. It never places orders and never needs your broker login.</p>
         </div></details>
         <details class="qa" id="try-demo"><summary>Can I try it without setting anything up?</summary><div class="a prose">
-          <p>Yes. Open <a href="/?demo">the demo</a>. It fills Floe with sample accounts and trades held in memory, and nothing is saved.</p>
+          <p>Yes. Open <a href="/app?demo">the demo</a>. It fills Floe with sample accounts and trades held in memory, and nothing is saved.</p>
         </div></details>
         <details class="qa" id="where-saved"><summary>Where are my trades saved?</summary><div class="a prose">
           <p>In the web journal, choose where to save trades.</p>
@@ -234,15 +234,15 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-brand">
-      <a class="brand" href="/landing"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28"><span>Floe</span></a>
       <p>The trading journal for futures prop firm accounts.</p>
     </div>
     <nav class="foot-cols" aria-label="More">
-      <div><h3>Floe</h3><a href="/landing">About</a><a href="/">Open the app</a><a href="/?demo">Try the demo</a></div>
+      <div><h3>Floe</h3><a href="/">About</a><a href="/app">Open the app</a><a href="/app?demo">Try the demo</a></div>
       <div><h3>Help</h3><a href="/support">Support</a><a href="/support#contact">Report a problem</a><a href="mailto:contact@floejournal.com">Email</a></div>
       <div><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
     </nav>
-    <a class="btn btn-solid foot-cta" href="/">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+    <a class="btn btn-solid foot-cta" href="/app">Open the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
   </div>
   <div class="foot-risk"><p><b>Risk warning.</b> Trading futures carries a high risk of losing money. Floe is a journal, not financial advice, and its figures are estimates. Check your firm's own numbers before you act.</p></div>
   <p class="foot-copy">© 2026 Floe</p>

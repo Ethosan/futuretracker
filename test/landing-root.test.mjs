@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const sandbox = { URLSearchParams };
+sandbox.self = sandbox;
+vm.runInNewContext(readFileSync("public/home.js", "utf8"), sandbox);
+const target = (url, hasJournal = false, installed = false) => {
+  const u = new URL(url, "https://floejournal.com");
+  return sandbox.floeAppTarget({ search: u.search, hash: u.hash }, hasJournal, installed);
+};
+
+test("a first visit to / stays on the landing page", () => {
+  assert.equal(target("/"), null);
+  assert.equal(target("/?utm_source=google"), null);
+  assert.equal(target("/#faq"), null);
+  assert.equal(target("/#tour"), null);
+});
+
+test("people who already use the app go straight to /app", () => {
+  assert.equal(target("/", true), "/app");
+  assert.equal(target("/#faq", true), "/app#faq");
+  assert.equal(target("/", false, true), "/app");
+});
+
+test("old links to the app keep working", () => {
+  assert.equal(target("/?demo"), "/app?demo");
+  assert.equal(target("/?demo&session=trade#trades"), "/app?demo&session=trade#trades");
+  assert.equal(target("/?connect=extension"), "/app?connect=extension");
+  assert.equal(target("/#trades"), "/app#trades");
+  assert.equal(target("/#account/abc"), "/app#account/abc");
+});
+
+test("the landing page is the home page and the app is not indexed", () => {
+  const home = readFileSync("index.html", "utf8");
+  const app = readFileSync("app.html", "utf8");
+  assert.ok(home.indexOf('<script src="/home.js"></script>') < home.indexOf("<title>"));
+  assert.match(home, /rel="canonical" href="https:\/\/floejournal\.com\/"/);
+  assert.doesNotMatch(home, /floejournal\.com\/landing["#]/);
+  assert.match(app, /name="robots" content="noindex/);
+  assert.match(app, /src="\/src\/app\/main\.js"/);
+});

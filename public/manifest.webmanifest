@@ -3,7 +3,7 @@
   "short_name": "Floe",
   "description": "A futures trading journal. Log each trade with what you felt and what you did wrong, then see where the money goes. Saves to your own Google Drive or this device.",
   "id": "/",
-  "start_url": "/#today",
+  "start_url": "/app#today",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
@@ -19,9 +19,9 @@
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Home", "short_name": "Home", "url": "/#today", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Trade log", "short_name": "Trades", "url": "/#trades", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Accounts", "short_name": "Accounts", "url": "/#accounts", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Home", "short_name": "Home", "url": "/app#today", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Trade log", "short_name": "Trades", "url": "/app#trades", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Accounts", "short_name": "Accounts", "url": "/app#accounts", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ],
   "screenshots": [
     { "src": "/screenshots/phone-home.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Home: market hours, this month and what needs a look (demo data)" },

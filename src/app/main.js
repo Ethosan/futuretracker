@@ -78,7 +78,7 @@ function shell() {
         ${SIDE.map((t) => `<a class="side-link" href="#${t.id}" data-tab="${t.id}">${icon(t.sideIcon || t.icon)}${t.side || t.label}</a>`).join("")}
         <div class="spacer"></div>
         <button class="btn primary block" data-new-trade>${icon("plus", 'style="width:18px;height:18px"')} Log trade</button>
-        ${app.demo ? `<a class="btn block" style="margin-top:8px" href="/">Leave demo</a>` : ""}
+        ${app.demo ? `<a class="btn block" style="margin-top:8px" href="/app">Leave demo</a>` : ""}
       </nav>
       <main class="main" id="view" tabindex="-1"></main>
       <nav class="tabbar" aria-label="Main">${TABS.map((t) => `<a class="tab${t.id === "today" ? " home" : ""}" href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}<span>${t.label}</span></a>`).join("")}</nav>
@@ -231,7 +231,7 @@ function onboarding() {
       <button class="item" data-setup="google"><div class="grow"><div class="title">Google Drive</div><div class="meta">Your own sheet</div></div>${icon("chev", 'class="chev"')}</button>
       <button class="item" data-setup="local"><div class="grow"><div class="title">This device only</div><div class="meta">Private</div></div>${icon("chev", 'class="chev"')}</button>
       <a class="item" href="/classic.html"><div class="grow"><div class="title">Apps Script sheet</div><div class="meta">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
-      <a class="item" href="/?demo"><div class="grow"><div class="title">Look around first</div><div class="meta">Demo</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="/app?demo"><div class="grow"><div class="title">Look around first</div><div class="meta">Demo</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
     <p class="form-error" id="setup-error" hidden></p>
   </div>`;

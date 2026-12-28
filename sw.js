@@ -50,19 +50,19 @@ self.addEventListener("fetch", e => {
   if (url.origin !== location.origin && !FONTS.has(url.hostname)) return;
 
   if (req.mode === "navigate") {
-    /* The app is one page: "/" (with ?demo or #view). Only it refreshes the
-       offline copy; other pages (privacy.html) are cached under their own URL. */
-    const app = url.pathname === "/" || url.pathname === "/index.html";
+    /* The app is one page: "/app" (with ?demo or #view). Only it refreshes the
+       offline copy; other pages (the landing page at "/", privacy.html) are cached under their own URL. */
+    const app = url.pathname === "/app" || url.pathname === "/app.html";
     e.respondWith(
       fetch(req)
         .then(res => {
-          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(app ? "/" : url.pathname, copy)); }
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(app ? "/app" : url.pathname, copy)); }
           return res;
         })
         // Offline: the page itself, then its saved .html copy (links use clean addresses like /terms), then the app.
-        .catch(() => caches.match(app ? "/" : url.pathname)
+        .catch(() => caches.match(app ? "/app" : url.pathname)
           .then(hit => hit || (app || url.pathname.endsWith(".html") ? undefined : caches.match(url.pathname + ".html")))
-          .then(hit => hit || caches.match("/")))
+          .then(hit => hit || caches.match("/app")))
     );
     return;
   }
@@ -79,8 +79,8 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-      const open = list.find(c => new URL(c.url).pathname === "/");
-      return open ? open.focus() : self.clients.openWindow("/#today");
+      const open = list.find(c => new URL(c.url).pathname === "/app");
+      return open ? open.focus() : self.clients.openWindow("/app#today");
     })
   );
 });

@@ -275,7 +275,7 @@ function showSession(step) {
   for (const button of $$("[data-step]", $(".session-nav"))) button.setAttribute("aria-pressed", button.dataset.step === step);
   if (step === "0") panel.replaceChildren(canvas);
   else if (step === "1") panel.innerHTML = `<small>${featured.account} · Sample rules</small><strong>${usd0(sampleRules.dd + net(sample))} room left</strong>Net profit is ${usd0(net(sample))}. Another ${usd0(sampleRules.minPayout - net(sample))} reaches the ${usd0(sampleRules.minPayout)} payout minimum.`;
-  else panel.innerHTML = `<small>28 Dec 2026 · Chicago time</small>${sample.map(t => `<a href="/?demo&session=${t.id}#trades">${t.entryTime} · ${t.mistake || t.strat}<b>${usd0(t.netPnl,true)} ↗</b></a>`).join("")}`;
+  else panel.innerHTML = `<small>28 Dec 2026 · Chicago time</small>${sample.map(t => `<a href="/app?demo&session=${t.id}#trades">${t.entryTime} · ${t.mistake || t.strat}<b>${usd0(t.netPnl,true)} ↗</b></a>`).join("")}`;
 }
 $(".session-nav").onclick = e => { if (e.target.dataset.step) showSession(e.target.dataset.step); };
 showSession("0");
