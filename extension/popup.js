@@ -46,7 +46,7 @@ function initQueue() {
           box,
           row.name +
             " · " +
-            row.symbol +
+            (row.instrument || row.symbol) +
             " " +
             row.side +
             " × " +
@@ -186,7 +186,9 @@ async function init() {
       ? await chrome.tabs
           .sendMessage(tab.id, "journalStatus")
           .catch(() => "Refresh the journal to connect.")
-      : "Open TradingView or TradeSystem.";
+      : /^https:\/\/(?:[\w-]+\.)*tradovate\.com\//i.test(tab.url)
+        ? "Tradovate · Export Performance as CSV, then review your fills below."
+        : "Open TradingView or TradeSystem for tab capture.";
     return;
   }
   const origin = new URL(tab.url).origin;

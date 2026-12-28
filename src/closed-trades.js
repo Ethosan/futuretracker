@@ -1,5 +1,6 @@
 import { executionSymbol } from "./contracts.js";
 import "../extension/explorer.js";
+import { validPair } from "../extension/performance.js";
 import { parseCsv } from "./csv.js";
 import { outcomeOf } from "./trade.js";
 
@@ -95,6 +96,27 @@ function explorerDate(row) {
       );
     });
   return options.length === 1 ? options[0] : null;
+}
+
+export function fromRecorder(row) {
+  if (!row?.kind) return fromTradeSystem(row);
+  if (!validPair(row)) return null;
+  const long = row.bought < row.sold;
+  const entry = new Date(Math.min(row.bought, row.sold));
+  const exit = new Date(Math.max(row.bought, row.sold));
+  const account = row.provider + " · " + row.name;
+  const trade = close(account, row.symbol, long ? "Long" : "Short", row.qty, row.pnl,
+    exit, ["pair", row.symbol, row.buyId, row.sellId]);
+  if (!trade) return null;
+  Object.assign(trade, {
+    entry: long ? row.buy : row.sell,
+    exit: long ? row.sell : row.buy,
+    entryAt: entry.toISOString(), exitAt: exit.toISOString(),
+    entryTime: pad(entry.getHours()) + ":" + pad(entry.getMinutes()),
+    source: row.provider,
+    notes: row.provider + " · Matched fills. Reported P&L may exclude fees.",
+  });
+  return { trade };
 }
 
 export function fromTradeSystem(row) {

@@ -1,6 +1,6 @@
 // Takes closed trades from the Floe extension while this tab is open, so trades log themselves.
 // Same message protocol as the classic page (extension/bridge.js): a batch, then an ack or a partial ack.
-import { fromTradeSystem } from "../closed-trades.js";
+import { fromRecorder } from "../closed-trades.js";
 import { tradingDayOf, isoLocal } from "./market.js";
 import { getStore } from "../state.js";
 import { tradeToRow, outcomeOf } from "../trade.js";
@@ -85,7 +85,7 @@ function complete(trade) {
   t.date = tradingDayOf(t.date, t.exitTime);
   t.outcome = t.outcome || outcomeOf(Number(t.netPnl) || 0);
   if (app.settings.defaultLocation && !t.location) t.location = app.settings.defaultLocation;
-  t.source = "TradeSystem";
+  t.source ||= "TradeSystem";
   return t;
 }
 
@@ -93,7 +93,7 @@ export async function receive(batch) {
   const indices = [];
   const items = [];
   batch.forEach((row, index) => {
-    const item = fromTradeSystem(row);
+    const item = fromRecorder(row);
     if (item) {
       indices.push(index);
       items.push({ ...item, row });
@@ -102,7 +102,7 @@ export async function receive(batch) {
   // New account IDs become full accounts, read from the name the platform shows.
   const fresh = new Map();
   for (const { trade, row } of items) {
-    if (accountByLabel(trade.account) || fresh.has(trade.account)) continue;
+    if (row.kind === "pair" || accountByLabel(trade.account) || fresh.has(trade.account)) continue;
     const day = tradingDayOf(trade.date, trade.exitTime);
     const acc = accountFromLabel(row.name, trade.account, { activatedAt: day, purchasedAt: day });
     if (!acc) continue;
