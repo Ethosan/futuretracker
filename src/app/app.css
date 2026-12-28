@@ -1536,3 +1536,21 @@ dialog.card-studio { max-width:1030px; }
 .minute-grid [data-best] {color:var(--pos)}
 .minute-grid [data-worst] {color:var(--neg)}
 [data-bars] .row {gap:14px;flex-wrap:wrap}
+
+.results-picker [data-summary] { margin-top: 18px; line-height: 1.5; }
+.results-picker strong { display: block; font-size: 28px; letter-spacing: -.04em; }
+.results-picker .seg button, .day-head [data-share-day], [data-results] { min-height: 44px; }
+.day-head:has([data-share-day]) { align-items: center; padding-block: 6px 2px; flex-wrap: wrap; }
+.day-head [data-share-day] { font-size: 13px; }
+.back + [data-results] { margin-left: auto; }
+.results-picker .form-note { display: block; line-height: 1.45; }
+.results-picker .result-dates { font-size: 13px; color: var(--text2); }
+.result-stats { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.result-stats span { color: var(--text2); font-size: 12px; }
+.result-stats b { display: block; font-size: 16px; color: var(--text); }
+.stats-explanation { display: block; max-width: 40ch; color: var(--text2); font-size: 13px; font-weight: 400; line-height: 1.4; margin-top: 3px; }
+@media (max-width: 370px) {
+  .topbar.accounts-head { gap: 5px; }
+  .accounts-head h1 { font-size: 24px; }
+  .accounts-head .sub { font-size: 12px; }
+}

@@ -29,7 +29,7 @@ export function accountState(a, m) {
     if (m.minDays && m.winDays != null && m.winDays < m.minDays) return { group: "ok", line: `Payout in ${m.minDays - m.winDays} days`, tone: "" };
     if (m.rules?.minPayout && m.cyclePnl < Number(m.rules.minPayout)) return { group: "ok", line: `${money(Number(m.rules.minPayout) - m.cyclePnl)} to payout`, tone: "" };
   }
-  if (!m.trades) return { group: "ok", line: "No trades yet", tone: "" };
+  if (!(m.tradingDays || m.trades)) return { group: "ok", line: "No trades yet", tone: "" };
   return { group: "ok", line: m.todayPnl ? `${money(m.todayPnl, { sign: true })} today` : "Flat today", tone: m.todayPnl ? cls(m.todayPnl) : "" };
 }
 

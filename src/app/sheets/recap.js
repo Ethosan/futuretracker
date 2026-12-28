@@ -19,7 +19,7 @@ function closestRule() {
   let worst = null;
   for (const a of app.accounts.filter((x) => ACTIVE.has(x.status) && x.status !== "pending")) {
     const m = accountMetrics(a, app.trades, app.txns);
-    if (m.roomPct == null || !m.trades) continue;
+    if (m.roomPct == null || !(m.tradingDays || m.trades)) continue;
     if (!worst || m.roomPct < worst.m.roomPct) worst = { a, m };
   }
   return worst && worst.m.roomPct < 0.6 ? { name: [shortName(worst.a), accountTag(worst.a)].filter(Boolean).join(" "), room: Math.max(0, worst.m.room) } : null;

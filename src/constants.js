@@ -42,6 +42,7 @@ export const COLUMNS = [
   "backtest",
   "signals",
   "contract",
+  "excludeFromStats",
 ];
 
 // Dollars per one point move, per contract. Micros first, then the full-size contracts.

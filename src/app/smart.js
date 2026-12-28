@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../trade.js";
 // Help that works itself out from your trades: a size limit for today, habit tags, your worst hours and
 // a Monday recap. Pure functions: no DOM, no store.
 import { POINT_VALUE, MICROS } from "../constants.js";
@@ -78,6 +79,7 @@ export const HABITS = {
 export function spotHabits(trades) {
   const ideas = new Map();
   for (const t of trades) {
+    if (!countsAsTrade(t)) continue;
     const k = ideaKey(t);
     if (!ideas.has(k)) ideas.set(k, { k, date: t.date, contracts: Number(t.contracts) || 1, pnl: 0, at: atOf(t), out: atOf(t, "exit"), ids: [] });
     const g = ideas.get(k);
@@ -114,6 +116,7 @@ export function worstHours(trades, { minTrades = 8, maxWin = 0.35, last = 12 } =
   for (const t of trades) {
     const at = atOf(t);
     if (!at || isNaN(at)) continue;
+    if (!countsAsTrade(t)) continue;
     const k = ideaKey(t);
     if (!ideas.has(k)) ideas.set(k, { at, hour: at.getHours(), pnl: 0 });
     ideas.get(k).pnl += t.netPnl || 0;
@@ -147,10 +150,10 @@ export function weekRecap(trades, weekStart, closest = null) {
   if (!list.length) return null;
   const net = list.reduce((s, t) => s + (t.netPnl || 0), 0);
   const bySetup = new Map();
-  for (const t of list) if (t.strat) bySetup.set(t.strat, (bySetup.get(t.strat) || 0) + (t.netPnl || 0));
+  for (const t of list) if (countsAsTrade(t) && t.strat) bySetup.set(t.strat, (bySetup.get(t.strat) || 0) + (t.netPnl || 0));
   const ranked = [...bySetup.entries()].sort((a, b) => b[1] - a[1]);
   const best = ranked[0] && ranked[0][1] > 0 ? { name: ranked[0][0], net: ranked[0][1] } : null;
   const worst = ranked.at(-1) && ranked.at(-1)[1] < 0 ? { name: ranked.at(-1)[0], net: ranked.at(-1)[1] } : null;
   const days = new Set(list.map((t) => t.date)).size;
-  return { from: f, net, trades: new Set(list.map(ideaKey)).size, days, best, worst, closest };
+  return { from: f, net, trades: new Set(list.filter(countsAsTrade).map(ideaKey)).size, days, best, worst, closest };
 }

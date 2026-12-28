@@ -1,6 +1,6 @@
 // Statistics: win rate, expectancy, streaks, drawdown, and breakdowns by strategy, session, weekday and more.
 import { isoDate, parseIsoDate, splitList } from "./format.js";
-import { minutesBetween, rMultipleOf } from "./trade.js";
+import { countsAsTrade, minutesBetween, rMultipleOf } from "./trade.js";
 
 const sumBy = (list, fn) => list.reduce((sum, item) => sum + fn(item), 0);
 
@@ -8,17 +8,19 @@ const byTime = (a, b) =>
   (a.date || "").localeCompare(b.date || "") ||
   (a.entryTime || "").localeCompare(b.entryTime || "");
 
-export function summarize(trades) {
+export function summarize(entries) {
+  const ledger = [...entries].sort(byTime);
+  const trades = ledger.filter(countsAsTrade);
   const total = trades.length,
     wins = trades.filter((trade) => trade.outcome === "W"),
     losses = trades.filter((trade) => trade.outcome === "L"),
-    net = sumBy(trades, (trade) => trade.netPnl),
+    net = sumBy(entries, (trade) => trade.netPnl),
     grossWin = sumBy(wins, (trade) => trade.netPnl),
     grossLoss = Math.abs(sumBy(losses, (trade) => trade.netPnl)),
     avgWin = wins.length ? grossWin / wins.length : 0,
     avgLoss = losses.length ? -grossLoss / losses.length : 0,
     decided = wins.length + losses.length,
-    ordered = [...trades].sort(byTime);
+    ordered = trades;
   let bestWin = 0,
     worstLoss = 0,
     winRun = 0,
@@ -55,7 +57,7 @@ export function summarize(trades) {
   let peak = 0,
     equity = 0,
     drawdown = 0;
-  for (const trade of ordered) {
+  for (const trade of ledger) {
     equity += trade.netPnl;
     peak = Math.max(peak, equity);
     drawdown = Math.max(drawdown, peak - equity);
@@ -67,7 +69,7 @@ export function summarize(trades) {
     losses: losses.length,
     winRate: total ? (wins.length / total) * 100 : 0,
     net,
-    avg: total ? net / total : 0,
+    avg: total ? sumBy(trades, t => t.netPnl) / total : 0,
     avgWin,
     avgLoss,
     expectancy: total
@@ -91,6 +93,7 @@ export function summarize(trades) {
 function tally(trades, keysOf) {
   const groups = {};
   for (const trade of trades) {
+    if (!countsAsTrade(trade)) continue;
     const keys = [].concat(keysOf(trade)).filter(Boolean);
     for (const key of keys) {
       const group =
@@ -156,7 +159,7 @@ export const byHoldTime = (trades) =>
   );
 
 export function averageHold(trades) {
-  const timed = trades
+  const timed = trades.filter(countsAsTrade)
       .map((trade) => ({
         t: trade,
         m: minutesBetween(trade.entryTime, trade.exitTime),
@@ -176,6 +179,7 @@ export function averageHold(trades) {
 export function mistakeCounts(trades) {
   const counts = {};
   for (const trade of trades) {
+    if (!countsAsTrade(trade)) continue;
     if (trade.mistake && trade.mistake !== "None") {
       counts[trade.mistake] = (counts[trade.mistake] || 0) + 1;
     }
@@ -194,6 +198,7 @@ export function mistakeCost(trades) {
       pnl: 0,
     };
   for (const trade of trades) {
+    if (!countsAsTrade(trade)) continue;
     const hasMistake = trade.mistake && trade.mistake !== "None",
       bucket = hasMistake ? slipped : clean;
     bucket.n++;
@@ -264,6 +269,7 @@ export function dailyTotals(trades, year) {
         wins: 0,
       });
     day.pnl += trade.netPnl;
+    if (!countsAsTrade(trade)) continue;
     day.trades++;
     if (trade.outcome === "W") {
       day.wins++;

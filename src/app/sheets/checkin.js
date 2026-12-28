@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../../trade.js";
 // After-close check-in: did you follow your plan, how it felt, one line to remember. One per trading day, kept on the day's record.
 import { app, saveRecords } from "../store.js";
 import { esc, money, cls, openSheet, toast } from "../ui.js";
@@ -28,6 +29,7 @@ function weekStrip(today) {
 export function openCheckin(date = tradingToday()) {
   const d = dayNote(date) || { id: dayId(date), kind: "day", date };
   const trades = app.enriched.filter((t) => t.date === date);
+  const count = trades.filter(countsAsTrade).length;
   const net = trades.reduce((s, t) => s + (t.netPnl || 0), 0);
   let answer = d.followed || "";
   let mood = d.mood || "";
@@ -40,7 +42,7 @@ export function openCheckin(date = tradingToday()) {
       return;
     }
     body.innerHTML = `
-      <p class="ci-lead">${trades.length ? `The market closed. <b class="num ${cls(net)}">${money(net, { sign: true })}</b> from ${trades.length} ${trades.length === 1 ? "trade" : "trades"}.` : "No trades logged today."}</p>
+      <p class="ci-lead">${trades.length ? `The market closed. <b class="num ${cls(net)}">${money(net, { sign: true })}</b> from ${count} ${count === 1 ? "trade" : "trades"}.` : "No trades logged today."}</p>
       <div class="group-label">Did you follow your plan?</div>
       <div class="ci-opts">${PLAN_ANSWERS.map((o) => `<button type="button" class="chip big" data-ans="${o.v}" aria-pressed="${answer === o.v}">${o.l}</button>`).join("")}</div>
       <div class="group-label">How did it feel?</div>

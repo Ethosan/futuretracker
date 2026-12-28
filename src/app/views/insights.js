@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../../trade.js";
 // Insights in tabs: overview, time, setups, behavior, weekly reviews, account comparison and money.
 // Everything follows the global filter bar except Money, which is about cash, not trades.
 import { app, saveRecords } from "../store.js";
@@ -31,7 +32,8 @@ const ui = { sigSource: "live", tab: "overview", dim: "hour", view: "curve", uni
 
 export function renderInsights(root, tab) {
   if (tab && (TABS.some(([id]) => id === tab) || HIDDEN[tab])) ui.tab = tab;
-  const list = applyFilters(app.enriched, app.filters);
+  const ledger = applyFilters(app.enriched, app.filters);
+  const list = ["overview", "weekly"].includes(ui.tab) ? ledger : ledger.filter(countsAsTrade);
   const k = kpis(list);
   const body = { overview, time, setups, signals: signalsTab, behavior, weekly, compare, money: moneyTab }[ui.tab](list, k);
 
@@ -39,6 +41,7 @@ export function renderInsights(root, tab) {
     ${HIDDEN[ui.tab] ? `<a class="back" href="${ui.tab === "compare" ? "#accounts" : "#today"}">${icon("back", 'style="width:18px;height:18px"')} ${ui.tab === "compare" ? "Accounts" : "Home"}</a><div class="topbar"><div><h1>${HIDDEN[ui.tab]}</h1></div></div>` : `<div class="topbar"><div><h1>Insights</h1></div></div>
     <nav class="tabs" aria-label="Insights">${TABS.map(([id, l]) => `<button data-tab="${id}" aria-pressed="${ui.tab === id}">${l}</button>`).join("")}</nav>`}
     ${ui.tab === "money" || ui.tab === "compare" ? "" : filterBar()}
+    ${ledger.some(t => !countsAsTrade(t)) && ui.tab === "overview" ? '<p class="muted small">Net and drawdown include P&amp;L-only entries. Trade stats exclude them.</p>' : ""}
     ${body.html}`;
   body.after?.(root, list);
 
@@ -111,7 +114,7 @@ function overview(list, k) {
     html: `
     <div class="grid three" style="margin-top:6px">
       ${stat("Net", `<span class="${cls(k.net)}">${money(k.net, { sign: true })}</span>`)}
-      ${stat("Win rate", pct(k.winRate))}
+      ${stat("Win rate", k.total ? pct(k.winRate) : "N/A")}
       ${stat("Profit factor", ratio(k.profitFactor))}
     </div>
     <div class="card chart-card" style="margin-top:12px">
@@ -223,7 +226,7 @@ function setups(list) {
 
 // Live, backtest or both, under the same filters as the rest of Insights.
 function signalTrades() {
-  const src = ui.sigSource === "bt" ? app.backtests : ui.sigSource === "all" ? app.allTrades : app.enriched;
+  const src = (ui.sigSource === "bt" ? app.backtests : ui.sigSource === "all" ? app.allTrades : app.enriched).filter(countsAsTrade);
   return applyFilters(src || [], app.filters);
 }
 
@@ -380,7 +383,7 @@ function compare() {
         ${row("Drawdown left", (x) => (x.m.room != null ? `<span class="${x.m.roomPct < 0.3 ? "neg" : ""}">${usd0(x.m.room)}</span>` : "—"))}
         ${row("Net P&amp;L", (x) => `<span class="${cls(x.s.net)}">${usd0(x.s.net)}</span>`)}
         ${row("Trades", (x) => x.s.total)}
-        ${row("Win rate", (x) => pct(x.s.winRate))}
+        ${row("Win rate", (x) => x.s.total ? pct(x.s.winRate) : "N/A")}
       </tbody></table></div>
     <div class="card" style="margin-top:12px"><div class="small muted" style="margin-bottom:10px">Cumulative P&amp;L in this stage</div><div class="chart-box"><canvas data-compare-chart></canvas></div></div>` : `<div class="empty"><p>Choose up to four accounts.</p></div>`}`,
     after(root) {

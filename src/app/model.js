@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../trade.js";
 // Accounts, transactions and the prop firm rule engine. Pure functions, no DOM.
 import { FIRM_PRESETS } from "./presets.js";
 import { isoDate } from "../format.js";
@@ -293,7 +294,8 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
     rules: r,
     start,
     from,
-    trades: trades.length,
+    // Account rules always see every execution, including P&L-only entries.
+    trades: trades.filter(countsAsTrade).length,
     pnl,
     balance,
     floor,
@@ -319,7 +321,7 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
     daily: dayList,
     hints: [],
   };
-  if (ACTIVE.has(a.status) && m.room != null && m.room <= 0 && m.trades)
+  if (ACTIVE.has(a.status) && m.room != null && m.room <= 0 && (m.tradingDays || m.trades))
     m.hints.push({ kind: "breach", text: "Balance is at or below the drawdown floor." });
   if (a.status === "eval" && m.target && m.pnl >= m.target && (!m.minDays || m.tradingDays >= m.minDays) && m.consistencyOk)
     m.hints.push({ kind: "passed", text: "Profit target reached with the minimum days." });
@@ -525,7 +527,7 @@ export function payoutProgress(m) {
 export function ruleWarnings(a, m) {
   if (!ACTIVE.has(a.status) || a.status === "pending") return [];
   const out = [];
-  if (m.room != null && m.trades && m.roomPct <= 0.25)
+  if (m.room != null && (m.tradingDays || m.trades) && m.roomPct <= 0.25)
     out.push({ kind: m.room <= 0 ? "breach" : "floor", level: m.room <= 0 ? 3 : 2, text: m.room <= 0 ? "at the drawdown floor" : `$${Math.round(m.room).toLocaleString("en-US")} above the floor`, value: m.room });
   if (m.dll && m.todayPnl < 0 && m.dllRoom <= m.dll * 0.3)
     out.push({ kind: "dll", level: m.dllRoom <= 0 ? 3 : 2, text: m.dllRoom <= 0 ? "daily loss limit hit" : `$${Math.round(m.dllRoom).toLocaleString("en-US")} daily loss left`, value: m.dllRoom });

@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../../trade.js";
 // Home: a calm trading desk. NY clock, one period over a curve you can scrub, accounts sorted into
 // At risk, Payout ready and On track, and today (trades and the day note) folded away.
 import { app, syncStatus } from "../store.js";
@@ -106,7 +107,7 @@ export function renderHome(root) {
   const smart = smartConfig(app.settings);
   const toReview = smart.habits && smart.reviewHabits ? pendingHabits().length : 0;
   if (toReview) chores.unshift({ text: toReview === 1 ? "1 habit tag to review" : `${toReview} habit tags to review`, action: "habits" });
-  const untagged = week.filter((t) => !t.strat).length;
+  const untagged = week.filter((t) => countsAsTrade(t) && !t.strat).length;
   if (untagged) chores.push({ text: `${untagged} to tag`, href: "#insights/setups" });
   const lastWeek = (() => {
     const d = new Date(weekStart + "T12:00:00Z");
@@ -119,9 +120,10 @@ export function renderHome(root) {
   function periodData(p) {
     const label = { day: "Today", week: "This week", month: new Date().toLocaleDateString(undefined, { month: "long" }) }[p];
     const list = p === "day" ? todays : p === "week" ? week : all.filter((t) => t.date >= monthStart);
-    const n = list.length;
-    const wins = list.filter((t) => (t.netPnl || 0) > 0).length;
-    const sub = n ? `${n} ${n === 1 ? "trade" : "trades"}, ${Math.round((wins / n) * 100)}% won` : { day: "No trades today", week: "No trades this week", month: "No trades this month" }[p];
+    const counted = list.filter(countsAsTrade);
+    const n = counted.length;
+    const wins = counted.filter((t) => (t.netPnl || 0) > 0).length;
+    const sub = n ? `${n} ${n === 1 ? "trade" : "trades"}, ${Math.round((wins / n) * 100)}% won` : list.length ? "P&L only" : { day: "No trades today", week: "No trades this week", month: "No trades this month" }[p];
     let labels = [], pts = [];
     if (p === "day") {
       let eq = 0;
