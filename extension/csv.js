@@ -50,6 +50,7 @@ export function parseCsv(text, delimiter = ",") {
       }
     }
   }
+  if (quoted) throw Error("Unfinished quoted CSV field.");
   if (cell || row.length) {
     row.push(cell);
     rows.push(row);

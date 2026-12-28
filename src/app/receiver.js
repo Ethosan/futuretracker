@@ -102,7 +102,7 @@ export async function receive(batch) {
   // New account IDs become full accounts, read from the name the platform shows.
   const fresh = new Map();
   for (const { trade, row } of items) {
-    if (row.kind === "pair" || accountByLabel(trade.account) || fresh.has(trade.account)) continue;
+    if (row.kind === "pair" || row.kind === "paper" || accountByLabel(trade.account) || fresh.has(trade.account)) continue;
     const day = tradingDayOf(trade.date, trade.exitTime);
     const acc = accountFromLabel(row.name, trade.account, { activatedAt: day, purchasedAt: day });
     if (!acc) continue;

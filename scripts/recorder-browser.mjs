@@ -192,6 +192,25 @@ try {
   await popup.waitForFunction(async () => !!(await chrome.storage.session.get("lastDelivery")).lastDelivery);
   assert.equal((await app.evaluate(saved)).length,1);
   assert.deepEqual(await worker.evaluate(() => chrome.storage.local.getKeys()),["autoCapture"]);
+  // Chromium's native chooser cannot be driven headlessly. Substitute only
+  // the directory handle, leaving the real queue and journal bridge in place.
+  await review.bringToFront();
+  await review.evaluate(()=>{
+    window.testFiles=[];
+    window.showDirectoryPicker=async()=>({name:"Sim101",values:()=>window.testFiles.values()});
+    document.querySelector("#folder").hidden=false;
+  });
+  await review.locator("#folder").click();
+  await review.getByText(/Watching Sim101/).waitFor();
+  await review.evaluate(()=>{
+    const text="symbol,buyFillId,sellFillId,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp\nMNQH7,1,2,2,21900,21980,$320.00,12/28/2026 09:31:05,12/28/2026 09:49:07";
+    window.testFiles.push({kind:"file",name:"demo.csv",getFile:async()=>new File([text],"demo.csv",{lastModified:5})});
+  });
+  await review.getByText(/1 queued this session/).waitFor();
+  await app.waitForFunction(()=>JSON.parse(localStorage.tj_trades||"[]").length===2);
+  assert.ok((await app.evaluate(saved)).some(t=>t.instrument==="MNQ" && t.contract==="MNQH7"));
+  await review.locator("#folder").click();
+  assert.equal(await review.locator("#account").isEnabled(),true);
   assert.deepEqual(errors,[]);
   console.log("Browser checks passed");
 } finally {

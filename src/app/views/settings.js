@@ -132,7 +132,7 @@ export function renderSettings(root, arg) {
       <form class="item" data-add-sig><input name="sig" class="text-input grow" maxlength="40" placeholder="Add a signal, e.g. VWAP reclaim"><button class="btn small">Add</button></form>
     </div>
 
-    <div class="group-label">Trades in automatically${info("With this tab open, closed trades from TradeSystem save themselves here with the session filled in. A new account ID becomes an account, with the firm, plan and size read from its name.")}</div>
+    <div class="group-label">Trades in automatically${info("Receive TradeSystem closes or watch an export folder in Recorder for Tradovate, TradingView Paper Trading and NinjaTrader. Keep the Recorder folder tab open while exporting. A new account ID becomes an account, with the firm, plan and size read from its name.")}</div>
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Take trades from the extension</div><div class="meta">${esc(receiverText())}</div></div>
         <input type="checkbox" class="toggle" data-receive aria-label="Take trades from the extension" ${receiver.wanted ? "checked" : ""} ${app.demo ? "disabled" : ""}></div>

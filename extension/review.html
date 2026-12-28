@@ -45,14 +45,19 @@ summary{font-weight:600;color:#cfd8e4}
 <main>
 <header><img src="icon48.png" width="36" alt="">Floe <a href="https://floejournal.com/app#trades" target="_blank" rel="noopener">Open journal ↗</a></header>
 <h1>Review your fills</h1>
-<p>Choose a single-account report. Your CSV stays on this device. Selected pairs go to the receiving journal, including cloud or sheet storage if connected.</p>
+<p>Your CSV stays here. Queued trades use your journal’s storage, including cloud or Sheets if connected.</p>
 <form id="settings">
 <label>Report<input type="hidden" id="source" value="Tradovate"><button type="button" class="picker" id="source-pick" aria-haspopup="dialog"><span>Tradovate</span></button></label>
 <label>Account label<input id="account" maxlength="64" placeholder="e.g. Sim 01" required autocomplete="off"></label>
 <label>Report time zone<input type="hidden" id="zone"><button type="button" class="picker" id="zone-pick" aria-haspopup="dialog"><span>Choose a time zone</span></button></label>
-<label class="file">Performance CSV<input type="file" id="file" accept=".csv,text/csv" required></label>
+<label class="file">Trade CSV<input type="file" id="file" accept=".csv,text/csv" required></label>
 <button id="preview">Preview fills</button>
 </form>
+<section id="auto-import">
+<div class="bar"><strong>Automatic CSV imports</strong><button hidden type="button" id="folder">Watch folder</button></div>
+<p>Keep this tab open. New or changed CSVs queue all closes in the file. Choose a separate folder for each account.</p>
+<small id="folder-info" role="status">Reports are read after export. Existing files are ignored until updated.</small>
+</section>
 <div id="error" role="alert"></div>
 <div id="status" role="status"></div>
 <div id="issues"></div>
@@ -63,6 +68,7 @@ summary{font-weight:600;color:#cfd8e4}
 <p>Delivery starts when a Floe journal is receiving in this browser. Use the same label for repeat imports.</p>
 </section>
 <details><summary>Which CSVs work?</summary>
+<p>TradingView Paper Trading uses English Balance History with USD realized P&amp;L and device-local times. NinjaTrader uses the English Trades grid in USD, with the exact account name, contract, quantity, profit and distinct entry and exit times. Use US dates.</p>
 <p>Export Performance for one account in Tradovate. Other USD reports can use the same comma-separated columns in any order. Use exact symbols like MNQH7 and distinct buy and sell fill IDs.</p>
 <code>symbol,buyFillId,sellFillId,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp</code>
 <p>Use MM/DD/YYYY HH:mm:ss in the report time zone. Milliseconds are optional. Equal times and ambiguous daylight saving times are skipped.</p></details>
