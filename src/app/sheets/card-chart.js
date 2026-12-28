@@ -38,9 +38,10 @@ export function attachChart(root, trade, facts, scope, preview) {
   const session = trade.contract && barKey(scope, trade, "session-source");
   let key;
   tools.hidden = false;
-  tools.innerHTML = `<summary>Trade candles</summary>
+  tools.innerHTML = `<summary>${root.querySelector("[data-review-chart]") ? "Candles and replay" : "Trade candles"}</summary>
     <p class="form-note">${esc(trade.contract || facts.symbol)} · ${range}${trade.assumedZone ? " · Check times. Missing offsets use this device’s time zone." : ""}</p>
     <p class="form-note">Use one-minute chart bars for the traded expiry. A trade report alone has no market candles. Check sharing rights before posting.</p>
+    <p class="form-note">Name the source and include the exact contract to reuse candles for other trades on this account and trading day.</p>
     <div class="row"><button type="button" class="link" data-pick>Choose chart file</button>
       <button type="button" class="link" data-forget hidden>Remove chart</button></div>
     <button type="button" class="link" data-follow hidden>Follow an updating file</button>
@@ -87,14 +88,14 @@ export function attachChart(root, trade, facts, scope, preview) {
   };
   tools.querySelector("[data-pick]").onclick = () => file.click();
   let changed = false;
-  function show(chart) {
+  function show(chart, data) {
     facts.chart = chart;
     const layout = root.querySelector("[data-layout]");
     if (layout && chart && !["LSE-CME","Databento"].includes(chart.source)) layout.value = "Chart";
     forget.hidden = !chart;
     hint.textContent = chart ? [["LSE-CME","Databento"].includes(chart.source) ? chart.source + " · Private review only" : chart.source, chart.contract, chart.minutes + "m candles", "Entry and exit marked"].filter(Boolean).join(" · ") :
       "Import one-minute bars to show the actual trade.";
-    preview();
+    preview(data);
   }
   end.onchange = () => {
     if (facts.chart) hint.textContent = "Import again to change the timestamp convention.";
@@ -191,21 +192,19 @@ export function attachChart(root, trade, facts, scope, preview) {
         if (source && source !== data.source) throw Error("Source changed. Choose the file again.");
         if (handle && (!data.exact || !trade.contract)) throw Error("Following requires a matching exact symbol or Contract column.");
         source = data.source;
-        if (handle) {
-          const now = Date.now();
-          for (const time of data.byTime.keys()) if (time + 60000 > now) data.byTime.delete(time);
-        }
-
         const shared = session && data.exact && !["CSV","JSON"].includes(data.source);
         key = barKey(scope, trade, shared ? "feed:" + data.source : "manual:" + trade.id);
         if (shared) {
           const previous = await library("get", key).catch(() => null);
           if (current !== generation) return;
-          if (previous?.data?.source === data.source && previous.data.contract === data.contract) {
+          if (previous?.data?.source === data.source && previous.data.contract === data.contract && previous.end === options.end) {
             for (const [t,bar] of previous.data.byTime) if (!data.byTime.has(t)) data.byTime.set(t,bar);
           }
         }
-        show(chartFor(trade, data));
+        const now = Date.now();
+        for (const time of data.byTime.keys()) if (time + 60000 > now) data.byTime.delete(time);
+        show(chartFor(trade, data), data);
+        if (initial && root.querySelector("[data-review-chart]") && !handle) tools.open=false;
         fields.hidden = true;
         pending = null;
         note.textContent = (handle ? "Following file · " : "") + data.byTime.size + " minutes · Latest " +
@@ -248,7 +247,16 @@ export function attachChart(root, trade, facts, scope, preview) {
     const item = await library("get", key);
     if (!changed && item && root.isConnected) {
       end.checked = item.end;
-      show(chartFor(trade, item.data));
+      try {
+        const now = Date.now();
+        for (const time of item.data.byTime.keys()) if (time + 60000 > now) item.data.byTime.delete(time);
+        show(chartFor(trade, item.data), item.data);
+        if (recent?.selected) hint.textContent = "Loaded from this session · " + hint.textContent;
+      } catch (error) {
+        hint.textContent = "Saved candles unavailable. " + error.message;
+      }
     }
-  }).catch(() => {});
+  }).catch(() => {
+    if (!changed && root.isConnected) hint.textContent = "Saved charts are unavailable. Choose a file to review this trade.";
+  });
 }

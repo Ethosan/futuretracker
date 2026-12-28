@@ -84,3 +84,49 @@ test("journal pan limits keep exact executions offscreen instead of pinning them
   drawChart(ctx,chart,trade,0,0,100,100);
   assert.deepEqual(marks,[82.5,8.75,91.25]);
 });
+
+import { timeline, replayFrame, observedMoves } from "../src/app/replay.js";
+
+test("replay reveals only completed slots through the selected minute, including empty slots",()=>{
+  const track=timeline(trade,data);
+  assert.equal(track.missing,1);
+  const frame=replayFrame(track,1);
+  assert.equal(frame.current,null);
+  assert.equal(frame.time,Date.parse("2026-09-19T04:00:00Z"));
+  assert.deepEqual(frame.bars,[data.byTime.get(track.first),null]);
+  const labels=[];
+  const ctx=new Proxy({fillText:t=>labels.push(t)},{get:(obj,key)=>obj[key]??(()=>{})});
+  drawChart(ctx,frame,trade,0,0,500,250,{count:12,replay:true,direction:"Long"});
+  assert.deepEqual(labels,["Entry"]);
+  assert.equal(replayFrame(track,track.exit).current.c,126);
+});
+
+test("minute replay never aggregates long holds or fills missing minutes",()=>{
+  const long={...trade,exitAt:"2026-09-19T05:01:00Z"};
+  const input=readBars(file+"\n2026-09-19T05:01:00Z,125,127,124,126,MNQ,MNQZ6","MNQ");
+  const track=timeline(long,input);
+  const frame=replayFrame(track,track.exit);
+  assert.equal(frame.minutes,1);
+  assert.equal(frame.bars.length,36);
+  assert.equal(frame.bars.filter(Boolean).length,1);
+  assert.equal(frame.exit,35);
+  assert.ok(frame.entry<0);
+  assert.equal(frame.current.c,126);
+});
+
+test("replay keeps actual second offsets for fills in the same candle",()=>{
+  const track=timeline({...trade,exitAt:"2026-09-19T03:59:45Z"},data);
+  const frame=replayFrame(track,0);
+  assert.equal(frame.entry,frame.exit);
+  assert.equal(frame.entryOffset,-.25);
+  assert.equal(frame.exitOffset,.25);
+});
+
+test("excursions exclude fill-candle extremes and respect short direction",()=>{
+  const track=timeline(trade,data);
+  assert.deepEqual(observedMoves(trade,track),{best:6,worst:0,close:6,count:0,missing:1});
+  const bars=readBars(file+"\n2026-09-19T04:00:00Z,120,130,118,122,MNQ,MNQZ6","MNQ");
+  const complete=timeline(trade,bars);
+  assert.deepEqual(observedMoves({...trade,dir:"Short"},complete),{best:2,worst:-10,close:-6,count:1,missing:0});
+  assert.deepEqual(observedMoves(trade,complete),{best:10,worst:-2,close:6,count:1,missing:0});
+});
