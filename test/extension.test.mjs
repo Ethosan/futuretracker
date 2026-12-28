@@ -36,6 +36,7 @@ test("popup keeps new arrivals out of selections and drops delivered rows", asyn
   runInNewContext(
     readFileSync(new URL("../extension/popup.js", import.meta.url), "utf8"),
     {
+      floeFolder: { read: async () => undefined },
       document: {
         querySelector: (id) => (controls[id] ??= element()),
         createElement: element,
