@@ -1,6 +1,6 @@
 (() => {
-  if (globalThis.futureTrackerWatching) return;
-  globalThis.futureTrackerWatching = true;
+  if (globalThis.floeWatching) return;
+  globalThis.floeWatching = true;
   const seen = new Set();
   const visible = (el) => !!el?.getClientRects().length;
   const clean = (s) => s?.replace(/\s+/g, " ").trim() || "";

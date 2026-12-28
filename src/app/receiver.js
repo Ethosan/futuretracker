@@ -46,7 +46,7 @@ function claim() {
     return tell();
   }
   navigator.locks
-    .request("futuretracker-receiver", { ifAvailable: true }, (lock) => {
+    .request("floe-receiver", { ifAvailable: true }, (lock) => {
       if (!lock) {
         receiver.note = "Another Floe tab is taking trades.";
         return tell();
@@ -126,7 +126,7 @@ export async function receive(batch) {
       count++;
     }
   };
-  if (navigator.locks) await navigator.locks.request("futuretracker-import", run);
+  if (navigator.locks) await navigator.locks.request("floe-import", run);
   else await run();
   if (count) await refreshTrades();
   receiver.last = new Date().toISOString();

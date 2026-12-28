@@ -270,7 +270,7 @@ export function renderSettings(root, arg) {
     if (e.target.closest("[data-export-json]"))
       download(
         "floe-backup.json",
-        JSON.stringify({ app: "futuretracker", version: 2, exportedAt: new Date().toISOString(), trades: app.trades.map(tradeToRow), records: app.meta.everything() }, null, 1),
+        JSON.stringify({ app: "floe", version: 2, exportedAt: new Date().toISOString(), trades: app.trades.map(tradeToRow), records: app.meta.everything() }, null, 1),
         "application/json",
       );
     if (e.target.closest("[data-copy-script]")) {

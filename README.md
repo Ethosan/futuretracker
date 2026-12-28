@@ -6,6 +6,8 @@ A futures trading journal built around prop firm accounts. See how much room eac
 
 **[floe.ethantam.dev](https://floe.ethantam.dev)** · [Demo](https://floe.ethantam.dev/?demo) · [About Floe](https://floe.ethantam.dev/landing)
 
+Open a trade and choose **Share trade** to make a square PNG or, on supported browsers, a six-second clip with optional sound. The line joins the recorded entry and exit. Add a stop and contract count to show net return in R. **Feed** contains original landscapes, **Floe** has the journal scenes, and **Yours** saves uploaded backgrounds in this browser. Your display name and avatar also stay here until you clear them. Shared files omit account names and journal notes.
+
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Google Sheets](https://img.shields.io/badge/Google_Sheets-34A853?logo=googlesheets&logoColor=white)
@@ -27,14 +29,14 @@ A futures trading journal built around prop firm accounts. See how much room eac
 | **Live** | https://floe.ethantam.dev |
 | **Demo** | https://floe.ethantam.dev/?demo |
 | **Hosting** | Cloudflare Pages project `floe`: build `npm run build`, publish `dist`, headers in `public/_headers` |
-| **Older address** | https://futuretracker.ethantam.dev, a Netlify site built from `main` (`netlify.toml`) |
+| **Older address** | [Legacy journal](https://futuretracker.ethantam.dev), a Netlify site built from `main` (`netlify.toml`) |
 | **Data** | Your own Google Drive (Google sign-in, `drive.file` scope), a Google Sheet through your own Apps Script, or this device (`localStorage` / IndexedDB) |
 | **Run locally** | `npm install && npm run dev`, then open http://localhost:5173 (add `?demo` for demo data) |
-| **Source** | [gitlab.com/eatentam/futuretracker](https://gitlab.com/eatentam/futuretracker). Read-only mirror: [github.com/Ethosan/futuretracker](https://github.com/Ethosan/futuretracker), which GitLab updates on every push. The repository keeps its first name, `futuretracker` |
+| **Source** | [Floe on GitLab](https://gitlab.com/eatentam/futuretracker). Read-only mirror: [Floe on GitHub](https://github.com/Ethosan/futuretracker), which GitLab updates on every push |
 
 Settings (names only): `VITE_GOOGLE_CLIENT_ID` (optional), the Google OAuth client ID. Without it the build uses the ID the live site has always used. Its authorised JavaScript origins in Google Cloud Console must include `https://floe.ethantam.dev`, or Google sign-in is refused there.
 
-> **About the name.** Floe was called Trade Journal, then FutureTracker. Your Google Sheet is still named "Trade Journal", because the app finds it by that name. "This device only" trades belong to the address they were saved at, so move them yourself: at the older address, export the trades CSV and the backup from Settings; at the new one, import the CSV in the classic view's trade log and choose **Restore accounts and payouts** in Settings.
+> **About the name.** Your Google Sheet is still named "Trade Journal", because the app finds it by that name. "This device only" trades belong to the address they were saved at, so move them yourself: at the older address, export the trades CSV and the backup from Settings; at the new one, import the CSV in the classic view's trade log and choose **Restore accounts and payouts** in Settings.
 
 > **About this source.** The original source was only on GitHub, and that account was suspended in October 2026. This code was rebuilt on 19 Oct 2026 from the live site's built files. The account came back on 28 Oct 2026, and the original source is now kept on the tag [`archive/github-main-2026-10-17`](https://gitlab.com/eatentam/futuretracker/-/tree/archive/github-main-2026-10-17) for reference; `main` (this rebuild) is the one to work on. The names, comments and file layout are new, but the behaviour is the same: the rebuilt app was checked against the live one in demo mode, screen by screen (139 screens, including charts pixel for pixel, logging a trade, and the first-run setup screen), with no differences.
 

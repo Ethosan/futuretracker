@@ -211,7 +211,7 @@ export function setupHistory({ $, state, enabled, getStore, render, toast }) {
     cancel.scrollIntoView({ block: "nearest" });
     try {
       const outcome = await navigator.locks.request(
-        "futuretracker-import",
+        "floe-import",
         () =>
           writeHistory(
             store,

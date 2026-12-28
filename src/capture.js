@@ -149,7 +149,7 @@ export function setupCapture(setAccount, render) {
   async function save(items, skipped = 0) {
     if (!enabled()) throw Error("Wait for your journal to load.");
     const store = getStore();
-    await navigator.locks.request("futuretracker-import", async () => {
+    await navigator.locks.request("floe-import", async () => {
       if (store !== getStore()) throw Error("Journal changed. Reconnect.");
       const existing = new Set(state.trades.map((t) => t.id));
       if (store.kind === "local")

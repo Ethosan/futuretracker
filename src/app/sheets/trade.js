@@ -105,6 +105,7 @@ export function openTradeSheet(existing = null, preset = {}) {
 
   const body = document.createElement("form");
   body.noValidate = true;
+  body.className = "trade-entry";
   body.innerHTML = `
     <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
     ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>Filled in from your screenshot. Check each number before you save.</span></p>` : ""}
@@ -118,6 +119,7 @@ export function openTradeSheet(existing = null, preset = {}) {
       <div class="field"><label for="tf-qty">Contracts</label><div class="stepper"><button type="button" data-step="-1" aria-label="One fewer">−</button><input id="tf-qty" name="contracts" inputmode="numeric" value="${esc(t?.contracts || recent.contracts || 1)}" ${hasLegs ? "readonly" : ""}><button type="button" data-step="1" aria-label="One more">+</button></div></div>
       <div class="field"><label for="tf-entry">Entry</label><input id="tf-entry" name="entry" inputmode="decimal" placeholder="Price" value="${esc(t?.entry || "")}" ${hasLegs ? "readonly" : ""}></div>
       <div class="field"><label for="tf-exit">Exit</label><input id="tf-exit" name="exit" inputmode="decimal" placeholder="Price" value="${esc(t?.exit || "")}" ${hasLegs ? "readonly" : ""}></div>
+      <div class="field"><label for="tf-stop">Stop</label><input id="tf-stop" name="stop" placeholder="Add to calculate R" inputmode="decimal" value="${esc(t?.stop || "")}"></div>
     </div>
     <div class="form-group" data-pnlonly ${pnlOnly ? "" : "hidden"}>
       <div class="field"><label for="tf-pnl">Net P&amp;L</label><input id="tf-pnl" name="netPnl" inputmode="decimal" placeholder="−125" value="${esc(pnlOnly && t ? t.netPnl : "")}"></div>
@@ -143,7 +145,6 @@ export function openTradeSheet(existing = null, preset = {}) {
         <div class="field"><label for="tf-session">Session</label><select id="tf-session" name="session"><option value="">Auto</option>${SESSIONS.map((x) => `<option ${t?.session === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
       </div>
       <div class="form-group" data-prices2 ${pnlOnly ? "hidden" : ""}>
-        <div class="field"><label for="tf-stop">Stop</label><input id="tf-stop" name="stop" inputmode="decimal" value="${esc(t?.stop || "")}"></div>
         <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" value="${esc(t?.target || "")}"></div>
         <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
       </div>
@@ -253,6 +254,18 @@ export function openTradeSheet(existing = null, preset = {}) {
       e.preventDefault();
       addSignal();
     }
+  });
+  // Keep the decimal keyboard open while moving through a fill.
+  const prices = ["entry", "exit", "stop"].map(f);
+  prices.forEach((field, index) => {
+    const next = prices[index + 1];
+    field.enterKeyHint = next ? "next" : "done";
+    field.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      e.preventDefault();
+      if (next) { next.focus(); next.select(); }
+      else field.blur();
+    });
   });
   body.addEventListener("input", update);
   body.addEventListener("change", update);

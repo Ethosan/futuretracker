@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cardFacts } from "../src/app/card.js";
+
+test("trade card uses net P&L and initial risk without including private fields", () => {
+  const facts = cardFacts({
+    instrument: "MNQ", dir: "Short", entry: "18200", exit: "18190", stop: "18205",
+    contracts: "2", netPnl: 38, account: "Private", notes: "Private",
+    chart: "https://example.org/private", date: "2026-10-09",
+  }, true);
+  assert.deepEqual(facts, {
+    symbol: "MNQ", caption: "Demo   ·   Short   ·   2026-10-09",
+    entry: 18200, exit: 18190, pnl: "+$38.00", size: "2 contracts", result: "+1.90R",
+  });
+});
+
+test("backtests and P&L-only trades never imply missing prices or risk", () => {
+  const card = cardFacts({ _bt: true, contracts: "1", netPnl: -55, entry: "", exit: "invalid" });
+  assert.equal(card.caption, "Backtest");
+  assert.equal(card.entry, null);
+  assert.equal(card.exit, null);
+  assert.equal(card.size, "1 contract");
+  assert.equal(card.result, "—");
+  assert.equal(card.pnl, "−$55.00");
+});
+
+test("break-even is distinct from missing risk", () => {
+  const t = { instrument: "MNQ", contracts: 1, netPnl: 0, entry: 100, exit: 100 };
+  assert.equal(cardFacts({ ...t, stop: 100 }).result, "—");
+  assert.equal(cardFacts({ ...t, stop: 95 }).result, "0.00R");
+});

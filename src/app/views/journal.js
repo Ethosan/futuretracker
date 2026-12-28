@@ -1,4 +1,5 @@
 // Trades screen, trade rows, the trade view and the one-row filter bar.
+import { openTradeCard } from "../sheets/share.js";
 import { app, setFilters } from "../store.js";
 import { tradingToday } from "../market.js";
 import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries, adherenceOf, groupCopies } from "../analytics.js";
@@ -84,6 +85,7 @@ export function openTradeDetail(id) {
       <div class="v num ${cls(t.netPnl)}">${usd(t.netPnl)}</div>
       <div class="td-sub"><span class="dir ${t.dir === "Short" ? "short" : "long"}">${t.dir === "Short" ? "▼" : "▲"}</span> ${esc(t.instrument || "")}${r != null && isFinite(r) ? ` · <b>${(r >= 0 ? "+" : "") + r.toFixed(2)}R</b>` : ""}${hold != null ? ` · ${esc(duration(hold))}` : ""}</div>
     </div>
+    <button class="btn primary trade-share" data-card>Share trade</button>
     ${tags.length ? `<div class="chips wrap tags">${tags.map((x) => `<span class="chip static">${esc(x)}</span>`).join("")}</div>` : ""}
     ${splitList(t.signals).length ? `<div class="chips wrap tags sig-tags" aria-label="Signals">${splitList(t.signals).map((x) => `<span class="chip static sig">${esc(x)}</span>`).join("")}</div>` : ""}
     ${t.chart && /^https:\/\//.test(t.chart) ? `<a href="${esc(t.chart)}" target="_blank" rel="noopener noreferrer"><img src="${esc(t.chart)}" alt="Chart for this trade" class="td-chart" loading="lazy"></a>` : ""}
@@ -93,7 +95,9 @@ export function openTradeDetail(id) {
       ${text.map(([k, v]) => `<div class="group-label">${esc(k)}</div><div class="card" style="white-space:pre-wrap">${esc(v)}</div>`).join("")}
     </details>
   `;
-  return openSheet({ title: niceDate(t.date), body, cancelLabel: "Close", doneLabel: "Edit", onDone: () => setTimeout(() => openTradeSheet(t), 50) });
+  const detail = openSheet({ title: niceDate(t.date), body, cancelLabel: "Close", doneLabel: "Edit", onDone: () => setTimeout(() => openTradeSheet(t), 50) });
+  detail.querySelector("[data-card]").onclick = () => openTradeCard(t, app.demo);
+  return detail;
 }
 
 export function banners(s) {
