@@ -1,6 +1,6 @@
 import { attachChart } from "../sheets/card-chart.js";
 import { cardFacts } from "../card.js";
-import { drawChart } from "../candles.js";
+import { drawChart, reviewWindow } from "../candles.js";
 // Trades screen, trade rows, the trade view and the one-row filter bar.
 import { openTradeCard } from "../sheets/share.js";
 import { app, journalKey, setFilters } from "../store.js";
@@ -121,6 +121,16 @@ export function openTradeDetail(id) {
     ${week.length ? `<details class="fold"><summary>Week · ${week.filter(x=>adherenceOf(x)==="followed").length} of ${week.length} marked on plan</summary>
       ${week.map(x=>`<button class="item" data-trade="${esc(x.id)}"><span class="wraps">${esc([niceDate(x.date),x.strat,x.emo,x.lesson].filter(Boolean).join(" · "))}</span></button>`).join("")}</details>` : ""}
     <canvas data-review-chart hidden width="1000" height="510" style="width:100%" aria-label="Trade candles"></canvas>
+    <div data-view-tools hidden>
+      <div class="row">
+        <button class="btn small" data-zoom-out aria-label="Zoom out">−</button>
+        <button class="btn small" data-fit>Fit</button>
+        <button class="btn small" data-zoom-in aria-label="Zoom in">+</button>
+        <label><input type="checkbox" data-marks checked> Fills</label>
+        <label hidden><input type="checkbox" data-levels checked> Risk levels</label>
+      </div>
+      <p class="form-note" data-range></p>
+    </div>
     <details class="fold" data-bars hidden></details>
     <p class="form-note" data-chart-note></p>
     <button class="btn primary trade-share" data-card>Share trade</button>
@@ -137,14 +147,51 @@ export function openTradeDetail(id) {
   const timed = timedTrade(t);
   const facts = cardFacts(t, app.demo);
   const canvas = detail.querySelector("[data-review-chart]");
-  attachChart(detail, timed, facts, app.demo ? "demo" : journalKey(), () => {
-    canvas.hidden = !facts.chart || !!app.hideMoney;
-    if (!facts.chart) return;
+  const tools = detail.querySelector("[data-view-tools]");
+  const get = name => tools.querySelector("[data-" + name + "]");
+  const sign = t.dir === "Long" ? 1 : -1;
+  const levels = [Number(t.stop), Number(t.target)].filter((v,i) =>
+    Number.isFinite(v) && v > 0 && (v - facts.entry) * sign * (i ? 1 : -1) > 0);
+  get("levels").parentElement.hidden = !levels.length;
+  let zoom = 1, center, drag;
+  function redraw() {
+    const chart = facts.chart;
+    canvas.hidden = tools.hidden = !chart || !!app.hideMoney;
+    if (canvas.hidden) return;
+    const n = chart.bars.length;
+    const view = reviewWindow(n, zoom, center ?? n / 2);
+    center = view.first + view.count / 2;
+    get("zoom-out").disabled = view.count === n;
+    get("zoom-in").disabled = view.count <= 5;
+    canvas.style.touchAction = view.count < n ? "pan-y" : "auto";
+    canvas.style.cursor = view.count < n ? "grab" : "default";
+    get("range").textContent = [view.count < n ? "Drag to pan" : "Full chart",
+      get("levels").checked && levels.length ? levels.map(v => (v === Number(t.stop) ? "Stop " : "Target ") + v).join(" · ") : ""].filter(Boolean).join(" · ");
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#071220";
     ctx.fillRect(0,0,1000,510);
-    drawChart(ctx, facts.chart, facts, 70, 70, 860, 370);
-  });
+    drawChart(ctx, chart, facts, 70, 70, 860, 370, {
+      ...view, marks:get("marks").checked, direction:t.dir, levels:get("levels").checked ? levels : [],
+    });
+  }
+  function fit() { zoom = 1; center = drag = null; redraw(); }
+  get("fit").onclick = fit;
+  get("zoom-in").onclick = () => { zoom *= 1.5; redraw(); };
+  get("zoom-out").onclick = () => { zoom = Math.max(1,zoom / 1.5); redraw(); };
+  tools.onchange = redraw;
+  canvas.onpointerdown = e => {
+    if (zoom === 1 || !e.isPrimary) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x:e.clientX, center };
+  };
+  canvas.onpointermove = e => {
+    if (!drag) return;
+    const { count } = reviewWindow(facts.chart.bars.length,zoom,center);
+    center = drag.center - (e.clientX - drag.x) * count / (canvas.clientWidth * .86);
+    redraw();
+  };
+  canvas.onlostpointercapture = () => { drag = null; };
+  attachChart(detail, timed, facts, app.demo ? "demo" : journalKey(), fit);
   detail.querySelector("[data-card]").onclick = () => openTradeCard(timed, app.demo);
   return detail;
 }

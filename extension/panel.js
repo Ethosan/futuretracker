@@ -1,7 +1,7 @@
 (() => {
   if (
     globalThis.futurePanel ||
-    !/(^|\.)tradingview\.com$/i.test(location.hostname)
+    !/(^|\.)(?:tradingview|tradovate)\.com$/i.test(location.hostname)
   )
     return;
   globalThis.futurePanel = true;
@@ -12,14 +12,14 @@
   root.innerHTML = `
   <style>
   *{box-sizing:border-box}
-  article{width:min(282px,96vw);max-height:90vh;overflow:auto;background:#111315;color:#f8f8f5;border:1px solid #42464b;border-radius:10px;padding:16px;font:13px/1.4 system-ui;box-shadow:0 12px 48px #16103f33;color-scheme:dark}
+  article{width:min(282px,96vw);max-height:calc(100vh - 12px);overscroll-behavior:contain;overflow:auto;background:#111315;color:#f8f8f5;border:1px solid #42464b;border-radius:10px;padding:16px;font:13px/1.4 system-ui;box-shadow:0 12px 48px #16103f33;color-scheme:dark}
   header,section,footer{display:flex;gap:8px;align-items:center}
   header{touch-action:none;cursor:move;font-weight:700;letter-spacing:-.4px;font-size:15px}
   header span{color:#7cc0ff}
   button,input,select{font:600 13px system-ui;border:1px solid #494c4f;background:#1c1f22;color:#f8f8f5;border-radius:5px;padding:8px;width:100%}
   button{cursor:pointer;transition:background .15s}
   button:hover{filter:brightness(.94)}
-  header button,figure button{margin-left:auto;width:28px;border:none;background:#27292d;padding:4px}
+  header button,figure #remove{margin-left:auto;width:28px;border:none;background:#27292d;padding:4px}
   section{margin-top:12px}
   section>*{flex:1;min-width:0}
   label{color:#bdc0c7;font-size:11px;font-weight:500}
@@ -32,17 +32,23 @@
   aside{background:#313338;height:6px;border-radius:8px;overflow:hidden}
   #send{margin-top:15px;background:#0b6fe8;border:none;color:#fff;padding:11px}
   figure{position:relative;margin:12px 0 0}
-  figure button{position:absolute;top:6px;right:6px}
+  figure #remove{position:absolute;top:6px;right:6px}
   img{width:100%;display:block;max-height:120px;object-fit:contain;background:#292b2e;border-radius:8px}
+  #fold{margin-left:auto}#close{margin-left:0}
+  article.compact{width:178px;padding:9px 12px}
+  article.compact>:not(header){display:none}
+  #edit{margin-top:6px;color:#9ed1ff}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9ed1ff}
+  @media(prefers-reduced-motion:reduce){button{transition:none}}
   </style>
   <article aria-label="Floe journal">
-  <header><span>⠿</span> Floe <button id="close" aria-label="Close panel">×</button></header>
+  <header><span>⠿</span> Floe <button id="fold" aria-label="Collapse panel" aria-expanded="true">−</button><button id="close" aria-label="Close panel">×</button></header>
   <section><button id="Long">Long</button><button id="Short">Short</button></section>
   <section><label>Instrument<select id="instrument"><option>MNQ</option><option>MES</option><option>MGC</option><option>M2K</option><option>MYM</option><option>MCL</option><option>NQ</option><option>ES</option><option>GC</option><option>RTY</option><option>YM</option><option>CL</option><option>SI</option><option>XAUUSD</option></select></label><label>Qty<input type="number" id="contracts" min="1" required value="1"></label></section>
   <section><label>Entry<input id="entry" type="number" min="0.01" step=".005"></label><label>Exit<input id="exit" type="number" min="0.01" step=".005"></label></section>
   <section><label>Stop<input id="stop" type="number" min="0.01" step=".005"></label><label>Target<input id="target" type="number" min="0.01" step=".005"></label></section>
   <footer>Risk / reward <b aria-live="polite">—</b></footer><aside></aside>
-  <figure hidden><img alt="Visible tab preview"><button id="remove" aria-label="Remove snapshot">×</button></figure>
+  <figure hidden><img alt="Visible tab preview"><button id="remove" aria-label="Remove snapshot">×</button><button id="edit">Edit snapshot</button></figure>
   <button id="send">Review in journal ↗</button>
   </article>`;
   const $ = (selector) => root.querySelector(selector);
@@ -106,11 +112,38 @@
   };
   handle.onlostpointercapture = () => (handle.onpointermove = null);
   function preview(value) {
+    if (!value) { original = annotations = null; }
     shot = value;
     $("figure").hidden = !shot;
     if (shot) $("img").src = shot;
     else $("img").removeAttribute("src");
   }
+  let editor, original, annotations;
+  function annotate() {
+    if (!shot || editor) return;
+    editor = globalThis.floeOverlay(root, original || shot, annotations, (result, state) => {
+      editor = null;
+      if (result) { annotations = state; preview(result); }
+      fit();
+    });
+  }
+  function fit() {
+    if (!host.isConnected) return;
+    if (host.offsetLeft + host.offsetWidth > innerWidth) {
+      host.style.right = "auto";
+      host.style.left = Math.max(0, innerWidth - host.offsetWidth) + "px";
+    }
+    host.style.top = Math.max(0, Math.min(host.offsetTop, innerHeight - host.offsetHeight)) + "px";
+  }
+  window.addEventListener("resize", fit);
+  $("#fold").onclick = () => {
+    const compact = $("article").classList.toggle("compact");
+    $("#fold").textContent = compact ? "+" : "−";
+    $("#fold").setAttribute("aria-label", compact ? "Expand panel" : "Collapse panel");
+    $("#fold").setAttribute("aria-expanded", String(!compact));
+    fit();
+  };
+  $("#edit").onclick = annotate;
   $("#remove").onclick = () => preview(null);
   $("#close").onclick = () => {
     host.remove();
@@ -138,6 +171,7 @@
   };
   chrome.runtime.onMessage.addListener((msg, _, reply) => {
     if (msg.hideForSnapshot && host.isConnected) {
+      if (editor) { reply("editing"); return; }
       host.style.visibility = "hidden";
       setTimeout(() => (host.style.visibility = "visible"), 2500);
       requestAnimationFrame(() => requestAnimationFrame(() => reply(true)));
@@ -146,12 +180,14 @@
     if (!msg.showPanel) return;
     host.style.visibility = "visible";
     if (!host.isConnected) document.documentElement.append(host);
-    if (msg.shot) preview(msg.shot);
-    if (host.offsetLeft + host.offsetWidth > innerWidth)
-      host.style.left = Math.max(0, innerWidth - host.offsetWidth) + "px";
-    host.style.top =
-      Math.max(0, Math.min(host.offsetTop, innerHeight - host.offsetHeight)) +
-      "px";
+    if (msg.shot && !editor) {
+      if ($("article").classList.contains("compact")) $("#fold").click();
+      original = msg.shot;
+      annotations = null;
+      preview(msg.shot);
+      annotate();
+    }
+    fit();
     $("#send").textContent = "Review in journal ↗";
     update();
     reply(true);

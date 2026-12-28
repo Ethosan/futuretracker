@@ -123,6 +123,8 @@ Blank dates include all supplied history. Both bounds use inclusive device-local
 
 ### Floe browser extension
 
+[Download Floe Recorder and check installation](https://floejournal.com/extension) in a desktop Chromium browser. Version 0.9 adds a collapsible live risk panel and a frozen snapshot editor on TradingView and Tradovate. Choose Annotate from the popup, place entry and exit marks, add notes or set the entry, stop and target of a risk zone. Zoom and pan to inspect details. Use Objects to move, hide or remove marks. Reopen Edit snapshot in the same panel to revise them before sending. Save PNG exports the whole capture with visible marks. Attach flattens visible marks into the local draft image. Marks are manual and never create executions. Review the full tab for sensitive information before exporting.
+
 **Matched fills (Recorder 0.8+)**. Export a single account’s Tradovate Performance CSV, then open **Review a trade CSV** in the extension. Choose a stable account label and the report’s time zone. Check the exact contracts, prices and dates before queuing selected pairs. The preview runs locally. Queued trades can be delivered immediately to a receiving journal in the same browser profile, including a connected cloud or sheet journal. The CSV itself stays on the device.
 
 Each buy/sell fill pair becomes one record. A position with partial fills can produce several records. Reported dollar P&L may exclude fees. Use the same source and account label for repeat files. Different sources have separate identities, so avoid importing the same trades through multiple platforms. Other USD reports can use the paired CSV columns shown in the extension. Missing expiries, equal timestamps and ambiguous local times require review in the source report.

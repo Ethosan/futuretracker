@@ -140,8 +140,8 @@ async function init() {
   const status = document.querySelector("#status");
   document.querySelector("#version").textContent =
     "v" + chrome.runtime.getManifest().version;
-  if (/^https:\/\/(?:[\w-]+\.)*tradingview\.com\//i.test(tab.url)) {
-    status.textContent = "TradingView";
+  if (/^https:\/\/(?:[\w-]+\.)*(?:tradingview|tradovate)\.com\//i.test(tab.url)) {
+    status.textContent = new URL(tab.url).hostname.endsWith("tradovate.com") ? "Tradovate" : "TradingView";
     document.querySelector("#chart").hidden = false;
     for (const id of ["panel", "snapshot"])
       document.getElementById(id).onclick = async () => {
@@ -155,9 +155,13 @@ async function init() {
           };
           await check();
           if (id === "snapshot") {
-            await chrome.tabs
+            const hidden = await chrome.tabs
               .sendMessage(tab.id, { hideForSnapshot: true })
               .catch(() => false);
+            if (hidden === "editing") {
+              status.textContent = "Finish editing the current snapshot first.";
+              return;
+            }
             await check();
           }
           const shot =
@@ -169,11 +173,11 @@ async function init() {
               : null;
           await check();
           const target = { tabId: tab.id };
-          await chrome.scripting.executeScript({ target, files: ["panel.js"] });
+          await chrome.scripting.executeScript({ target, files: ["overlay.js", "panel.js"] });
           await chrome.tabs.sendMessage(tab.id, { showPanel: true, shot });
           window.close();
         } catch {
-          status.textContent = "Reopen on an active TradingView chart.";
+          status.textContent = "Reopen on an active chart tab.";
         }
       };
     return;
@@ -186,9 +190,7 @@ async function init() {
       ? await chrome.tabs
           .sendMessage(tab.id, "journalStatus")
           .catch(() => "Refresh the journal to connect.")
-      : /^https:\/\/(?:[\w-]+\.)*tradovate\.com\//i.test(tab.url)
-        ? "Tradovate · Export Performance as CSV, then review your fills below."
-        : "Open TradingView or TradeSystem for tab capture.";
+      : "Open TradingView or Tradovate for chart tools, or TradeSystem for capture.";
     return;
   }
   const origin = new URL(tab.url).origin;

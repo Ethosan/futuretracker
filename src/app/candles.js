@@ -106,27 +106,50 @@ export function chartFor(trade, data) {
     exitOffset: (timestamp(trade.exitAt) - first) / step - exit - .5 };
 }
 
-export function drawChart(c, chart, facts, x, y, w, h) {
+// Only journal review supplies a viewport. Card exports always keep the full chart.
+export function reviewWindow(length, zoom, center) {
+  const count = Math.min(length, Math.max(5, Math.ceil(length / zoom)));
+  return { count, first: Math.max(0, Math.min(length - count, center - count / 2)) };
+}
+
+export function drawChart(c, chart, facts, x, y, w, h, view = {}) {
   const { bars, entry, exit } = chart;
   const recorded = bars.filter(Boolean);
-  const high = Math.max(...recorded.map(b => b.h)), low = Math.min(...recorded.map(b => b.l));
-  const px = i => x + (i + .5) * w / bars.length;
+  const { count = bars.length, first = 0, levels = [] } = view;
+  const high = Math.max(...recorded.map(b => b.h), ...levels);
+  const low = Math.min(...recorded.map(b => b.l), ...levels);
+  const px = i => x + (i + .5 - first) * w / count;
   const py = price => y + h * (high === low ? .5 : (high - price) / (high - low));
-  const size = Math.min(20, w / bars.length * .67);
+  const size = Math.min(20, w / count * .67);
   c.save();
   c.fillStyle = "rgba(4,11,23,.52)";
   c.beginPath();
   c.roundRect(x - 16, y - 45, w + 32, h + 90, 18);
   c.fill();
+  c.save();
+  c.beginPath();
+  c.rect(x, y - 2, w, h + 4);
+  c.clip();
+  const start = px(entry + (chart.entryOffset || 0));
+  const end = px(exit + (chart.exitOffset || 0));
+  for (const level of levels) {
+    const win = (level > facts.entry) === (view.direction === "Long");
+    c.fillStyle = win ? "#46ffbf33" : "#ff748733";
+    c.fillRect(start, py(facts.entry), end - start, py(level) - py(facts.entry));
+    c.fillStyle = win ? "#46ffbf" : "#ff7487";
+    c.fillRect(start, py(level), end - start, 2);
+  }
   bars.forEach((b,i) => {
     if (!b) return;
     c.fillStyle = b.c >= b.o ? "#46ffbf" : "#ff7487";
     c.fillRect(px(i) - 1.3, py(b.h), 2.6, Math.max(2, py(b.l) - py(b.h)));
     c.fillRect(px(i) - size / 2, py(Math.max(b.o,b.c)), size, Math.max(3, Math.abs(py(b.o) - py(b.c))));
   });
-  for (const [i,price,side] of [[entry,facts.entry,"Entry"],[exit,facts.exit,"Exit"]]) {
+  c.restore();
+  if (view.marks !== false) for (const [i,price,side] of [[entry,facts.entry,"Entry"],[exit,facts.exit,"Exit"]]) {
     const shift = (side === "Entry" ? chart.entryOffset : chart.exitOffset) || 0;
-    const mark = Math.max(x, Math.min(x + w, px(i + shift)));
+    const mark = px(i + shift);
+    if (mark < x || mark > x + w) continue;
     const top = (side === "Entry") === (facts.entry > facts.exit);
     const edge = top ? y - 21 : y + h + 23;
     c.strokeStyle = "#fff";

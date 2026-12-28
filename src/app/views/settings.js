@@ -136,6 +136,7 @@ export function renderSettings(root, arg) {
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Take trades from the extension</div><div class="meta">${esc(receiverText())}</div></div>
         <input type="checkbox" class="toggle" data-receive aria-label="Take trades from the extension" ${receiver.wanted ? "checked" : ""} ${app.demo ? "disabled" : ""}></div>
+      <a class="item" href="https://floejournal.com/extension" target="_blank" rel="noopener"><div class="grow"><div class="title">Download Floe Recorder</div><div class="meta">Desktop browser setup and installation check</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="/classic.html?connect=extension#trade-log"><div class="grow"><div class="title">Set up the extension or import history</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
     </div>
