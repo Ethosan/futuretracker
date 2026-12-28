@@ -75,7 +75,7 @@ export const FIRM_DESIGNS = {
 export const BRAND_DOMAINS = {
   topstep: "topstep.com", apex: "apextraderfunding.com", tpt: "takeprofittrader.com",
   mffu: "myfundedfutures.com", ftmo: "ftmo.com", the5ers: "the5ers.com",
-  fundednext: "fundednext.com", fundingpips: "fundingpips.com", breakout: "breakoutprop.com",
+  fundednext: "fundednext.com", "fundednext-futures": "helpfutures.fundednext.com", fundingpips: "fundingpips.com", breakout: "breakoutprop.com",
   "n-ftmo": "ftmo.com", "n-apex": "apextraderfunding.com", "n-apex-trader-funding": "apextraderfunding.com",
   "n-breakout": "breakoutprop.com", "n-breakout-prop": "breakoutprop.com",
   tradeify: "tradeify.co", "n-tradeify": "tradeify.co",

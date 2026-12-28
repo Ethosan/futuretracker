@@ -35,6 +35,18 @@ data class Rules(
     val payoutPct: Double? = null,
     /** False when the record has no payoutPct at all (older accounts), which the engine fills from the plan. */
     val hasPayoutPct: Boolean = true,
+    val hasGuard: Boolean = false,
+    val minBalance: Double? = null,
+    val intervalDays: Double? = null,
+    val raisedDll: Double? = null,
+    val raiseAt: Double? = null,
+    val holdSeconds: Double? = null,
+    val holdShare: Double? = null,
+    val cycleGoal: Double? = null,
+    val dailyProfitCap: Double? = null,
+    val strictConsistency: Boolean = false,
+    val softDaily: Boolean = false,
+    val lockOnRequest: Boolean = false,
     val maxPayouts: Double? = null,
     val lifetimeCap: Double? = null,
     val split: String = "",
@@ -75,6 +87,8 @@ data class Trade(
     val netPnl: Double = 0.0,
     val entryTime: String = "",
     val exitTime: String = "",
+    val entryAt: String = "", val exitAt: String = "",
+    val excluded: Boolean = false, val uncertainHold: Boolean = false,
 )
 
 data class Txn(val id: String, val accountId: String = "", val type: String = "", val amount: Double = 0.0, val date: String = "", val pending: Boolean = false)
@@ -111,6 +125,8 @@ data class Metrics(
     val lastTrade: String,
     val daily: List<Pair<String, Double>>,
     val hints: List<Hint>,
+    val floorHit: String = "", val dailyHit: Boolean = false,
+    val cycleTarget: Double? = null, val guardLine: String = "",
 )
 
 data class Warning(val kind: String, val level: Int, val text: String, val value: Double?)
@@ -176,6 +192,23 @@ object Presets {
 private val NEVER_LOCKS = Regex("^(never locks in eval|no lock in eval)", RegexOption.IGNORE_CASE)
 
 /** The rules an account is bought under, copied from a plan so later library changes never rewrite history. */
+private fun Rules.guardDefaults(plan: String, size: Double) : Rules {
+    if (hasGuard) return this
+    val tiers = listOf(10000,25000,50000,100000,150000)
+    val i = tiers.indexOf(size.toInt())
+    return when {
+        plan == "tradeify-growth-gauntlet" && i >= 0 -> copy(
+            minBalance = listOf(11000,26500,53000,104500,156500)[i].toDouble(),
+            raisedDll = listOf(600,1000,2000,3000,5000)[i].toDouble(),
+            raiseAt = Math.round(size*1.06).toDouble(), softDaily = true, lockOnRequest = true,
+            intervalDays = 3.0, holdSeconds = 10.0, holdShare = 50.0)
+        plan == "apex-eval" && i > 0 -> copy(strictConsistency = true, consistency = consistency ?: 50.0,
+            minBalance = size+i*1000+600)
+        plan == "fundednext-futures-rapid-pro" -> copy(cycleGoal = 500.0, intervalDays = 3.0)
+        else -> this
+    }
+}
+
 fun rulesFromPreset(firmId: String, planId: String, size: Double?): AccountRules {
     val plan = Presets.plan(firmId, planId)
     val s = plan?.sizes?.find { it.size == size }
@@ -199,7 +232,7 @@ fun rulesFromPreset(firmId: String, planId: String, size: Double?): AccountRules
             minPayout = f?.minPayout, payoutCap = f?.payoutCap, payoutPct = payoutPctFrom(f?.rules), maxPayouts = f?.maxPayouts,
             lifetimeCap = f?.lifetimeCap, split = f?.split ?: "", maxContracts = if (f?.reviewPayout == true) "" else s.maxContracts ?: "",
             reviewPayout = f?.reviewPayout == true, lockOnPayout = f?.lockOnPayout == true,
-        ),
+        ).guardDefaults(planId, s.size),
         price = s.price, resetFee = s.resetFee, activationFee = s.activationFee, planType = plan.type,
     )
 }
@@ -251,7 +284,7 @@ fun rulesFor(a: Account, phase: String = currentPhase(a)): Rules {
     var out = r
     if (phase == "eval" && r.lockFloor != null && r.lockFloor == r.start.orZero() + 100 && fresh.eval.lockFloor == null && r.dd == fresh.eval.dd) out = out.copy(lockFloor = null)
     if (phase != "eval" && !out.hasPayoutPct) out = out.copy(payoutPct = fresh.funded.payoutPct, hasPayoutPct = true)
-    return out
+    return if (phase == "funded") out.guardDefaults(a.plan,a.size) else out
 }
 
 /** The day the current phase started; trades and payouts before it do not count toward its rules. */
@@ -267,86 +300,141 @@ fun tradesForAccount(a: Account, trades: List<Trade>) = trades.filter { it.accou
 /** Balance, drawdown floor, daily loss room, target progress and payout readiness, from closed trades. */
 fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: String): Metrics {
     val phase = currentPhase(a)
-    val r = rulesFor(a, phase)
-    val start = r.start.takeIf { it.set() || (r.reviewPayout && it == 0.0) } ?: a.size.takeIf { it != 0.0 } ?: 0.0
+    val original = rulesFor(a, phase)
+    val start = original.start.takeIf { it.set() || (original.reviewPayout && it == 0.0) } ?: a.size.takeIf { it != 0.0 } ?: 0.0
     val from = phaseStart(a)
     val trades = tradesForAccount(a, allTrades)
         .filter { from.isEmpty() || it.date >= from }
         .sortedBy { it.date + it.exitTime.ifEmpty { it.entryTime } }
     val payouts = txns.filter { it.accountId == a.id && it.type == "Payout" && !it.pending && (from.isEmpty() || it.date >= from) }.sortedBy { it.date }
+    val r = if (a.plan == "fundednext-futures-rapid-pro" && payouts.size >= 3 &&
+        original.payoutCap == rulesFromPreset(a.firm,a.plan,a.size).funded.payoutCap) {
+        original.copy(payoutCap = mapOf(25000 to 850.0,50000 to 1250.0,100000 to 2500.0)[a.size.toInt()] ?: original.payoutCap)
+    } else original
     val lastPayout = payouts.lastOrNull()?.date ?: ""
 
     val days = LinkedHashMap<String, Double>()
     for (t in trades) days[t.date] = (days[t.date] ?: 0.0) + t.netPnl
     val dayList = days.entries.map { it.key to it.value }.sortedBy { it.first }
 
-    // Walk the days for the trailing floor. Intraday uses closed-trade equity, which is an approximation.
+    val payments = txns.filter { it.accountId == a.id && it.type == "Payout" && (from.isEmpty() || it.date >= from) }
+    val dd = r.dd.orZero()
+    val limit = r.lockFloor
     var balance = start
     var peak = start
-    var payIdx = 0
-    val dd = r.dd.orZero()
-    val lockFloor = r.lockFloor
-    fun floorFrom(pk: Double): Double {
-        var f = pk - dd
-        if (lockFloor != null) f = min(f, lockFloor)
-        return max(f, start - dd)
+    var currentFloor = if (dd > 0) start - dd else null
+    var lowestRoom = dd.takeIf { it > 0 }
+    var floorHit = ""
+    var dailyHit = false
+    var locked = false
+    var raised = false
+    fun cents(v: Double) = Math.round(v * 100) / 100.0
+    fun inspect(date: String) {
+        val room = cents(balance - (currentFloor ?: return))
+        lowestRoom = min(lowestRoom ?: room, room)
+        if (room <= 0 && floorHit.isEmpty()) floorHit = date
     }
-    var floor: Double? = if (dd != 0.0) start - dd else null
-    var lowestRoom: Double? = if (dd != 0.0) dd else null
-    if (dd != 0.0) {
-        for ((date, pnl) in dayList) {
-            while (payIdx < payouts.size && payouts[payIdx].date <= date) balance -= payouts[payIdx++].amount
-            if (r.ddType == "intraday") {
-                for (t in trades.filter { it.date == date }) {
-                    balance += t.netPnl
-                    peak = max(peak, balance)
-                    floor = max(floor!!, floorFrom(peak))
-                    lowestRoom = min(lowestRoom!!, balance - floor)
-                }
-            } else {
-                balance += pnl
-                lowestRoom = min(lowestRoom!!, balance - floor!!)
-                if (r.ddType != "static") {
-                    peak = max(peak, balance)
-                    floor = max(floor, floorFrom(peak))
-                }
-            }
+    fun trail() {
+        peak = max(peak, balance)
+        if (!locked && r.ddType != "static") currentFloor = currentFloor?.let { max(it, min(limit ?: Double.MAX_VALUE, cents(peak - dd))) }
+    }
+    val fills = trades.groupBy { it.date }
+    val paid = payments.groupBy { it.date }
+    for (date in (fills.keys + paid.keys).sorted()) {
+        val open = balance
+        val dayLimit = if (raised) r.raisedDll else r.dll
+        for (t in fills[date].orEmpty()) {
+            balance = cents(balance + t.netPnl)
+            if (r.ddType == "intraday") trail()
+            if (date == today && dayLimit.set() && cents(balance-open) <= -dayLimit!!) dailyHit = true
+            inspect(date)
         }
-        while (payIdx < payouts.size) balance -= payouts[payIdx++].amount
-    } else {
-        balance = start + trades.sumOf { it.netPnl } - payouts.sumOf { it.amount }
+        if (date < today) {
+            trail()
+            if (r.raiseAt != null && r.raisedDll != null && balance >= r.raiseAt) raised = true
+        }
+        for (p in paid[date].orEmpty()) {
+            if (dd > 0 && limit != null && (r.lockOnRequest || (!p.pending && r.lockOnPayout))) {
+                locked = true
+                currentFloor = limit
+            }
+            if (!p.pending) balance = cents(balance - p.amount)
+        }
+        inspect(date)
     }
-    if (r.lockOnPayout && payouts.isNotEmpty() && lockFloor != null && dd != 0.0) floor = lockFloor
+    val floor = currentFloor
     val pnl = trades.sumOf { it.netPnl }
     val todayPnl = days[today] ?: 0.0
-    val bestDay = dayList.filter { it.second > 0 }.fold(0.0) { m, d -> max(m, d.second) }
-    val consistency = if (pnl > 0 && bestDay != 0.0) bestDay / pnl * 100 else null
     val since = dayList.filter { lastPayout.isEmpty() || it.first > lastPayout }
-    val cyclePnl = since.sumOf { it.second }
+    val cyclePnl = cents(since.sumOf { it.second })
+    val bestDay = cents((if (phase == "funded") since else dayList).fold(0.0) { m,d -> max(m,d.second) })
+    val basis = if (phase == "funded") cyclePnl else pnl
+    val consistency = if (basis > 0 && bestDay > 0) bestDay / basis * 100 else null
     // A winning day is one at or above the firm's minimum, or any green day when the plan sets none.
     val winDays = if (r.winningDayMin.set()) since.count { it.second >= r.winningDayMin!! } else since.count { it.second > 0 }
 
     val room = floor?.let { balance - it }
-    val dll = r.dll.takeIf { it.set() }
+    val dll = (if (raised) r.raisedDll else r.dll).takeIf { it.set() }
     val target = r.target.takeIf { it.set() }
     val minDays = r.minDays.takeIf { it.set() }
     val consistencyLimit = r.consistency.takeIf { it.set() }
+    val consistent = consistencyLimit == null || consistency == null ||
+        (if (r.strictConsistency) consistency < consistencyLimit else consistency <= consistencyLimit + 1e-10)
+    val raw = if (consistencyLimit == null) 0.0 else bestDay * 100 / consistencyLimit
+    fun up(n: Double) = kotlin.math.ceil(n*100 - 1e-7)/100
+    val consistencyGoal = if (r.strictConsistency && raw > 0) (kotlin.math.floor(raw*100+1e-7)+1)/100 else up(raw)
+    val goal = cents(maxOf(0.0, r.cycleGoal.orZero(), consistencyGoal,
+        up(r.minPayout.orZero() / (if (r.payoutPct.set()) r.payoutPct!!/100 else 1.0)),
+        if (r.minBalance.set()) r.minBalance!!-balance+cyclePnl else 0.0))
+    val remaining = cents(max(0.0,goal-cyclePnl))
+    val pending = payments.any { it.pending }
+    val exhausted = (r.maxPayouts.set() && payouts.size >= r.maxPayouts!!) ||
+        (r.lifetimeCap.set() && payouts.sumOf { it.amount }+r.minPayout.orZero() > r.lifetimeCap!!)
+    val cycle = trades.filter { it.date > lastPayout }
+    val holds = cycle.map { t -> runCatching {
+        java.time.Duration.between(java.time.Instant.parse(t.entryAt),java.time.Instant.parse(t.exitAt)).toMillis()
+    }.getOrNull() }
+    val timed = r.holdSeconds.set() && r.holdShare.set()
+    val profit = cycle.sumOf { max(it.netPnl,0.0) }
+    val unknown = timed && (cycle.isEmpty() || cycle.any { it.excluded || it.uncertainHold } || holds.any { it == null || it < 0 })
+    val longTrades = if (!timed || unknown) emptyList() else cycle.filterIndexed { i,_ -> holds[i]!! > r.holdSeconds!!*1000 }
+    val tooShort = timed && !unknown && (longTrades.size*100.0/cycle.size <= r.holdShare!! ||
+        (profit > 0 && longTrades.sumOf { max(it.netPnl,0.0) }*100/profit <= r.holdShare))
+    val cooling = r.intervalDays.set() && lastPayout.isNotEmpty() &&
+        java.time.LocalDate.parse(lastPayout).plusDays(r.intervalDays!!.toLong()).toString() > today
+    val blocked = pending || exhausted || remaining > 0 || cyclePnl <= 0 || !consistent || cooling || tooShort ||
+        (r.minDays.set() && winDays < r.minDays!!) || (r.dailyProfitCap.set() && since.any { it.second > r.dailyProfitCap!! })
+    val incomplete = r.reviewPayout || (r.intervalDays.set() && lastPayout.isEmpty()) || cycle.isEmpty() ||
+        (!r.minDays.set() && !r.minBalance.set() && !r.minPayout.set()) || unknown || (timed && profit <= 0) ||
+        (lastPayout.isNotEmpty() && days.containsKey(lastPayout))
+    val guardState = when {
+        phase != "funded" -> ""
+        floorHit.isNotEmpty() -> "Check drawdown"
+        dailyHit -> if (r.softDaily) "Soft limit hit" else "Daily limit hit"
+        exhausted -> "Payout limit reached"
+        pending -> "Payout pending"
+        blocked -> "Payout restricted"
+        incomplete -> "Unverified"
+        else -> ""
+    }
+    val guardLine = if (guardState.isEmpty() || pending || exhausted || remaining == 0.0) guardState else "${money(remaining)} to payout target"
     val hints = mutableListOf<Hint>()
     val m = Metrics(
-        phase = phase, rules = r, start = start, from = from, trades = trades.size, pnl = pnl, balance = balance, floor = floor,
+        phase = phase, rules = r, start = start, from = from, trades = trades.count { !it.excluded }, pnl = pnl, balance = balance, floor = floor,
         room = room,
         roomPct = if (floor != null && dd != 0.0) ((balance - floor) / dd).coerceIn(0.0, 1.0) else null,
-        lowestRoom = lowestRoom, todayPnl = todayPnl, dll = dll, dllRoom = dll?.let { it + min(0.0, todayPnl) },
+        lowestRoom = lowestRoom, todayPnl = todayPnl, dll = dll, dllRoom = dll?.let { if (dailyHit) 0.0 else it + min(0.0, todayPnl) },
         target = target, targetPct = target?.let { max(0.0, pnl / it) }, tradingDays = dayList.size, minDays = minDays,
         bestDay = bestDay, consistency = consistency, consistencyLimit = consistencyLimit,
-        consistencyOk = if (consistencyLimit != null) consistency == null || consistency <= consistencyLimit else true,
+        consistencyOk = consistent, floorHit = floorHit, dailyHit = dailyHit, guardLine = guardLine,
+        cycleTarget = goal.takeIf { phase == "funded" },
         payouts = payouts.size, paidOut = payouts.sumOf { it.amount }, cyclePnl = cyclePnl, winDays = winDays,
         lastTrade = trades.lastOrNull()?.date ?: "", daily = dayList, hints = hints,
     )
-    if (a.status in ACTIVE && m.room != null && m.room <= 0 && m.trades > 0) hints += Hint("breach", "Balance is at or below the drawdown floor.")
-    if (a.status == "eval" && m.target != null && m.pnl >= m.target && (m.minDays == null || m.tradingDays >= m.minDays) && m.consistencyOk)
+    if (a.status in ACTIVE && m.room != null && m.room <= 0 && m.tradingDays > 0) hints += Hint("breach", "Balance is at or below the drawdown floor.")
+    if (a.status == "eval" && m.target != null && floorHit.isEmpty() && !dailyHit && m.pnl >= m.target && (m.minDays == null || m.tradingDays >= m.minDays) && m.consistencyOk)
         hints += Hint("passed", "Profit target reached with the minimum days.")
-    if (a.status == "funded" && payoutEligible(r, cyclePnl, winDays)) hints += Hint("payout", "Looks eligible for a payout request.")
+    if (a.status == "funded" && guardLine.isEmpty() && payoutEligible(r, cyclePnl, winDays)) hints += Hint("payout", "Looks eligible for a payout request.")
     if (a.status in ACTIVE && m.dllRoom != null && m.dllRoom <= m.dll!! * 0.25) hints += Hint("dll", "Close to today's daily loss limit.")
     return m
 }
@@ -356,7 +444,8 @@ fun payoutProgress(m: Metrics): Double? {
     if (m.phase != "funded" || m.rules.reviewPayout) return null
     val parts = mutableListOf<Double>()
     if (m.minDays != null) parts += m.winDays / m.minDays
-    if (m.rules.minPayout.set()) parts += max(0.0, m.cyclePnl) / m.rules.minPayout!!
+    val goal = m.cycleTarget ?: m.rules.minPayout
+    if (goal.set()) parts += max(0.0, m.cyclePnl) / goal!!
     if (parts.isEmpty()) return null
     return parts.min().coerceIn(0.0, 1.0)
 }
@@ -365,9 +454,10 @@ fun payoutProgress(m: Metrics): Double? {
 fun ruleWarnings(a: Account, m: Metrics): List<Warning> {
     if (a.status !in ACTIVE || a.status == "pending") return emptyList()
     val out = mutableListOf<Warning>()
-    if (m.room != null && m.trades > 0 && m.roomPct != null && m.roomPct <= 0.25)
+    if (m.floorHit.isNotEmpty() && m.room.orZero() > 0) out += Warning("floor",3,"drawdown floor touched on "+m.floorHit+" · verify with firm",m.room)
+    if (m.room != null && m.tradingDays > 0 && m.roomPct != null && m.roomPct <= 0.25)
         out += Warning(if (m.room <= 0) "breach" else "floor", if (m.room <= 0) 3 else 2, if (m.room <= 0) "at the drawdown floor" else "${dollars(m.room)} above the floor", m.room)
-    if (m.dll != null && m.todayPnl < 0 && m.dllRoom!! <= m.dll * 0.3)
+    if (m.dll != null && (m.dailyHit || m.todayPnl < 0) && m.dllRoom!! <= m.dll * 0.3)
         out += Warning("dll", if (m.dllRoom <= 0) 3 else 2, if (m.dllRoom <= 0) "daily loss limit hit" else "${dollars(m.dllRoom)} daily loss left", m.dllRoom)
     if (m.consistencyLimit != null && m.consistency != null && m.tradingDays > 1 && m.consistency >= m.consistencyLimit * 0.85)
         out += Warning("consistency", if (m.consistency > m.consistencyLimit) 2 else 1, "best day ${Math.round(m.consistency)}% of profit, cap ${jsNumber(m.consistencyLimit)}%", m.consistency)
@@ -399,7 +489,19 @@ object Records {
         return Rules(
             start = o.d("start"), target = o.d("target"), dd = o.d("dd"), ddType = o.s("ddType").ifEmpty { "eod" }, lockFloor = o.d("lockFloor"),
             dll = o.d("dll"), consistency = o.d("consistency"), minDays = o.d("minDays"), winningDayMin = o.d("winningDayMin"),
+            minBalance = o.d("minBalance"),
+            intervalDays = o.d("intervalDays"),
+            raisedDll = o.d("raisedDll"),
+            raiseAt = o.d("raiseAt"),
+            holdSeconds = o.d("holdSeconds"),
+            holdShare = o.d("holdShare"),
+            cycleGoal = o.d("cycleGoal"),
+            dailyProfitCap = o.d("dailyProfitCap"),
+            strictConsistency = o.b("strictConsistency"),
+            softDaily = o.b("softDaily"),
+            lockOnRequest = o.b("lockOnRequest"),
             minPayout = o.d("minPayout"), payoutCap = o.d("payoutCap"), payoutPct = o.d("payoutPct"), hasPayoutPct = o.containsKey("payoutPct"),
+            hasGuard = listOf("holdSeconds","strictConsistency","cycleGoal").any { o.containsKey(it) },
             maxPayouts = o.d("maxPayouts"), lifetimeCap = o.d("lifetimeCap"), split = o.s("split"), maxContracts = o.s("maxContracts"),
             reviewPayout = o.b("reviewPayout"), lockOnPayout = o.b("lockOnPayout"),
         )
@@ -423,7 +525,11 @@ object Records {
 
     fun trade(e: JsonElement): Trade {
         val o = e.jsonObject
-        return Trade(o.s("id"), o.s("account"), o.s("date"), o.d("netPnl") ?: 0.0, o.s("entryTime"), o.s("exitTime"))
+        return Trade(o.s("id"), o.s("account"), o.s("date"), o.d("netPnl") ?: 0.0, o.s("entryTime"), o.s("exitTime"), o.s("entryAt"), o.s("exitAt"),
+            excluded = o.s("excludeFromStats") in setOf("true","TRUE","1"),
+            uncertainHold = o.d("netPnl") == null || listOf("entry","exit").any {
+                (((o["legs"] as? JsonObject)?.get(it) as? kotlinx.serialization.json.JsonArray)?.size ?: 0) > 1
+            })
     }
 
     fun txn(e: JsonElement): Txn {
