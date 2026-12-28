@@ -64,56 +64,95 @@ export function initLive(k) {
   paintClock();
   setInterval(paintClock, 1000);
 
-  // ---- Hero: the phone cycles through four screens, with notes that change with it ----
-  const SCREENS = [
-    { src: "/landing/shots/accounts-aurora.webp", alt: "The Accounts screen: accounts grouped by firm, worst news first", notes: [["ok", "Lucid 50K", "Payout progress"], ["blue", "32 MES", "Sample size limit"], ["warn", "2 at risk", "Near the drawdown floor"]] },
-    { src: "/landing/shots/trades-aurora.webp", alt: "The Trades screen: trades by day with copied trades grouped", notes: [["ok", "MNQ long, copied to 3", "+$549, $183 each"], ["warn", "Quick re-entry", "6 min after a loss"], ["blue", "Best day", "+$740 on Aug 12"]] },
-    { src: "/landing/shots/insights-aurora.webp", alt: "The Insights screen: net, win rate, profit factor and the curve", notes: [["ok", "Best session: Asia", "+$53 a trade"], ["warn", "Worst day: Monday", "−$34 a trade"], ["blue", "Profit factor", "1.19 across all time"]] },
-    { src: "/landing/shots/money-aurora.webp", alt: "The Money screen: payouts ready now and in the next two weeks", notes: [["ok", "Paid out", "$2,650 so far"], ["blue", "Upcoming payout", "$145 scheduled"], ["warn", "Spent on fees", "$1,476 across 10 accounts"]] },
+  // Keep the captions and the preview link together with each demo capture.
+  const screens = [
+    ["accounts", "Accounts", "11 active accounts across four firms", [
+      ["ok", "+$1,174 net", "Payouts less fees"],
+      ["blue", "5 funded", "6 in evaluation"],
+      ["warn", "Tradeify 50K", "At the drawdown floor"]]],
+    ["connections", "Connections", "Choose a trading platform to import trades", [
+      ["blue", "Tradovate", "Preview a report"],
+      ["ok", "TopstepX", "API or file import"],
+      ["blue", "Floe Recorder", "Capture closed trades"]]],
+    ["trades", "Trades", "Three MNQ trades on December 28", [
+      ["blue", "129 trades", "Copies grouped"],
+      ["ok", "+$316 pullback", "MNQ at 10:06"],
+      ["warn", "Chased entries", "−$188 combined"]]],
+    ["insights", "Insights", "Equity curve and performance by session", [
+      ["ok", "+$1,479 net", "1.29 profit factor"],
+      ["blue", "Asia session", "+$41 per trade"],
+      ["warn", "Tuesdays", "−$31 per trade"]]],
+    ["money", "Payouts", "Payout calendar and remaining requirements", [
+      ["blue", "Next 2 weeks", "$370 projected"],
+      ["ok", "Lucid 50K", "2 winning days left"],
+      ["blue", "Tradeify 50K", "5 winning days left"]]],
   ];
-  const heroImg = $("[data-hero-img]");
+  const image = $("[data-hero-img]");
   const floats = $("[data-floats]");
   const pager = $("[data-pager]");
-  if (heroImg && floats && pager) {
-    const DUR = 4500;
-
-    let at = 0, timer;
-    const holder = heroImg.closest(".hero-phone");
-    const labels = ["Accounts", "Trades", "Insights", "Money"];
-    pager.innerHTML = labels.map(label => `<button aria-label="Show ${label}" style="--dur:${DUR}ms"></button>`).join("");
-    const buttons = $$("button", pager);
-    function show(i, animate = !still) {
-      at = i;
-      const screen = SCREENS[i];
-      buttons.forEach((button, j) => button.setAttribute("aria-pressed", String(i === j)));
-      heroImg.src = screen.src;
-      heroImg.alt = screen.alt;
-      if (animate && !still) heroImg.animate([{ opacity: .45 }, { opacity: 1 }], 230);
-      floats.innerHTML = screen.notes.map(([tone, title, detail], j) =>
-        `<div class="float f${j + 1}"><i class="dot ${tone}"></i><b>${title}</b><span>${detail}</span></div>`).join("");
-      if (animate && !still) $$(".float", floats).forEach((note, j) =>
-        note.animate([{ opacity: 0, transform: "translateY(10px) scale(.96)" }, { opacity: 1, transform: "none" }],
-          { duration: 250, delay: j * 65, easing: "cubic-bezier(.23,1,.32,1)", fill: "backwards" }));
-    }
+  if (image && floats && pager) {
+    const holder = image.closest(".hero-phone");
+    const link = $("a", pager);
+    const toggle = $("[data-play]", pager);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let at = 0, playing = !motion.matches, visible = false, timer;
     function schedule() {
       clearTimeout(timer);
-      const paused = still || document.hidden || holder.matches(":focus-within") ||
-        (matchMedia("(hover: hover)").matches && holder.matches(":hover"));
-      holder.classList.toggle("paused", paused);
-      if (!paused) timer = setTimeout(() => {
-        show((at + 1) % SCREENS.length);
-        schedule();
-      }, DUR);
+      const running = playing && visible && !document.hidden;
+      holder.classList.toggle("paused", !running);
+      toggle.setAttribute("aria-label", playing ? "Pause previews" : "Play previews");
+      toggle.classList.toggle("playing", playing);
+      if (running) timer = setTimeout(() => show(at + 1), 6000);
     }
-    buttons.forEach((button, i) => button.addEventListener("click", e => {
-      show(i, e.detail > 0);
+    function show(index, animate = true) {
+      at = (index + screens.length) % screens.length;
+      const [route, title, description, notes] = screens[at];
+      image.src = `/landing/shots/preview-${route}.jpg`;
+      image.alt = title + ", " + description;
+      link.href = "/app?demo#" + route;
+      link.setAttribute("aria-label", "Explore " + title + " in the demo");
+      $("span", link).textContent = title;
+      floats.innerHTML = notes.map(([tone, heading, detail], j) =>
+        `<div class="float f${j + 1}"><i class="dot ${tone}"></i><b>${heading}</b><span>${detail}</span></div>`).join("");
+      if (animate && !motion.matches) {
+        image.animate([{ opacity: .5 }, { opacity: 1 }], 230);
+        $$(".float", floats).forEach((note, j) => note.animate([
+          { opacity: 0, transform: `translate(${j === 1 ? -12 : 12}px,8px) scale(.96)` },
+          { opacity: 1, transform: "none" }
+        ], { duration: 250, delay: j * 65, easing: "cubic-bezier(.23,1,.32,1)", fill: "backwards" }));
+      }
       schedule();
-    }));
-    for (const event of ["pointerenter", "pointerleave", "focusin", "focusout"]) holder.addEventListener(event, schedule);
+    }
+    function select(delta, animate) {
+      playing = false;
+      show(at + delta, animate);
+    }
+    for (const button of $$("[data-shift]", pager)) {
+      button.onclick = e => select(Number(button.dataset.shift), e.detail > 0);
+    }
+    toggle.onclick = () => { playing = !playing; schedule(); };
+    pager.addEventListener("focusin", e => {
+      if (e.target !== toggle) { playing = false; schedule(); }
+    });
+    let start;
+    image.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      start = e.clientX;
+      image.setPointerCapture(e.pointerId);
+    });
+    image.addEventListener("pointerup", e => {
+      if (!image.hasPointerCapture(e.pointerId)) return;
+      const dx = e.clientX - start;
+      if (Math.abs(dx) > 40) select(dx < 0 ? 1 : -1, true);
+    });
+    motion.addEventListener("change", () => { playing = !motion.matches; schedule(); });
     document.addEventListener("visibilitychange", schedule);
-    show(0);
-    schedule();
-    SCREENS.slice(1).forEach((S) => { const im = new Image(); im.src = S.src; });
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .25;
+      schedule();
+    }, { threshold: .25 }).observe(holder);
+    show(0, false);
+    for (const [route] of screens.slice(1)) new Image().src = `/landing/shots/preview-${route}.jpg`;
   }
 
   // ---- Copy-trade simulator ----

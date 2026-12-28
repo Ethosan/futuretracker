@@ -79,18 +79,23 @@
       <div class="hero-copy reveal">
         <p class="chip-live" data-status><span class="paren">(</span><i class="pulse"></i><span data-status-text>Futures prop firm tracker</span><span class="paren">)</span></p>
         <h1><span class="h-a">Every prop account.</span> <span class="h-b">One journal.</span></h1>
-        <p class="lede">Track drawdown and payouts across your futures accounts. Import closed trades with Floe Recorder and review each setup.</p>
+        <p class="lede">Track drawdown limits and payout progress across your futures accounts. Import trades with <a href="/app#connections">Connections</a> or Floe Recorder.</p>
         <div class="cta">
           <a class="btn btn-solid" data-open-journal href="/app">Open web journal <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
-          <a class="btn btn-glass" data-android-info href="/android">Get Android</a>
           <a href="/app?demo" class="btn btn-glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Try demo</a>
         </div>
-        <p class="fine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3 3 7-7.5"/></svg>Explore sample trades without signing in.</p>
+        <p class="fine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3 3 7-7.5"/></svg>No sign-in needed for the demo.</p>
+        <a class="android-link" data-android-info href="/android">Get Floe for Android</a>
       </div>
       <div class="hero-phone reveal" data-tilt>
-        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" alt="Floe prop firm tracker, Accounts screen: money spent and paid out, pinned accounts and every account grouped by firm with the closest to its drawdown first"></figure>
+        <figure class="phone"><img data-hero-img draggable="false" src="/landing/shots/preview-accounts.jpg" width="780" height="1592" alt="Accounts, 11 active accounts across four firms"></figure>
         <div class="floats" data-floats aria-hidden="true"></div>
-        <div class="pager" role="group" aria-label="Journal previews" data-pager></div>
+        <div class="pager" role="group" aria-label="Journal previews" data-pager>
+          <button data-shift="-1" aria-label="Previous preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <a href="/app?demo#accounts"><span>Accounts</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          <button data-shift="1" aria-label="Next preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button data-play aria-label="Pause previews"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12"/><path d="m7 5 11 7-11 7z"/></svg></button>
+        </div>
       </div>
     </div>
     <div class="wrap">
@@ -293,11 +298,11 @@
     <header class="sec-head reveal">
       <p class="eyebrow">Getting trades in</p>
       <h2>Import closed trades</h2>
-      <p>Log by hand when you want to. Most days you won't need to.</p>
+      <p>Choose a platform in <a href="/app#connections">Connections</a> to preview a report before adding trades to your journal.</p>
     </header>
     <ul class="ways">
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/><path d="m17 15 2.5 2.5L23 13"/></svg><div><h3>Floe Recorder</h3><p><a href="/extension">Set up Recorder</a> to preview a sample report or watch a folder for new CSV exports.</p></div></li>
-      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M14 3.5V8h4.5M9.5 13h5M9.5 16.5h5"/></svg><div><h3>Broker reports</h3><p>Import supported reports from Tradovate, NinjaTrader, ProjectX or TradingView Paper Trading, one account per file.</p></div></li>
+      <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M14 3.5V8h4.5M9.5 13h5M9.5 16.5h5"/></svg><div><h3>Broker reports</h3><p>Import Tradovate, NinjaTrader, TopstepX or TradingView paper trades. With an active TopstepX API account, you can also sync closed trades.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="11" height="8" rx="2"/><rect x="9.5" y="11" width="11" height="8" rx="2"/></svg><div><h3>Copy trading</h3><p>Same contract, side and minute on several accounts becomes one trade idea.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg><div><h3>Screenshot</h3><p>Snap the trade window on your platform. Floe reads it on your phone and fills in the trade.</p></div></li>
       <li class="way reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><div><h3>By hand</h3><p>One short form with the setup, your confidence and how you felt.</p></div></li>
@@ -373,7 +378,7 @@
       <details class="reveal"><summary>Which firms does it know?</summary><p>Floe includes selected plans from 12 firms. Choose your evaluation and size when adding an account. Review the funded path for your size and check payout eligibility with your firm.</p></details>
       <details class="reveal"><summary>Can it handle a lot of accounts?</summary><p>Yes. It's made for 10 to 30 accounts and more: search by firm, size or number, a folder per firm, and copied trades folded into one line.</p></details>
       <details class="reveal"><summary>Does it work on my phone?</summary><p>Floe for Android works offline and saves your journal on the phone. It starts with an empty journal. You can also use the web journal in your mobile browser.</p></details>
-      <details class="reveal"><summary>Does Floe place trades?</summary><p>No. Recorder captures closed trades from supported tables and reports. The optional Tradovate connection needs your authorization to read fills.</p></details>
+      <details class="reveal"><summary>Does Floe place trades?</summary><p>No. Recorder captures closed trades from supported tables and reports. You can also authorize a connection to read fills from Tradovate or TopstepX.</p></details>
       <details class="reveal"><summary>Is it the final word on my account?</summary><p>No, the firm's own numbers are. Floe estimates from the trades it has, so check with the firm before you request a payout.</p></details>
       <nav class="faq-links" aria-label="Help and policies"><a href="/support">Browse support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     </div>
