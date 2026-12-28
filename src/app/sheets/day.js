@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../../trade.js";
 // A note for one day: the plan before the session, how it went, a grade, or that you sat it out.
 import { app, saveRecords } from "../store.js";
 import { esc, niceDate, openSheet, toast, seg, bindSeg, segValue, money, cls } from "../ui.js";
@@ -9,10 +10,11 @@ export const hasNote = (d) => !!(d && (d.plan || d.review || d.grade || d.satOut
 export function openDaySheet(date) {
   const d = dayNote(date) || { id: dayId(date), kind: "day", date };
   const trades = app.enriched.filter((t) => t.date === date);
+  const count = trades.filter(countsAsTrade).length;
   const net = trades.reduce((s, t) => s + (t.netPnl || 0), 0);
   const body = document.createElement("form");
   body.innerHTML = `
-    <div class="day-sum">${trades.length ? `${trades.length} ${trades.length === 1 ? "trade" : "trades"} <b class="num ${cls(net)}">${money(net, { sign: true })}</b>` : "No trades this day"}</div>
+    <div class="day-sum">${trades.length ? `${count} ${count === 1 ? "trade" : "trades"} <b class="num ${cls(net)}">${money(net, { sign: true })}</b>` : "No trades this day"}</div>
     <div class="group-label">Grade the day</div>
     ${seg("grade", ["A", "B", "C", "D"].map((g) => ({ v: g, l: g })), d.grade || "", { optional: true })}
     <label class="toggle-row"><input type="checkbox" name="satOut" ${d.satOut ? "checked" : ""}><span>I sat out today on purpose</span></label>

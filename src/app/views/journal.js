@@ -1,3 +1,6 @@
+import { countsAsTrade } from "../../trade.js";
+import { summarize } from "../../stats.js";
+import { shareResults } from "../sheets/results.js";
 import { controls, replayPlayer } from "../replay.js";
 import { attachChart } from "../sheets/card-chart.js";
 import { cardFacts } from "../card.js";
@@ -37,7 +40,7 @@ const when = (t) => t.entryTime || t.exitTime || "";
 export function tradeRow(t) {
   return `<div class="quick-share"><button class="item trade" data-trade="${esc(t.id)}">
     <span class="dir ${t.dir === "Short" ? "short" : t.dir === "Long" ? "long" : ""}" aria-label="${esc(t.dir || "")}">${t.dir === "Short" ? "▼" : t.dir === "Long" ? "▲" : "·"}</span>
-    <span class="grow wraps"><b>${esc(t.instrument || "—")}</b>${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""} <span class="faint">${esc(when(t))}</span></span>
+    <span class="grow wraps"><b>${esc(t.instrument || "—")}</b>${countsAsTrade(t) ? "" : '<i class="bt-tag">P&amp;L only</i>'}${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""} <span class="faint">${esc(when(t))}</span></span>
     <span class="num ${cls(t.netPnl)}" style="font-weight:650">${money(t.netPnl, { sign: true })}</span>
   </button><button class="link" data-share-id="${esc(t.id)}">Share</button></div>`;
 }
@@ -106,19 +109,20 @@ export function openTradeDetail(id) {
   const related = accountTrades.filter(x => x.date === t.date);
   const monday = new Date(t.date + "T00:00:00Z");
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-  const week = accountTrades.filter(x => {
+  const week = accountTrades.filter(countsAsTrade).filter(x => {
     const elapsed = Date.parse(x.date) - monday.getTime();
     return elapsed >= 0 && elapsed < 7 * 86400000;
   }).sort((a,b) => a.date.localeCompare(b.date));
-  const mistakes = related.filter(x => x.mistake && x.mistake !== "None");
+  const sessionCount = related.filter(countsAsTrade).length;
+  const mistakes = related.filter(x => countsAsTrade(x) && x.mistake && x.mistake !== "None");
   const body = `
     <div class="td-head">
       <div class="v num ${cls(t.netPnl)}">${usd(t.netPnl)}</div>
-      <div class="td-sub"><span class="dir ${t.dir === "Short" ? "short" : "long"}">${t.dir === "Short" ? "▼" : "▲"}</span> ${esc(t.instrument || "")}${r != null && isFinite(r) ? ` · <b>${(r >= 0 ? "+" : "") + r.toFixed(2)}R</b>` : ""}${hold != null ? ` · ${esc(duration(hold))}` : ""}</div>
+      <div class="td-sub">${countsAsTrade(t) ? "" : "P&amp;L only &middot; "}<span class="dir ${t.dir === "Short" ? "short" : "long"}">${t.dir === "Short" ? "▼" : "▲"}</span> ${esc(t.instrument || "")}${r != null && isFinite(r) ? ` · <b>${(r >= 0 ? "+" : "") + r.toFixed(2)}R</b>` : ""}${hold != null ? ` · ${esc(duration(hold))}` : ""}</div>
     </div>
-    ${related.length > 1 ? `<details class="fold"><summary>Session · ${related.length} trades · ${usd(related.reduce((n,x) => n + Number(x.netPnl),0))}</summary>
+    ${related.length > 1 ? `<details class="fold"><summary>Session · ${sessionCount} ${sessionCount === 1 ? "trade" : "trades"} · ${usd(related.reduce((n,x) => n + Number(x.netPnl),0))}</summary>
       <p class="form-note">${mistakes.length} with mistakes · ${usd(mistakes.reduce((n,x) => n + Number(x.netPnl),0))}</p>
-      ${related.map(x => `<button class="item" data-trade="${esc(x.id)}">${esc([x.entryTime,x.mistake || x.strat,x.emo].filter(Boolean).join(" · "))} ${usd(x.netPnl)}</button>`).join("")}</details>` : ""}
+      ${related.map(x => `<button class="item" data-trade="${esc(x.id)}">${esc([x.entryTime,countsAsTrade(x) ? x.mistake || x.strat : "P&L only",x.emo].filter(Boolean).join(" · "))} ${usd(x.netPnl)}</button>`).join("")}</details>` : ""}
     ${week.length ? `<details class="fold"><summary>Week · ${week.filter(x=>adherenceOf(x)==="followed").length} of ${week.length} marked on plan</summary>
       ${week.map(x=>`<button class="item" data-trade="${esc(x.id)}"><span class="wraps">${esc([niceDate(x.date),x.strat,x.emo,x.lesson].filter(Boolean).join(" · "))}</span></button>`).join("")}</details>` : ""}
     <canvas data-review-chart hidden width="1000" height="510" style="width:100%" aria-label="Trade candles"></canvas>
@@ -282,7 +286,7 @@ export function renderTrades(root) {
   if (!VIEWS.some((v) => v[0] === tradesMode)) tradesMode = "days";
   const list = refine(applyFilters(sourceList(), app.filters).sort((a, b) => (b.date + when(b)).localeCompare(a.date + when(a))));
   const listTools = ["list", "days"].includes(tradesMode);
-  const untagged = list.filter((t) => !t.strat && !t._bt).length;
+  const untagged = list.filter((t) => countsAsTrade(t) && !t.strat && !t._bt).length;
   const btCount = app.backtests?.length || 0;
   const sources = `<div class="seg inline src-seg" data-source>${SOURCES.map(([v, l]) => `<button type="button" data-src="${v}" aria-pressed="${source === v}">${l}${v === "bt" && btCount ? ` <span class="faint">${btCount}</span>` : ""}</button>`).join("")}</div>`;
   root.innerHTML = `
@@ -381,6 +385,8 @@ export function renderTrades(root) {
       const ts = list.filter((t) => t.date >= from && t.date <= isoDate(end));
       if (ts.length) return openSheet({ title: "Week of " + niceDate(from), cancelLabel: "Close", body: `<div class="list" style="margin-top:12px">${ts.map(tradeRow).join("")}</div>` });
     }
+    const shareDay = e.target.closest("[data-share-day]");
+    if (shareDay) return shareResults({ end: shareDay.dataset.shareDay, backtest: source === "bt" });
     const day = e.target.closest("[data-day]");
     if (day) {
       const dayTrades = list.filter((t) => t.date === day.dataset.day);
@@ -422,7 +428,7 @@ function groupedList(list) {
   let html = `<label class="toggle-row copy-switch"><span class="grow">Group copied trades</span><input type="checkbox" class="toggle" data-group-copies ${groupingOn() ? "checked" : ""}></label>`;
   for (const [d, ts] of days) {
     const sum = ts.reduce((s, t) => s + t.netPnl, 0);
-    html += `<div class="day-head"><span>${esc(niceDate(d))}</span><span class="num ${cls(sum)}">${money(sum, { sign: true })}</span></div><div class="list">${rowsFor(ts)}</div>`;
+    html += `<div class="day-head"><span>${esc(niceDate(d))}</span><button class="link" data-share-day="${esc(d)}">Share day</button><span class="num ${cls(sum)}">${money(sum, { sign: true })}</span></div><div class="list">${rowsFor(ts)}</div>`;
   }
   return html;
 }
@@ -503,17 +509,15 @@ function yearView(list) {
 
 // Trades, win rate, net and average, for what is on screen.
 function statStrip(list) {
-  const n = list.length;
-  const net = list.reduce((x, t) => x + t.netPnl, 0);
-  const wins = list.filter((t) => t.netPnl > 0).length;
-  return `<div class="log-stats"><div><span>Trades</span><b class="num">${n}</b></div><div><span>Win rate</span><b class="num">${Math.round((wins / n) * 100)}%</b></div><div><span>Net</span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></div><div><span>Average</span><b class="num ${cls(net)}">${money(net / n, { sign: true })}</b></div></div>`;
+  const { total: n, net, avg, winRate } = summarize(list);
+  return `<div class="log-stats"><div><span>Trades</span><b class="num">${n}</b></div><div><span>Win rate</span><b class="num">${n ? Math.round(winRate) + "%" : "N/A"}</b></div><div><span>Net</span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></div><div><span>Average</span><b class="num ${cls(avg)}">${n ? money(avg, { sign: true }) : "N/A"}</b></div></div>`;
 }
 
 // One row per trade. It scrolls sideways when you pick many columns, so nothing is squeezed.
 function logTable(list) {
   const cols = logColumns().map((k) => LOG_COLUMNS.find((c) => c[0] === k));
-  const rows = list.slice(0, 800).map((t) => `<tr data-trade="${esc(t.id)}"><th scope="row"><b>${esc(t.instrument || "—")}</b>${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""}</th>${cols.map((c) => `<td class="${c[0] === "r" || c[0] === "fees" || c[0] === "size" ? "num" : ""}">${esc(String(c[2](t)))}</td>`).join("")}<td class="num ${cls(t.netPnl)}"><b>${money(t.netPnl, { sign: true })}</b></td><td><button class="link" data-share-id="${esc(t.id)}">Share</button></td></tr>`).join("");
-  return `<div class="log-head"><span class="faint">${list.length > 800 ? "Latest 800 of " + list.length : list.length + " trades"}</span><button type="button" class="chip-btn" data-cols>${icon("filter")}Columns</button></div>
+  const rows = list.slice(0, 800).map((t) => `<tr data-trade="${esc(t.id)}"><th scope="row"><b>${esc(t.instrument || "—")}</b>${countsAsTrade(t) ? "" : '<i class="bt-tag">P&amp;L only</i>'}${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""}</th>${cols.map((c) => `<td class="${c[0] === "r" || c[0] === "fees" || c[0] === "size" ? "num" : ""}">${esc(String(c[2](t)))}</td>`).join("")}<td class="num ${cls(t.netPnl)}"><b>${money(t.netPnl, { sign: true })}</b></td><td><button class="link" data-share-id="${esc(t.id)}">Share</button></td></tr>`).join("");
+  return `<div class="log-head"><span class="faint">${list.length > 800 ? "Latest 800 of " + list.length : list.filter(countsAsTrade).length + " trades"}</span><button type="button" class="chip-btn" data-cols>${icon("filter")}Columns</button></div>
   <div class="log-wrap"><table class="log-table"><thead><tr><th scope="col">Symbol</th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}<th scope="col" class="num">P&amp;L</th><th>Card</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -539,10 +543,10 @@ function monthRows(list) {
   const max = Math.max(...[...by.values()].map((ts) => Math.abs(ts.reduce((x, t) => x + t.netPnl, 0))), 1);
   return `<div class="list">${[...by].map(([mo, ts]) => {
     const net = ts.reduce((x, t) => x + t.netPnl, 0);
-    const wins = ts.filter((t) => t.netPnl > 0).length;
+    const stats = summarize(ts);
     const days = new Set(ts.map((t) => t.date)).size;
     const label = formatDate(new Date(mo + "-15T12:00"), "en-US", { month: "long", year: "numeric" });
-    return `<button class="item agg-row" data-month="${mo}"><span class="grow"><b>${esc(label)}</b><span class="meta">${ts.length} trades over ${days} days, ${Math.round((wins / ts.length) * 100)}% won</span><span class="agg-bar ${cls(net)}" style="--w:${Math.max(4, (Math.abs(net) / max) * 100)}%"></span></span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></button>`;
+    return `<button class="item agg-row" data-month="${mo}"><span class="grow"><b>${esc(label)}</b><span class="meta">${stats.total ? stats.total + " trades over " + days + " days, " + Math.round(stats.winRate) + "% won" : "P&amp;L only"}</span><span class="agg-bar ${cls(net)}" style="--w:${Math.max(4, (Math.abs(net) / max) * 100)}%"></span></span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></button>`;
   }).join("")}</div>`;
 }
 
@@ -553,14 +557,15 @@ function symbolRows(list) {
   const rows = [...by].map(([sym, ts]) => ({ sym, ts, net: ts.reduce((x, t) => x + t.netPnl, 0) })).sort((a, b) => b.net - a.net);
   const max = Math.max(...rows.map((r) => Math.abs(r.net)), 1);
   return `<div class="list">${rows.map(({ sym, ts, net }) => {
-    const wins = ts.filter((t) => t.netPnl > 0).length;
-    return `<button class="item agg-row" data-symbol="${esc(sym)}"><span class="grow"><b>${esc(sym)}</b><span class="meta">${ts.length} trades, ${Math.round((wins / ts.length) * 100)}% won, ${money(net / ts.length, { sign: true })} a trade</span><span class="agg-bar ${cls(net)}" style="--w:${Math.max(4, (Math.abs(net) / max) * 100)}%"></span></span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></button>`;
+    const stats = summarize(ts);
+    return `<button class="item agg-row" data-symbol="${esc(sym)}"><span class="grow"><b>${esc(sym)}</b><span class="meta">${stats.total ? stats.total + " trades, " + Math.round(stats.winRate) + "% won, " + money(stats.avg, { sign: true }) + " a trade" : "P&amp;L only"}</span><span class="agg-bar ${cls(net)}" style="--w:${Math.max(4, (Math.abs(net) / max) * 100)}%"></span></span><b class="num ${cls(net)}">${money(net, { sign: true })}</b></button>`;
   }).join("")}</div>`;
 }
 
 // Live against backtest: does the edge you tested hold up with real money? Needs five closed trades of each.
 function liveVsBacktest() {
   const side = (ts) => {
+    ts = ts.filter(countsAsTrade);
     const n = ts.length;
     const wins = ts.filter((t) => t.netPnl > 0);
     const losses = ts.filter((t) => t.netPnl < 0);

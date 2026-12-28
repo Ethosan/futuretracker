@@ -7,7 +7,14 @@ import { cardFacts, paintCard, scenes, landscape } from "../card.js";
 import { blobOf, clip, imageFrom, library, photo, loadVideo, videoItem } from "../card-media.js";
 
 export function openTradeCard(trade, demo) {
-  const facts = cardFacts(trade, demo);
+  openCardStudio(cardFacts(trade, demo), demo, trade);
+}
+
+export function openResultsCard(facts, demo) {
+  openCardStudio(facts, demo);
+}
+
+function openCardStudio(facts, demo, trade) {
   const controller = new AbortController();
   const { signal } = controller;
   const urls = new Set();
@@ -22,7 +29,7 @@ export function openTradeCard(trade, demo) {
   let selected = "apex", output, revision = 0;
   const video = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream;
   const dialog = openSheet({
-    title: "Share trade", cancelLabel: "Back",
+    title: trade ? "Share trade" : "Share results", cancelLabel: "Back",
     onClose() {
       stopPreview();
       controller.abort();
@@ -30,7 +37,7 @@ export function openTradeCard(trade, demo) {
     },
     body: `<div class="studio">
       <div class="proof">
-        <canvas width="1080" height="1080" role="img" aria-label="${esc(facts.symbol + " " + facts.pnl + ", " + facts.size + ", " + facts.result)}"></canvas>
+        <canvas width="1080" height="1080" role="img" aria-label="${esc(facts.symbol)}"></canvas>
         <video controls playsinline hidden></video>
         <button data-full class="link">Expand</button> <button data-play class="link">Play background</button>
         <p class="form-note" data-chart-note>Import one-minute bars to show the actual trade.</p>
@@ -59,7 +66,7 @@ export function openTradeCard(trade, demo) {
           <div class="row art-actions" hidden><button class="link" data-upload>Upload photo or video</button><button class="link" data-remove>Remove selected</button></div>
           <input hidden type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" data-file>
           <label class="shade" data-dim>Dim background <input type="range" min="0" max="70" value="18"></label>
-          <label class="shade"><input type="checkbox" data-hide> Hide money, prices and size</label>
+          <label class="shade"><input type="checkbox" data-hide> ${trade ? "Hide money, prices and size" : "Hide net P&L"}</label>
           <div class="identity">
             <button class="avatar" title="Upload avatar" aria-label="Upload avatar">+</button>
             <input hidden type="file" accept="image/png,image/jpeg,image/webp" data-avatar>
@@ -76,6 +83,10 @@ export function openTradeCard(trade, demo) {
   });
   dialog.classList.add("card-studio");
   const get = selector => dialog.querySelector(selector);
+  if (!trade) {
+    get("[data-chart-note]").hidden = true;
+    get("[data-layout]").hidden = true;
+  }
   const canvas = get("canvas"), player = get("video"), name = get(".text-input");
   const status = get("[role=status]"), save = get("[data-export]"), send = get("[data-send]");
   get("[data-hide]").checked = !!app.hideMoney;
@@ -356,7 +367,7 @@ export function openTradeCard(trade, demo) {
     }
     if (signal.aborted || revision !== version) return;
     const ext = blob.type.split("/")[1];
-    const file = new File([blob], "Floe-trade." + ext, { type: blob.type });
+    const file = new File([blob], (trade ? "Floe-trade." : "Floe-results.") + ext, { type: blob.type });
     output = { file, url: urlFor(file) };
     send.hidden = !navigator.canShare?.({ files: [file] });
     status.textContent = movie() ? "Preview your clip before sharing." : style.wide ? "3840 × 2160 PNG ready" : "3840 × 3840 PNG ready";
@@ -385,6 +396,6 @@ export function openTradeCard(trade, demo) {
       }
     } catch { /* Built-in art works without storage. */ }
     await select("apex");
-    attachChart(dialog, trade, facts, demo ? "demo" : journalKey(), preview);
+    if (trade) attachChart(dialog, trade, facts, demo ? "demo" : journalKey(), preview);
   });
 }

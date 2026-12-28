@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../trade.js";
 // Signal tags: what triggered each trade (a put/call reading, a breakout channel, CVD absorption, ...).
 // You pick one or more per trade, then see win rate, average R and P&L for each signal once it has enough trades.
 import { SIGNALS } from "../constants.js";
@@ -34,6 +35,7 @@ export function cleanSignal(name) {
 // One row per signal with trades: count, wins, win rate, average R (on trades with a stop), net P&L,
 // and whether it has enough trades to judge. Signals you judge come first, best P&L first; the rest by count.
 export function signalStats(trades, min = SIGNAL_MIN) {
+  trades = trades.filter(countsAsTrade);
   const groups = new Map();
   let none = 0;
   for (const t of trades) {

@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../trade.js";
 // Home screen widgets. The Floe Android app opens this site in Chrome and keeps three widgets on the home
 // screen. While the site is open, it sends the app a small summary over a message port: today's P&L, the
 // tightest daily loss room, the accounts worst news first, the next payout and the New York clock. Nothing
@@ -29,6 +30,7 @@ export function widgetSnapshot(data, now = new Date(), thisYear = new Date().get
   const { accounts = [], trades = [], enriched = [], txns = [], logos = [] } = data;
   const day = tradingToday(now);
   const todays = enriched.filter((t) => t.date === day);
+  const count = todays.filter(countsAsTrade).length;
   const pnl = todays.reduce((s, t) => s + (t.netPnl || 0), 0);
   const traded = new Set(todays.map((t) => t.account).filter(Boolean));
 
@@ -60,7 +62,7 @@ export function widgetSnapshot(data, now = new Date(), thisYear = new Date().get
     today: {
       pnl: Math.round(pnl),
       text: money(pnl, { sign: true }),
-      sub: todays.length ? `${todays.length} ${todays.length === 1 ? "trade" : "trades"} · ${traded.size} ${traded.size === 1 ? "account" : "accounts"}` : "No trades yet",
+      sub: todays.length ? `${count} ${count === 1 ? "trade" : "trades"} · ${traded.size} ${traded.size === 1 ? "account" : "accounts"}` : "No trades yet",
     },
     loss: dll
       ? { name: name(dll.a), room: Math.round(dll.m.dllRoom), limit: dll.m.dll, text: money(Math.max(0, dll.m.dllRoom)), sub: `${name(dll.a)} · ${money(dll.m.dll)} daily limit`, pct: clamp(dll.m.dllRoom / dll.m.dll) }

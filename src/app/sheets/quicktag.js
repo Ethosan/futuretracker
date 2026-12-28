@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../../trade.js";
 // Quick tag: walk through trades that have no setup, one screen each, a few taps per trade.
 import { STRATEGIES, MISTAKES } from "../../constants.js";
 import { splitList } from "../../format.js";
@@ -9,7 +10,7 @@ import { signalsOf, signalsByUse } from "../signals.js";
 
 // Signals only: one trade per screen, tap what triggered it, Next. For trades logged before signals existed.
 export function openSignalTag(list) {
-  const queue = list
+  const queue = list.filter(countsAsTrade)
     .filter((t) => !signalsOf(t).length)
     .sort((a, b) => (b.date + (b.entryTime || b.exitTime || "")).localeCompare(a.date + (a.entryTime || a.exitTime || "")));
   if (!queue.length) return toast("Every trade here has a signal");
@@ -67,7 +68,7 @@ export function openSignalTag(list) {
 }
 
 export function openQuickTag(list) {
-  const queue = list
+  const queue = list.filter(countsAsTrade)
     .filter((t) => !splitList(t.strat).length)
     .sort((a, b) => (b.date + (b.entryTime || b.exitTime || "")).localeCompare(a.date + (a.entryTime || a.exitTime || "")));
   if (!queue.length) return toast("Every trade here has a setup");

@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../../trade.js";
 // Log or edit a trade. Fast path: account, instrument, side, size, entry and exit. Everything else is optional.
 import { INSTRUMENTS, SESSIONS, STRATEGIES, MISTAKES } from "../../constants.js";
 import { tradingToday, momentIn, isoLocal } from "../market.js";
@@ -136,6 +137,10 @@ export function openTradeSheet(existing = null, preset = {}) {
       </div>
       <p class="form-note">Use device time. An earlier exit rolls to the next day.</p>
     </details>
+    <label class="toggle-row">
+      <span class="grow">Exclude from trade stats<small class="stats-explanation">Keep the gain or loss in your account. Skip trade counts, win rate, streaks and strategy stats.</small></span>
+      <input type="checkbox" class="toggle" name="excludeFromStats" ${t && !countsAsTrade(t) ? "checked" : ""}>
+    </label>
     <div class="strip">
       ${seg("plan", [{ v: "followed", l: "✓ Plan" }, { v: "broke", l: "✗ Broke" }, { v: "gamble", l: "Gamble" }], plan, { optional: true })}
       ${seg("grade", ["A", "B", "C", "D"].map((g) => ({ v: g, l: g })), t?.grade || "", { optional: true })}
@@ -153,7 +158,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" value="${esc(t?.target || "")}"></div>
         <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
       </div>
-      <button type="button" class="link small" data-toggle-pnl style="margin:8px 4px 0">${pnlOnly ? "Use prices" : "Only the P&amp;L"}</button>
+      <button type="button" class="link small" data-toggle-pnl style="margin:8px 4px 0">${pnlOnly ? "Use prices" : "Enter net amount"}</button>
       <div class="group-label">Place</div>
       ${chips("location", [...new Set([...locations, ...(loc && !locations.includes(loc) ? [loc] : [])])], loc ? [loc] : [])}
       <div class="row" style="margin:6px 2px 0"><input name="newLocation" class="text-input grow" placeholder="Add a place"><button type="button" class="btn small" data-add-loc>Add</button></div>
@@ -305,7 +310,7 @@ export function openTradeSheet(existing = null, preset = {}) {
       $("[data-prices]", body).hidden = pnlMode;
       $("[data-prices2]", body).hidden = pnlMode;
       $("[data-pnlonly]", body).hidden = !pnlMode;
-      e.target.closest("[data-toggle-pnl]").textContent = pnlMode ? "Use prices" : "Only the P&L";
+      e.target.closest("[data-toggle-pnl]").textContent = pnlMode ? "Use prices" : "Enter net amount";
       update();
     }
     if (e.target.closest("[data-sig-new]")) {
@@ -437,6 +442,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         ct: f("ct").value,
         chart: f("chart").value,
         location: chipValues(body, "location")[0] || "",
+        excludeFromStats: f("excludeFromStats").checked ? "1" : "",
         gamble: planPick === "gamble" ? "1" : "",
         adherence: planPick === "gamble" ? "broke" : planPick,
         grade: segValue(body, "grade") || "",

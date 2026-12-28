@@ -1,3 +1,4 @@
+import { countsAsTrade } from "../trade.js";
 // Filters and breakdowns for the Insights screen. Pure functions over normalized trades.
 import { summarize } from "../stats.js";
 import { momentIn, nyClock } from "./market.js";
@@ -145,7 +146,7 @@ function normEmotion(e) {
 export function breakdown(trades, dimId) {
   const dim = DIMENSIONS.find((d) => d.id === dimId) || DIMENSIONS[0];
   const groups = new Map();
-  for (const t of trades) for (const k of dim.keys(t)) (groups.get(k) || groups.set(k, []).get(k)).push(t);
+  for (const t of trades.filter(countsAsTrade)) for (const k of dim.keys(t)) (groups.get(k) || groups.set(k, []).get(k)).push(t);
   let rows = [...groups].map(([key, list]) => {
     const s = summarize(list);
     return { key, n: list.length, net: s.net, winRate: s.winRate, avg: list.length ? s.net / list.length : 0, pf: s.profitFactor };
@@ -204,6 +205,7 @@ export function whenOf(t, tz = "local") {
 export function heatmap(trades, tz = "local") {
   const cells = new Map();
   for (const t of trades) {
+    if (!countsAsTrade(t)) continue;
     const w = whenOf(t, tz);
     if (!w) continue;
     const k = w.day + "|" + w.hour;
@@ -222,7 +224,7 @@ export function heatmap(trades, tz = "local") {
 }
 
 export function rSeries(trades) {
-  const ordered = [...trades].sort((a, b) => (a.date + (a.entryTime || a.exitTime || "")).localeCompare(b.date + (b.entryTime || b.exitTime || "")));
+  const ordered = trades.filter(countsAsTrade).sort((a, b) => (a.date + (a.entryTime || a.exitTime || "")).localeCompare(b.date + (b.entryTime || b.exitTime || "")));
   let sum = 0;
   const out = [];
   for (const t of ordered) {
@@ -239,6 +241,7 @@ export function beyond(trades) {
   const s = summarize(trades);
   const days = dailySeries(trades);
   const best = days.reduce((m, d) => (d[1] > m[1] ? d : m), ["", 0]);
+  trades = trades.filter(countsAsTrade);
   const bestTrade = trades.reduce((m, t) => (!m || t.netPnl > m.netPnl ? t : m), null);
   let peak = 0, eq = 0, ddStart = null, maxDd = 0, maxDdFrom = "", maxDdTo = "", recovered = true, longest = 0;
   for (const [d, p] of days) {
@@ -291,20 +294,21 @@ export function weeks(trades) {
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([week, list]) => {
       const s = summarize(list);
+      const counted = list.filter(countsAsTrade);
       const mistakes = breakdown(list, "mistake").filter((r) => r.key !== "No mistake");
       const setups = breakdown(list, "strategy").filter((r) => r.key !== "Not set");
       return {
         week,
         trades: list,
-        n: list.length,
+        n: s.total,
         net: s.net,
         winRate: s.winRate,
         days: new Set(list.map((t) => t.date)).size,
-        gambles: list.filter(isGamble).length,
-        gambleNet: list.filter(isGamble).reduce((x, t) => x + t.netPnl, 0),
+        gambles: counted.filter(isGamble).length,
+        gambleNet: counted.filter(isGamble).reduce((x, t) => x + t.netPnl, 0),
         topMistake: mistakes.sort((a, b) => a.net - b.net)[0] || null,
         bestSetup: setups.sort((a, b) => b.net - a.net)[0] || null,
-        broke: list.filter((t) => adherenceOf(t) === "broke").length,
+        broke: counted.filter((t) => adherenceOf(t) === "broke").length,
       };
     });
 }
@@ -333,7 +337,7 @@ export function groupCopies(trades) {
   const buckets = new Map();
   const out = [];
   for (const t of trades) {
-    if (!t.entryTime && !t.entryAt) {
+    if (!countsAsTrade(t) || (!t.entryTime && !t.entryAt)) {
       out.push({ kind: "single", t });
       continue;
     }

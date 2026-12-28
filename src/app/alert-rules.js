@@ -19,7 +19,7 @@ export function alertsFor(a, m, cfg = ALERT_DEFAULTS) {
   if (!ACTIVE.has(a.status) || a.status === "pending") return out;
   if (cfg.dll.on && m.dll && m.todayPnl < 0 && m.dllRoom <= cfg.dll.amount)
     out.push({ kind: "dll", breach: m.dllRoom <= 0, title: m.dllRoom <= 0 ? `${who(a)}: daily loss limit hit` : `${who(a)}: ${money(m.dllRoom)} left today`, body: m.dllRoom <= 0 ? "Stop trading this account for today." : "You're close to the daily loss limit." });
-  if (cfg.room.on && m.trades && m.roomPct != null && m.roomPct * 100 <= cfg.room.pct)
+  if (cfg.room.on && (m.tradingDays || m.trades) && m.roomPct != null && m.roomPct * 100 <= cfg.room.pct)
     out.push({ kind: "room", breach: m.room <= 0, title: m.room <= 0 ? `${who(a)}: at the drawdown floor` : `${who(a)}: ${money(m.room)} drawdown room left`, body: m.room <= 0 ? "The account is at its drawdown floor." : `That's ${Math.round(m.roomPct * 100)}% of the drawdown left.` });
   // Only for plans with a consistency rule, and never later than the firm's own cap.
   if (cfg.consistency.on && m.phase === "funded" && m.consistencyLimit && m.consistency != null && m.tradingDays > 1 && m.consistency >= Math.min(cfg.consistency.pct, m.consistencyLimit))

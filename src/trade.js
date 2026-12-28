@@ -158,6 +158,10 @@ export function rMultipleOf(trade) {
   return risk ? trade.netPnl / risk : null;
 }
 
+// A real execution may be kept for account reconciliation only. Missing flags
+// are ordinary trades, including older entries recorded without prices.
+export const countsAsTrade = t => ![true, 1, "1", "true", "TRUE"].includes(t.excludeFromStats);
+
 export const outcomeOf = (pnl) => (pnl > 0 ? "W" : pnl < 0 ? "L" : "BE");
 
 export function validateTrade({

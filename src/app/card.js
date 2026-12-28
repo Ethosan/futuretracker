@@ -1,6 +1,6 @@
 import { drawChart } from "./candles.js";
 import { motionScene } from "./card-motion.js";
-import { rMultipleOf } from "../trade.js";
+import { countsAsTrade, rMultipleOf } from "../trade.js";
 import { usd } from "./ui.js";
 
 // Only these journal values travel into the renderer. No notes, account IDs or chart URLs.
@@ -10,7 +10,7 @@ export function cardFacts(t, demo) {
   const r = rMultipleOf(t);
   return {
     symbol: t.instrument || "Trade",
-    caption: [demo && "Demo", t._bt && "Backtest", t.dir, t.date].filter(Boolean).join("   ·   "),
+    caption: [demo && "Demo", t._bt && "Backtest", !countsAsTrade(t) && "P&L only", t.dir, t.date].filter(Boolean).join("   ·   "),
     entry, exit,
     pnl: t.netPnl == null || t.netPnl === "" || !Number.isFinite(Number(t.netPnl)) ? "—" : usd(t.netPnl),
     size: t.contracts ? t.contracts + (Number(t.contracts) === 1 ? " contract" : " contracts") : "—",
@@ -145,7 +145,7 @@ export function paintCard(canvas, facts, { background, logo, avatar, name, shade
   c.fillRect(0, wide ? 278 : 504, wide ? 800 : 1000, wide ? 158 : 126);
   label(pnl, center, wide ? 363 : 572, wide ? 116 : 105, 800, wide ? 730 : 900, "#041521");
   const price = v => v === null || hideMoney ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 8 });
-  const metrics = [["Entry", price(entry)], ["Exit", price(exit)], ["Size", hideMoney ? "—" : facts.size], ["Realized R", facts.result]];
+  const metrics = facts.metrics || [["Entry", price(entry)], ["Exit", price(exit)], ["Size", hideMoney ? "—" : facts.size], ["Realized R", facts.result]];
   metrics.forEach(([title, value], i) => {
     const x = wide ? 214 + i % 2 * 370 : 275 + i % 2 * 450;
     const y = (wide ? 526 : 672) + Math.floor(i / 2) * (wide ? 140 : 99);
