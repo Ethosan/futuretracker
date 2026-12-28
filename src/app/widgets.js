@@ -75,7 +75,7 @@ export function widgetSnapshot(data, now = new Date(), thisYear = new Date().get
     accounts: rows.slice(0, 4).map(({ a, m, s }) => {
       const mk = markFor(a, logos);
       const funded = m.phase === "funded";
-      const mid = funded ? (!m.rules?.reviewPayout && m.rules?.minPayout ? Math.max(0, m.cyclePnl) / Number(m.rules.minPayout) : null) : m.target ? m.targetPct : null;
+      const mid = funded ? (!m.rules?.reviewPayout && m.rules?.minPayout ? Math.max(0, m.cyclePnl) / (m.guard?.target || Number(m.rules.minPayout)) : null) : m.target ? m.targetPct : null;
       return {
         id: a.id,
         name: name(a),

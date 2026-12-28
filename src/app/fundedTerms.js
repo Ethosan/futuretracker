@@ -1,7 +1,7 @@
 // Standard funded paths for the selected evaluations, checked 28 Dec 2026.
 // The account size is buying power on some futures plans, not the opening
 // balance. Keep dashboard-dependent conditions out of automatic eligibility.
-const apexTiers = {
+export const apexTiers = {
   25000:  [100, [1000, 1000, 1000, 1000, 1000, 1000]],
   50000:  [250, [1500, 1500, 2000, 2500, 2500, 3000]],
   100000: [300, [2000, 2500, 2500, 3000, 4000, 4000]],

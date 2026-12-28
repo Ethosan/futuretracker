@@ -2,7 +2,7 @@ import { fundedGuide, ruleLinks, accountSources } from "../ruleSources.js";
 // Add or edit a prop firm account: firm and plan presets fill the rules, which stay editable.
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { app, saveRecords, removeRecord, saveTrades } from "../store.js";
-import { STATUSES, FUNDED_BY, newAccount, rulesFromPreset, firmById, planById, uid, blankRules, shortSize, templateFrom } from "../model.js";
+import { rulesFor, STATUSES, FUNDED_BY, newAccount, rulesFromPreset, firmById, planById, uid, blankRules, shortSize, templateFrom } from "../model.js";
 import { openSheet, esc, toast, confirmSheet, $ } from "../ui.js";
 import { isoDate } from "../../format.js";
 import { firmMark, markTile } from "../marks.js";
@@ -27,9 +27,10 @@ function rulesFields(prefix, r, title) {
     ).join("")}</select></div>
     ${f("lockFloor", "Stops trailing at", "Balance where the floor locks")}
     ${f("dll", "Daily loss limit", "None")}
+    ${f("dailyProfitCap","Daily profit cap","Blank if none")}
     ${f("consistency", "Consistency %", "None")}
     ${f("minDays", prefix === "eval" ? "Min trading days" : "Days per payout", "None")}
-    ${prefix === "funded" ? f("winningDayMin", "Winning day ≥", "e.g. 150") + f("minPayout", "Min payout") + f("payoutCap", "Payout cap") + `<div class="field"><label for="funded-split">Profit split</label><input id="funded-split" name="funded.split" value="${esc(r?.split || "")}" placeholder="90/10"></div>` : ""}
+    ${prefix === "funded" ? f("winningDayMin", "Winning day ≥", "e.g. 150") + f("minPayout", "Min payout") + f("payoutCap", "Payout cap") + f("minBalance","Minimum payout balance") + f("maxPayouts","Maximum payouts") + f("intervalDays","Days between requests") + f("holdSeconds","Hold longer than (seconds)") + f("holdShare","Required share above (%)") + `<div class="field"><label for="funded-split">Profit split</label><input id="funded-split" name="funded.split" value="${esc(r?.split || "")}" placeholder="90/10"></div>` : ""}
     <div class="field"><label for="${prefix}-maxContracts">Max size</label><input id="${prefix}-maxContracts" name="${prefix}.maxContracts" value="${esc(r?.maxContracts || "")}" placeholder="e.g. 4 minis / 40 micros"></div>
   </div>`;
 }
@@ -38,6 +39,7 @@ export const savedPlans = () => app.plans || [];
 const planLabel = (t) => [t.planName || "Plan", t.size ? shortSize(t.size) : ""].filter(Boolean).join(" ");
 export function openAccountSheet(existing = null, onSaved) {
   const a = existing ? JSON.parse(JSON.stringify(existing)) : newAccount({ firm: "tradeify", firmName: "Tradeify" });
+  if(existing && a.rules?.funded) a.rules.funded=rulesFor(a,"funded");
   const body = document.createElement("form");
   body.noValidate = true;
   // A new account is three short steps: the firm, then a swipe through its account types, then the few details
@@ -207,7 +209,7 @@ export function openAccountSheet(existing = null, onSaved) {
     if (el.size) a.size = Number(get("size")) || a.size;
     for (const phase of ["eval", "funded"]) {
       const r = { ...(a.rules?.[phase] || blankRules(a.size)) };
-      for (const k of ["start", "target", "dd", "lockFloor", "dll", "consistency", "minDays", "winningDayMin", "minPayout", "payoutCap"])
+      for (const k of ["start", "target", "dd", "lockFloor", "dll", "consistency", "minDays", "winningDayMin", "minPayout", "payoutCap", "dailyProfitCap", "minBalance", "maxPayouts", "intervalDays", "holdSeconds", "holdShare"])
         if (el[`${phase}.${k}`]) r[k] = num(get(`${phase}.${k}`));
       for (const k of ["ddType", "maxContracts", "split"]) if (el[`${phase}.${k}`]) r[k] = get(`${phase}.${k}`);
       a.rules = { ...(a.rules || {}), [phase]: r };
@@ -335,6 +337,15 @@ export function openAccountSheet(existing = null, onSaved) {
         return false;
       }
       readForm();
+      for(const r of [a.rules?.eval,a.rules?.funded]){
+        if(!r)continue;
+        if(["intervalDays","maxPayouts","minDays"].some(k=>r[k]!=null && (!Number.isSafeInteger(r[k]) || r[k]<0 || r[k]>36500)) ||
+           ["minBalance","dailyProfitCap","holdSeconds","payoutCap","minPayout"].some(k=>r[k]!=null && (!Number.isFinite(r[k]) || r[k]<0)) ||
+           [r.consistency,r.holdShare].some(v=>v!=null && !(v>0 && v<=100)) || !!r.holdSeconds!==!!r.holdShare){
+          toast("Check rule amounts, whole days, percentages and both holding requirements.",true);
+          return false;
+        }
+      }
       if (!a.label) {
         const n = app.accounts.filter((x) => x.firm === a.firm).length + 1;
         a.label = [a.firmName || "Account", shortSize(a.size), String(n).padStart(2, "0")].join("-").replace(/\s+/g, "");
@@ -380,7 +391,7 @@ export function openTxnSheet(account, existing = null, presetType = "Payout") {
       <div class="field" data-pending-row><label for="tx-pending">Requested</label><span class="small muted grow">Not received yet</span><input id="tx-pending" name="pending" type="checkbox" class="toggle" ${t.pending ? "checked" : ""}></div>
       <div class="field"><label for="tx-note">Note</label><input id="tx-note" name="note" value="${esc(t.note || "")}" placeholder="Optional"></div>
     </div>
-    <p class="form-note">Payouts are the gross amount taken from the account. Enter amounts as positive numbers; the type decides the sign.</p>
+    <p class="form-note">For payouts enter the gross debit. Mark a request pending until approval, then clear Requested and use the approval date. That day ends the payout cycle.</p>
     ${existing ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete</button>` : ""}`;
   const showPending = () => ($("[data-pending-row]", body).hidden = body.elements.type.value !== "Payout");
   showPending();
