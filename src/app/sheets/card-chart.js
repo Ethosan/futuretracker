@@ -39,7 +39,7 @@ export function attachChart(root, trade, facts, scope, preview) {
   let key;
   tools.hidden = false;
   tools.innerHTML = `<summary>Trade candles</summary>
-    <p class="form-note">${esc(facts.symbol)} · ${range}${trade.assumedZone ? " · Check times. Missing offsets use this device’s time zone." : ""}</p>
+    <p class="form-note">${esc(trade.contract || facts.symbol)} · ${range}${trade.assumedZone ? " · Check times. Missing offsets use this device’s time zone." : ""}</p>
     <p class="form-note">Use one-minute chart bars for the traded expiry. A trade report alone has no market candles. Check sharing rights before posting.</p>
     <div class="row"><button type="button" class="link" data-pick>Choose chart file</button>
       <button type="button" class="link" data-forget hidden>Remove chart</button></div>

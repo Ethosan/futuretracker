@@ -1,4 +1,5 @@
 // Trade maths and conversions: average fills, P&L, risk, R, validation, and sheet rows to and from trades.
+import { executionSymbol, recordedContract } from "./contracts.js";
 import { COLUMNS, POINT_VALUE } from "./constants.js";
 
 // Reuse the size only after a manual save on the same account in this session.
@@ -222,10 +223,18 @@ export function validateTrade({
 const toNumber = (value) =>
   parseFloat(String(value ?? "").replace(/[$,]/g, "")) || 0;
 
+function executionFields(raw) {
+  const parsed = executionSymbol(raw.instrument);
+  if (!parsed) return {};
+  const contract = parsed.contract || recordedContract(raw) || raw.contract;
+  return { instrument: parsed.instrument, ...(contract ? { contract } : {}) };
+}
+
 export function normalizeTrade(raw) {
   const { notes, legs } = unpackLegs(raw.notes || "");
   return {
     ...raw,
+    ...executionFields(raw),
     id: String(raw.id),
     netPnl: toNumber(raw.netPnl),
     grossPnl: toNumber(raw.grossPnl),
@@ -261,7 +270,7 @@ export const pickColumns = (trade) =>
   Object.fromEntries(COLUMNS.map((key) => [key, trade[key] ?? ""]));
 
 export function tradeToRow(trade) {
-  const row = pickColumns(trade);
+  const row = pickColumns({ ...trade, ...executionFields(trade) });
   row.notes = packLegs(
     trade.notes || "",
     trade.legs?.entry || [],

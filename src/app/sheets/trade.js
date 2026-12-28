@@ -9,6 +9,7 @@ import { isGamble } from "../analytics.js";
 import { accountPicker, bindAccountPicker, setValue as setAccount } from "./acct-picker.js";
 import { signalsOf, signalsByUse, cleanSignal, signalNames } from "../signals.js";
 import { openSheet, esc, chips, chipValues, bindChips, seg, segValue, bindSeg, usd, cls, toast, confirmSheet, $ } from "../ui.js";
+import { recordedContract } from "../../contracts.js";
 import { formatDate } from "../../intl.js";
 
 const CONDITIONS = ["Trending", "Ranging", "Choppy", "Volatile", "News"];
@@ -126,7 +127,7 @@ export function openTradeSheet(existing = null, preset = {}) {
       <div class="field"><label for="tf-qty2">Contracts</label><input id="tf-qty2" name="contracts2" inputmode="numeric" value="${esc(t?.contracts || "")}"></div>
     </div>
     <details class="fold"><summary>Fill times &amp; expiry</summary>
-      <div class="field"><label for="tf-contract">Contract</label><input id="tf-contract" name="contract" autocomplete="off" autocapitalize="characters" placeholder="MNQH7" value="${esc(t ? t.contract || "" : recent.instrument === instrument ? recent.contract || "" : "")}"></div>
+      <div class="field"><label for="tf-contract">Contract</label><input id="tf-contract" name="contract" autocomplete="off" autocapitalize="characters" placeholder="MNQH7" value="${esc(t?.contract || fill?.contract || "")}"></div>
       <div class="form-group">
         <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || tradingToday())}"></div>
         <div class="field"><label for="tf-in">Entry time</label><input id="tf-in" name="entryTime" type="time" value="${esc(t?.entryTime || (t ? "" : nowTime()))}"></div>
@@ -381,7 +382,10 @@ export function openTradeSheet(existing = null, preset = {}) {
         input.setCustomValidity("");
         return false;
       }
-      if (contract && (!contract.startsWith(ins) || !/^[FGHJKMNQUVXZ]\d{1,2}$/.test(contract.slice(ins.length))))
+      const execution = t && recordedContract(t);
+      if (execution && (ins !== t.instrument || contract !== execution))
+        return invalid(f("contract"), "This execution was recorded as " + execution + ". Keep its symbol and expiry.");
+      if (contract && (!contract.startsWith(ins) || !/^[FGHJKMNQUVXZ](?:\d{1,2}|\d{4})$/.test(contract.slice(ins.length))))
         return invalid(f("contract"), "Use the selected symbol, month code and year, e.g. MNQH7.");
       for (const input of pnlMode ? [f("netPnl"), f("contracts2")] : [...prices, f("target"), f("commission")]) {
         if (input.readOnly || !input.value || (t && input.value === String(t[input.name]))) continue;
@@ -446,7 +450,7 @@ export function openTradeSheet(existing = null, preset = {}) {
       }
       await saveTrade(trade, !t);
       if (!app.demo) try {
-        localStorage.setItem("tj2_last", JSON.stringify({ account: trade.account, instrument: trade.instrument, contract, contracts: trade.contracts, location: trade.location }));
+        localStorage.setItem("tj2_last", JSON.stringify({ account: trade.account, instrument: trade.instrument, contracts: trade.contracts, location: trade.location }));
       } catch {}
       sheet.addEventListener("close", () => document.dispatchEvent(new CustomEvent("trade-saved", { detail: trade.id })), { once:true });
       toast(t ? "Trade updated" : "Trade saved · " + usd(trade.netPnl));
