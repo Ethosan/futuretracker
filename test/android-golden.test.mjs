@@ -11,6 +11,11 @@ test("Android plan library matches the website's", () => {
   assert.deepEqual(JSON.parse(readFileSync(PRESETS_FILE, "utf8")), JSON.parse(JSON.stringify(FIRM_PRESETS)));
 });
 
-test("Android golden file matches the website's engine", () => {
+test("Android golden file matches the website's engine", t => {
+  // The checked-in English fixture uses US date order regardless of the developer's locale.
+  const DateTime = Intl.DateTimeFormat;
+  t.mock.method(Intl, "DateTimeFormat", function(locale, opts) {
+    return new DateTime(locale ?? "en-US", opts);
+  });
   assert.deepEqual(JSON.parse(JSON.stringify(buildGolden())), JSON.parse(readFileSync(GOLDEN_FILE, "utf8")));
 });

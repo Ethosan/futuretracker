@@ -125,6 +125,16 @@ export function openTradeSheet(existing = null, preset = {}) {
       <div class="field"><label for="tf-pnl">Net P&amp;L</label><input id="tf-pnl" name="netPnl" inputmode="decimal" placeholder="−125" value="${esc(pnlOnly && t ? t.netPnl : "")}"></div>
       <div class="field"><label for="tf-qty2">Contracts</label><input id="tf-qty2" name="contracts2" inputmode="numeric" value="${esc(t?.contracts || "")}"></div>
     </div>
+    <details class="fold"><summary>Fill times &amp; expiry</summary>
+      <div class="field"><label for="tf-contract">Contract</label><input id="tf-contract" name="contract" autocomplete="off" autocapitalize="characters" placeholder="MNQH7" value="${esc(t ? t.contract || "" : recent.instrument === instrument ? recent.contract || "" : "")}"></div>
+      <div class="form-group">
+        <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || tradingToday())}"></div>
+        <div class="field"><label for="tf-in">Entry time</label><input id="tf-in" name="entryTime" type="time" value="${esc(t?.entryTime || (t ? "" : nowTime()))}"></div>
+        <div class="field"><label for="tf-out">Exit time</label><input id="tf-out" name="exitTime" type="time" value="${esc(t?.exitTime || "")}"></div>
+        <div class="field"><label for="tf-session">Session</label><select id="tf-session" name="session"><option value="">Auto</option>${SESSIONS.map((x) => `<option ${t?.session === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+      </div>
+      <p class="form-note">Use device time. An earlier exit rolls to the next day.</p>
+    </details>
     <div class="strip">
       ${seg("plan", [{ v: "followed", l: "✓ Plan" }, { v: "broke", l: "✗ Broke" }, { v: "gamble", l: "Gamble" }], plan, { optional: true })}
       ${seg("grade", ["A", "B", "C", "D"].map((g) => ({ v: g, l: g })), t?.grade || "", { optional: true })}
@@ -138,12 +148,6 @@ export function openTradeSheet(existing = null, preset = {}) {
       <div class="row sig-add" data-sig-add hidden><input name="newSignal" class="text-input grow" placeholder="Signal name, e.g. VWAP reclaim" maxlength="40" enterkeyhint="done"><button type="button" class="btn small" data-sig-save>Add</button></div>
     </div>
     <details class="fold" data-more><summary><span>More</span></summary>
-      <div class="form-group">
-        <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || tradingToday())}"></div>
-        <div class="field"><label for="tf-in">Entry time</label><input id="tf-in" name="entryTime" type="time" value="${esc(t?.entryTime || (t ? "" : nowTime()))}"></div>
-        <div class="field"><label for="tf-out">Exit time</label><input id="tf-out" name="exitTime" type="time" value="${esc(t?.exitTime || "")}"></div>
-        <div class="field"><label for="tf-session">Session</label><select id="tf-session" name="session"><option value="">Auto</option>${SESSIONS.map((x) => `<option ${t?.session === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-      </div>
       <div class="form-group" data-prices2 ${pnlOnly ? "hidden" : ""}>
         <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" value="${esc(t?.target || "")}"></div>
         <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
@@ -256,7 +260,11 @@ export function openTradeSheet(existing = null, preset = {}) {
     }
   });
   // Keep the decimal keyboard open while moving through a fill.
-  const prices = ["entry", "exit", "stop"].map(f);
+  body.addEventListener("click", e => {
+    if (!e.target.closest('[data-chips="ins"]')) return;
+    if (f("contract").value && !f("contract").value.toUpperCase().startsWith(chipValues(body, "ins")[0])) f("contract").value = "";
+  });
+  const prices = ["contracts", "entry", "exit", "stop"].map(f);
   prices.forEach((field, index) => {
     const next = prices[index + 1];
     field.enterKeyHint = next ? "next" : "done";
@@ -267,6 +275,15 @@ export function openTradeSheet(existing = null, preset = {}) {
       else field.blur();
     });
   });
+  for (const input of body.querySelectorAll('[inputmode="decimal"],[inputmode="numeric"]')) {
+    input.addEventListener("paste", e => {
+      const text = e.clipboardData.getData("text").trim().replace(/^([+−-]?)\$/, "$1").replace("−", "-");
+      if (!/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(text)) return;
+      e.preventDefault();
+      input.value = text.replaceAll(",", "");
+      update();
+    });
+  }
   body.addEventListener("input", update);
   body.addEventListener("change", update);
   body.addEventListener("click", async (e) => {
@@ -354,6 +371,26 @@ export function openTradeSheet(existing = null, preset = {}) {
       const dir = segValue(body, "dir");
       const c = calc();
       const problems = [];
+      const contract = f("contract").value.trim().toUpperCase();
+      const tick = { MNQ:.25, NQ:.25, ES:.25, MES:.25, GC:.1, MGC:.1, RTY:.1, M2K:.1, CL:.01, MCL:.01, YM:1, MYM:1 }[ins];
+      function invalid(input, message) {
+        input.closest("details")?.setAttribute("open", "");
+        input.focus();
+        input.setCustomValidity(message);
+        input.reportValidity();
+        input.setCustomValidity("");
+        return false;
+      }
+      if (contract && (!contract.startsWith(ins) || !/^[FGHJKMNQUVXZ]\d{1,2}$/.test(contract.slice(ins.length))))
+        return invalid(f("contract"), "Use the selected symbol, month code and year, e.g. MNQH7.");
+      for (const input of pnlMode ? [f("netPnl"), f("contracts2")] : [...prices, f("target"), f("commission")]) {
+        if (input.readOnly || !input.value || (t && input.value === String(t[input.name]))) continue;
+        const n = Number(input.value);
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(input.value) || !Number.isFinite(n)) return invalid(input, "Enter a number.");
+        if (input.name.startsWith("contracts") && (!Number.isInteger(n) || n < 1)) return invalid(input, "Enter a whole number above zero.");
+        if (tick && ["entry","exit","stop","target"].includes(input.name) && Math.abs(n/tick - Math.round(n/tick)) > 1e-6)
+          return invalid(input, ins + " trades in increments of " + tick + ".");
+      }
       if (!dir && !pnlMode) problems.push("Pick long or short.");
       if (c.net == null) problems.push(pnlMode ? "Enter the net P&L." : "Enter entry and exit prices.");
       if (problems.length) {
@@ -369,7 +406,7 @@ export function openTradeSheet(existing = null, preset = {}) {
         date: f("date").value || tradingToday(),
         entryTime: f("entryTime").value,
         exitTime: f("exitTime").value,
-        instrument: ins,
+        instrument: ins, contract,
         account: chipValues(body, "acct")[0] || account,
         dir: dir || t?.dir || "",
         session: f("session").value || guessSession(f("date").value, f("entryTime").value),
@@ -403,14 +440,15 @@ export function openTradeSheet(existing = null, preset = {}) {
       };
       // Exact moments with this device's time zone, kept for a later trade replay.
       const timesChanged = !t || t.date !== trade.date || t.entryTime !== trade.entryTime || t.exitTime !== trade.exitTime;
-      if (timesChanged || !t?.entryAt) {
+      if (timesChanged || !t?.entryAt || !t?.exitAt) {
         trade.entryAt = stamp(trade.date, trade.entryTime);
         trade.exitAt = stamp(trade.date, trade.exitTime, trade.entryTime);
       }
       await saveTrade(trade, !t);
       if (!app.demo) try {
-        localStorage.setItem("tj2_last", JSON.stringify({ account: trade.account, instrument: trade.instrument, contracts: trade.contracts, location: trade.location }));
+        localStorage.setItem("tj2_last", JSON.stringify({ account: trade.account, instrument: trade.instrument, contract, contracts: trade.contracts, location: trade.location }));
       } catch {}
+      sheet.addEventListener("close", () => document.dispatchEvent(new CustomEvent("trade-saved", { detail: trade.id })), { once:true });
       toast(t ? "Trade updated" : "Trade saved · " + usd(trade.netPnl));
     },
   });

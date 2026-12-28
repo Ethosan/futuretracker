@@ -140,7 +140,7 @@ async function autoMigrate(allRecords) {
 
 export function setFilters(next) {
   app.filters = { ...app.filters, ...next };
-  if (!app.demo) localStorage.setItem(FILTER_KEY, JSON.stringify(app.filters));
+  if (!app.demo) try { localStorage.setItem(FILTER_KEY, JSON.stringify(app.filters)); } catch { /* Session only. */ }
   emit();
 }
 export const resetFilters = () => setFilters(defaultFilters());

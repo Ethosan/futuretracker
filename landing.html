@@ -36,7 +36,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/landing/dawn-1920.webp" imagesrcset="/landing/dawn-1920.webp 1x, /landing/dawn-3840.webp 2x">
 <script type="module" src="/src/landing/landing.js"></script>
-  <meta name="app-version" content="0.16.0">
+  <meta name="app-version" content="0.17.0">
 </head>
 <body>
 <div class="intro" data-intro aria-hidden="true">
@@ -77,19 +77,16 @@
     <div class="wrap hero-in">
       <div class="hero-copy reveal">
         <p class="chip-live" data-status><span class="paren">(</span><i class="pulse"></i><span data-status-text>Futures prop firm tracker</span><span class="paren">)</span></p>
-        <h1><span class="h-a">Every prop account.</span> <span class="h-b">One journal.</span></h1>
-        <p class="lede">See how much drawdown room you have left, track payout progress and review closed trades across your futures accounts.</p>
-        <div class="cta">
-          <a class="btn btn-solid" data-open-journal href="/">Open web journal <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
-          <a class="btn btn-glass" data-android-info href="/android">Get the Android app</a>
-          <a href="/?demo" class="btn btn-glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Try the web demo</a>
-        </div>
-        <p class="fine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10.5 3 3 7-7.5"/></svg>Try the demo with sample trades. No sign-in required.</p>
+        <h1><span class="h-a">One good trade.</span> <span class="h-b">Two costly entries.</span></h1>
+        <p class="lede" data-insight>Review a sample MNQ session, from the first fill to the final card.</p>
+        <div class="cta"><a class="btn btn-solid" href="/?demo&session=trade#trades">Explore the MNQ trade →</a></div>
+        <p class="fine">Sample session · No sign-in required · <a data-android-info href="/android">Get Android</a></p>
       </div>
-      <div class="hero-phone reveal" data-tilt>
-        <figure class="phone"><img data-hero-img src="/landing/shots/accounts-aurora.webp" width="1084" height="2216" alt="Floe prop firm tracker, Accounts screen: money spent and paid out, pinned accounts and every account grouped by firm with the closest to its drawdown first"></figure>
-        <div class="floats" data-floats aria-hidden="true"></div>
-        <div class="pager" role="tablist" aria-label="Screens" data-pager></div>
+      <div class="session-tour reveal" data-tilt>
+        <div class="session-nav" role="group" aria-label="Sample session">
+          <button data-step="0">Trade</button><button data-step="1">Account</button><button data-step="2">Review</button>
+        </div>
+        <div data-sample aria-live="polite"></div>
       </div></div>
     <div class="wrap">
       <dl class="stats reveal">

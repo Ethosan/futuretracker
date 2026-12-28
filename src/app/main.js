@@ -10,7 +10,7 @@ import { cloudAvailable } from "../stores/cloud.js";
 import { getToken, tokenExpired } from "../google/auth.js";
 import { findOrCreateSpreadsheet } from "../google/sheets.js";
 import { icon, toast } from "./ui.js";
-import { renderTrades, openTradeDetail } from "./views/journal.js";
+import { renderTrades, openTradeDetail, shareTrade } from "./views/journal.js";
 import { renderHome } from "./views/home.js";
 import { renderAccounts, renderAccount } from "./views/accounts.js";
 import { renderInsights } from "./views/insights.js";
@@ -173,6 +173,11 @@ document.addEventListener("click", (e) => {
     ct.setAttribute("aria-expanded", String(box.classList.contains("open")));
   }
   if (e.target.closest("[data-retry]")) loadAll().then(() => toast("Synced")).catch(() => toast("Still can't reach your sheet", true));
+  const share = e.target.closest("[data-share-id]");
+  if (share) {
+    shareTrade(share.dataset.shareId);
+    return;
+  }
   const tr = e.target.closest("[data-trade]");
   if (tr && !e.target.closest("dialog")) openTradeDetail(tr.dataset.trade);
   else if (tr) {
@@ -257,10 +262,16 @@ function onboarding() {
 
 async function start() {
   makeMeta();
+  document.addEventListener("trade-saved", e => openTradeDetail(e.detail));
   shell();
   route();
   try {
     await loadAll();
+    if (app.demo) {
+      const id = new URLSearchParams(location.search).get("session");
+      if (id) openTradeDetail(id === "trade" ? "session-2" : id);
+      else if (!location.hash) location.hash = "trades";
+    }
   } catch (err) {
     app.loaded = true;
     app.loadError = err.message;

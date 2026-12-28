@@ -1,4 +1,4 @@
-import { fillWindow, readBars, chartFor } from "../candles.js";
+import { barKey, fillWindow, readBars, chartFor } from "../candles.js";
 import { esc } from "../ui.js";
 import { library } from "../card-media.js";
 
@@ -24,7 +24,7 @@ finally:
     ld.close_session()`;
 }
 
-export function attachChart(root, trade, facts, preview) {
+export function attachChart(root, trade, facts, scope, preview) {
   const times = fillWindow(trade);
   const hint = root.querySelector("[data-chart-note]");
   const tools = root.querySelector("[data-bars]");
@@ -33,12 +33,17 @@ export function attachChart(root, trade, facts, preview) {
     return;
   }
   const range = times.map(t => new Date(t).toISOString().slice(0,16).replace("T"," ")).join(" → ") + " UTC";
-  const key = "bars:" + [facts.symbol, ...times, facts.entry, facts.exit].join(":");
+  const pointer = barKey(scope, trade, "selected:" + trade.id);
+  let key;
   tools.hidden = false;
   tools.innerHTML = `<summary>Trade candles</summary>
     <p class="form-note">${esc(facts.symbol)} · ${range}${trade.assumedZone ? " · Check times. Missing offsets use this device’s time zone." : ""}</p>
     <p class="form-note">Use one-minute bars for the exact contract. Include timestamp with UTC offset, open, high, low and close. Check your market data sharing rights before posting.</p>
+    <details><summary>London Strategic Edge · local only</summary>
+      <p class="form-note">On your computer run <code>python scripts/lse.py</code> from the Floe checkout. Enter your key only in its hidden terminal prompt. Save the exact MNQ or NQ expiry in Edit, then import the downloaded CSV. CME Globex access required. Keep these charts private.</p>
+    </details>
     <label class="bar-end"><input type="checkbox"> Times mark the end of each minute</label>
+    <label class="bar-end"><input type="checkbox" data-confirm> I verified the expiry for a CSV without a Contract column</label>
     <div class="row"><button type="button" class="link" data-pick>Import CSV</button>
     <button type="button" class="link" data-forget hidden>Remove chart</button></div>
     <input type="file" accept=".csv,text/csv" hidden>
@@ -59,8 +64,10 @@ export function attachChart(root, trade, facts, preview) {
   let changed = false;
   function show(chart) {
     facts.chart = chart;
+    const layout = root.querySelector("[data-layout]");
+    if (layout && chart && chart.source !== "LSE-CME") layout.value = "Chart";
     forget.hidden = !chart;
-    hint.textContent = chart ? [chart.contract, chart.minutes + "m candles", "Entry and exit marked"].filter(Boolean).join(" · ") :
+    hint.textContent = chart ? [chart.source === "LSE-CME" ? "Private · review only" : chart.source, chart.contract, chart.minutes + "m candles", "Entry and exit marked"].filter(Boolean).join(" · ") :
       "Import one-minute bars to show the actual trade.";
     preview();
   }
@@ -75,9 +82,17 @@ export function attachChart(root, trade, facts, preview) {
     try {
       if (item.size > 12000000) throw Error("Choose a CSV under 12 MB.");
       const csv = await item.text();
-      const chart = chartFor(trade, readBars(csv, facts.symbol, end.checked));
+      const data = readBars(csv, trade.instrument, end.checked);
+      if (data.source === "LSE-CME" && end.checked) throw Error("Use minute starts for London Strategic Edge.");
+      if (!data.contract && !tools.querySelector("[data-confirm]").checked)
+        throw Error("Confirm this file matches the traded expiry before importing.");
+      const chart = chartFor(trade, data);
+      key = barKey(scope, trade, data.exact ? data.source : "manual:" + trade.id);
       show(chart);
-      try { await library("save", key, { chart, end: end.checked }); }
+      try {
+        await library("save", key, { data, end: end.checked });
+        await library("save", pointer, { selected: key });
+      }
       catch { hint.textContent += " · Available this time only"; }
     } catch (err) {
       hint.textContent = err.message + (facts.chart ? " Previous chart retained." : "");
@@ -86,13 +101,16 @@ export function attachChart(root, trade, facts, preview) {
   forget.onclick = async () => {
     changed = true;
     show(null);
-    try { await library("remove", key); }
+    try { await library("save", pointer, { selected: null }); }
     catch { hint.textContent = "Couldn’t remove saved candles from this browser."; }
   };
-  library("get", key).then(item => {
+  library("get", pointer).then(async choice => {
+    key = choice ? choice.selected : trade.contract && barKey(scope, trade, "LSE-CME");
+    if (!key) return;
+    const item = await library("get", key);
     if (!changed && item && root.isConnected) {
       end.checked = item.end;
-      show(item.chart);
+      show(chartFor(trade, item.data));
     }
   }).catch(() => {});
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartFor, fillWindow, readBars } from "../src/app/candles.js";
+import { barKey, chartFor, fillWindow, readBars } from "../src/app/candles.js";
 import { historyQuery } from "../src/app/sheets/card-chart.js";
 
 const trade = { instrument:"MNQ", entryAt:"2026-09-18T23:59:15-04:00",
@@ -43,4 +43,29 @@ test("long holds aggregate recorded OHLC in time order", () => {
   assert.equal(chart.minutes,2);
   const {o,h,l,c} = chart.bars[1];
   assert.deepEqual([o,h,l,c],[121,128,117,126]);
+});
+
+test("cache separates journal, account, date, provider and expiry", () => {
+  const t = {...trade, account:"A", contract:"MNQZ6", date:"2026-09-18"};
+  const key = barKey("local",t,"CSV");
+  for (const diff of [{account:"B"},{date:"2026-09-19"},{contract:"MNQU6"}])
+    assert.notEqual(key, barKey("local",{...t,...diff},"CSV"));
+  assert.notEqual(key,barKey("other",t,"CSV"));
+  assert.notEqual(key,barKey("local",t,"LSE-CME"));
+});
+
+test("explicit contract files reject wrong expiries, mixed providers and fractional ticks", () => {
+  const csv = file.replace("RIC","Contract,Source").replaceAll("MNQZ6","MNQZ6,Fixture");
+  const input = readBars(csv,"MNQ");
+  assert.throws(()=>chartFor({...trade,contract:"MNQU6"},input),/contract/);
+  const chart = chartFor({...trade,contract:"MNQZ6"},input);
+  assert.equal(chart.source,"Fixture");
+  assert.equal(chart.entryOffset,-.25);
+  assert.throws(()=>readBars(csv.replace("Fixture","Other"),"MNQ"),/source/);
+  assert.throws(()=>readBars(csv.replace("125","125.1"),"MNQ"),/tick/);
+});
+
+test("DST fold preserves distinct UTC fill minutes", () => {
+  const [a,b] = fillWindow({entryAt:"2026-11-01T01:15:10-05:00",exitAt:"2026-11-01T01:15:30-06:00"});
+  assert.equal(b-a,3600000);
 });

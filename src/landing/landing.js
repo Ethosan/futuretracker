@@ -253,3 +253,29 @@ if (androidPhone) {
     });
   }
 }
+
+import { sample, featured, sampleRules } from "../app/sample.js";
+import { cardFacts, paintCard } from "../app/card.js";
+import { usd0 } from "../app/ui.js";
+
+const net = rows => rows.reduce((total, t) => total + t.netPnl, 0);
+const losses = sample.filter(t => t.mistake === "Chased entry");
+$("[data-insight]").textContent = `A pullback earned ${usd0(featured.netPnl)}. Chasing the breakout cost ${usd0(-net(losses))} across ${losses.length} of ${sample.length} trades. See where the session ended.`;
+const panel = $("[data-sample]");
+const canvas = document.createElement("canvas");
+canvas.width = 1920;
+canvas.height = 1080;
+canvas.setAttribute("aria-label", "Sample trade card for " + featured.contract);
+const background = new Image(), logo = new Image();
+background.src = "/card-art/apex.webp";
+logo.src = "/icon-192.png";
+Promise.all([background.decode(), logo.decode()]).then(() =>
+  paintCard(canvas, cardFacts(featured, true), { background, logo, wide: true, name: "", shade: 18 }));
+function showSession(step) {
+  for (const button of $$("[data-step]", $(".session-nav"))) button.setAttribute("aria-pressed", button.dataset.step === step);
+  if (step === "0") panel.replaceChildren(canvas);
+  else if (step === "1") panel.innerHTML = `<small>${featured.account} · Sample rules</small><strong>${usd0(sampleRules.dd + net(sample))} room left</strong>Net profit is ${usd0(net(sample))}. Another ${usd0(sampleRules.minPayout - net(sample))} reaches the ${usd0(sampleRules.minPayout)} payout minimum.`;
+  else panel.innerHTML = `<small>28 Dec 2026 · Chicago time</small>${sample.map(t => `<a href="/?demo&session=${t.id}#trades">${t.entryTime} · ${t.mistake || t.strat}<b>${usd0(t.netPnl,true)} ↗</b></a>`).join("")}`;
+}
+$(".session-nav").onclick = e => { if (e.target.dataset.step) showSession(e.target.dataset.step); };
+showSession("0");

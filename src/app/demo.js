@@ -1,5 +1,6 @@
 // Demo mode: the classic demo trades, spread over a few made-up prop accounts so every screen has something to show.
 import { newAccount, rulesFromPreset, uid } from "./model.js";
+import { sample, featured, sampleRules } from "./sample.js";
 import { SIGNALS } from "../constants.js";
 
 export function demoSeed(trades) {
@@ -56,7 +57,9 @@ export function demoSeed(trades) {
     ["PACE-STD-25K-09", "pace", "Pace Futures", "pace-standard", "Standard", 25000, "eval", 99],
   ].map(([label, firm, firmName, plan, planName, size, status, cost]) => newAccount({ label, firm, firmName, plan, planName, size, status, cost, rules: rulesFromPreset(firm, plan, size), purchasedAt: "2026-12-01", activatedAt: status === "eval" ? "2026-12-02" : "" }));
   const live = newAccount({ label: "Live", firm: "personal", firmName: "Personal", nickname: "Personal live", size: 0, status: "live", purchasedAt: "2026-01-01" });
-  accounts.push(...fresh, live);
+  accounts.push(...fresh, live, newAccount({ label: featured.account, size: sampleRules.start,
+    status: "funded", purchasedAt: featured.date, fundedAt: featured.date, rules: { funded: sampleRules } }));
+  out.push(...sample);
   const txn = (a, type, amount, date, extra = {}) => ({ id: uid("txn"), kind: "txn", accountId: a.id, type, amount, date, note: "", pending: false, ...extra });
   const txns = [
     ...accounts.filter((a) => a.cost).map((a) => txn(a, "Evaluation fee", a.cost, a.purchasedAt)),
