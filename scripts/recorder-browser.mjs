@@ -65,6 +65,50 @@ async function snapshot(page, name, selector, dark) {
 try {
   const worker = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker");
   const ext = worker.url().replace("draft.js","");
+  const chart = await ctx.newPage();
+  await chart.addScriptTag({path:resolve(dir,"overlay.js")});
+  await chart.evaluate(() => {
+    const shot = document.createElement("canvas");
+    shot.width=1120; shot.height=850;
+    const g=shot.getContext("2d"), objects=[];
+    for (const x of [0,560]) {
+      g.fillStyle=x ? "#131722" : "#ffffff";
+      g.fillRect(x,0,560,850);
+      for (const [kind,coords] of [["Entry",[[80,260]]],["Exit",[[80,600]]],["Risk",[[150,430],[180,560],[470,300]]]]) {
+        objects.push({kind,visible:true,points:coords.map(([dx,y])=>({x:x+dx,y}))});
+      }
+    }
+    window.floeOverlay(document.body,shot.toDataURL(),{objects},(url,state)=>{window.result={url,state}});
+  });
+  await chart.waitForSelector("[data-save]:enabled");
+  const pixel=(png,x,y)=>png.data.toString("hex",4*(png.width*y+x),4*(png.width*y+x)+3);
+  for (const mode of ["light","dark","auto"]) {
+    await chart.click('[data-tone="'+mode+'"]');
+    const preview=PNG.sync.read(await chart.screenshot({path:output+"/chart-"+mode+".png"}));
+    for (const x of [0,560]) {
+      const light=mode==="auto" ? x===0 : mode==="light";
+      assert.equal(pixel(preview,x+80,260),light?"0753aa":"a4d4ff");
+      assert.equal(pixel(preview,x+80,600),light?"00654f":"85ebc8");
+      assert.equal(pixel(preview,x+250,430),light?"203854":"e1eaff");
+      assert.equal(pixel(preview,x+250,560),light?"a51b3d":"ff758b");
+      assert.equal(pixel(preview,x+250,300),light?"00654f":"4be2b6");
+    }
+  }
+  const saving=chart.waitForEvent("download");
+  await chart.click("[data-save]");
+  const exported=PNG.sync.read(readFileSync(await (await saving).path()));
+  assert.equal(pixel(exported,250,430),"203854");
+  assert.equal(pixel(exported,810,430),"e1eaff");
+  await chart.click("[data-apply]");
+  assert.deepEqual(await chart.evaluate(async()=>{
+    const img=new Image();
+    img.src=window.result.url;
+    await img.decode();
+    const g=document.createElement("canvas").getContext("2d");
+    g.drawImage(img,-250,-430);
+    return [window.result.state.tone,g.getImageData(0,0,1,1).data[0]<100];
+  }),["auto",true]);
+  await chart.close();
   const p = await ctx.newPage();
   await p.goto(journal + "/extension");
   await p.locator("#state[data-ready]").waitFor();
