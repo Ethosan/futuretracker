@@ -193,5 +193,15 @@ export function sheetsStore({
       }
       return writeRange(`${SHEET_TAB}!A${rowIndex + 1}`, [toRow(trade)]);
     },
+    // Many edits in one request, so a big move stays under Google's per-minute limit.
+    async updateMany(trades) {
+      const ids = ((await api(valuesUrl(`${SHEET_TAB}!A:A`))).values || []).map((row) => String(row[0]));
+      const data = trades.map((trade) => {
+        const rowIndex = ids.indexOf(String(trade.id));
+        if (rowIndex < 1) throw new Error("Trade not found in the sheet");
+        return { range: `${SHEET_TAB}!A${rowIndex + 1}`, values: [toRow(trade)] };
+      });
+      return api(`${SHEETS_API}/${spreadsheetId}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data } });
+    },
   };
 }
