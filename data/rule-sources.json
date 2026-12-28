@@ -1,0 +1,353 @@
+{
+ "https://apextraderfunding.com/help-center/eod-accounts/eod-evaluations/": {
+  "firm": "apex",
+  "blocked": "HTTP 403"
+ },
+ "https://apextraderfunding.com/help-center/eod-payouts/eod-payouts/": {
+  "firm": "apex",
+  "blocked": "HTTP 403"
+ },
+ "https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-drawdown-explained/": {
+  "firm": "apex",
+  "blocked": "HTTP 403"
+ },
+ "https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-performance-accounts-pa/": {
+  "firm": "apex",
+  "blocked": "HTTP 403"
+ },
+ "https://ftmo.com/en/2-step-challenge/": {
+  "firm": "ftmo",
+  "hash": "3a31b1ae1156863a",
+  "checked": "2026-12-28"
+ },
+ "https://ftmo.com/en/faq/how-do-i-withdraw-my-profits/": {
+  "firm": "ftmo",
+  "hash": "8a118894f4a26699",
+  "checked": "2026-12-28"
+ },
+ "https://ftmo.com/en/trading-objectives/": {
+  "firm": "ftmo",
+  "hash": "a5a63bf24f2c59cf",
+  "checked": "2026-12-28"
+ },
+ "https://help.fundednext.com/en/articles/10701585-how-often-will-i-receive-my-performance-reward": {
+  "firm": "fundednext",
+  "hash": "9b11ff2d8de9da25",
+  "checked": "2026-12-28"
+ },
+ "https://help.fundednext.com/en/articles/17255124-stellar-2-step-challenge": {
+  "firm": "fundednext",
+  "hash": "03861910cd0f7ba2",
+  "checked": "2026-12-28"
+ },
+ "https://help.fundingpips.com/hc/en-us/articles/47835196271249-2-Step-Flex": {
+  "firm": "fundingpips",
+  "blocked": "HTTP 403"
+ },
+ "https://help.myfundedfutures.com/en/articles/13134709-rapid-plan-50k-a-comprehensive-look": {
+  "firm": "mffu",
+  "hash": "b439057fad0db537",
+  "checked": "2026-12-28"
+ },
+ "https://help.myfundedfutures.com/en/articles/13745661-payout-policy-overview-best-and-fastest-prop-firm-payouts": {
+  "firm": "mffu",
+  "hash": "58ea09989503c1d9",
+  "checked": "2026-12-28"
+ },
+ "https://help.myfundedfutures.com/en/articles/8348565-end-of-day-eod-drawdown-explained": {
+  "firm": "mffu",
+  "hash": "d60676d6d0007ced",
+  "checked": "2026-12-28"
+ },
+ "https://help.topstep.com/en/articles/8284197-trading-combine-parameters": {
+  "firm": "topstep",
+  "hash": "815ec2b7e33d8351",
+  "checked": "2026-12-28"
+ },
+ "https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit": {
+  "firm": "topstep",
+  "hash": "2a25d4d85cd30dea",
+  "checked": "2026-12-28"
+ },
+ "https://help.topstep.com/en/articles/8284215-express-funded-account-parameters": {
+  "firm": "topstep",
+  "hash": "a2b7fecb4a6b945c",
+  "checked": "2026-12-28"
+ },
+ "https://help.topstep.com/en/articles/8284233-topstep-payout-policy": {
+  "firm": "topstep",
+  "hash": "3f4d766acce563b2",
+  "checked": "2026-12-28"
+ },
+ "https://help.tradeify.co/en/articles/10468321-rules-daily-loss-limit": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/10495897-rules-trailing-max-drawdowns": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/10495932-lightning-funded-account-payout-policy": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/10495938-lightning-funded-accounts": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/12268167-essential-trading-rules-overview": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/12853921-select-evaluation-accounts": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/12853966-select-flex-and-select-daily-payout-policies": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/14369021-tradeify-pricing-reference": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/17845238-300k-select-account-permanent-plan": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/19080820-growth-gauntlet-faq": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/19156355-miami-plan-v3-customize-your-account": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://help.tradeify.co/en/articles/19156708-meet-the-growth-gauntlet-and-miami-plan-v3": {
+  "firm": "tradeify",
+  "blocked": "HTTP 403"
+ },
+ "https://pacefutures.com/faq": {
+  "firm": "pace",
+  "hash": "117f82e1a961c1b1",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c40-100k-account-rules": {
+  "firm": "pace",
+  "hash": "35f6caf4ea8f04fb",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c40-150k-account-rules": {
+  "firm": "pace",
+  "hash": "8a3a315393095301",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c40-25k-account-rules": {
+  "firm": "pace",
+  "hash": "f2341b11f28288c8",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c40-50k-account-rules": {
+  "firm": "pace",
+  "hash": "03b194ec7db5a467",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c40-daily-payouts": {
+  "firm": "pace",
+  "hash": "6fc328e39b525486",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c50-100k-account-rules": {
+  "firm": "pace",
+  "hash": "3aa35d3485bde6c7",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c50-150k-account-rules": {
+  "firm": "pace",
+  "hash": "161110c4e65c49b5",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c50-25k-account-rules": {
+  "firm": "pace",
+  "hash": "7987d11d3e60acc0",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=flex-c50-50k-account-rules": {
+  "firm": "pace",
+  "hash": "64bf5ddc167bfc6e",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=instant-100k-account-rules": {
+  "firm": "pace",
+  "hash": "758f8f256b8275a6",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=instant-150k-account-rules": {
+  "firm": "pace",
+  "hash": "37f9b120b8c013dc",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=instant-25k-account-rules": {
+  "firm": "pace",
+  "hash": "0fe828fbfc913618",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=instant-50k-account-rules": {
+  "firm": "pace",
+  "hash": "3c49374cb562e290",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=standard-100k-account-rules": {
+  "firm": "pace",
+  "hash": "170c481c88fd8245",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=standard-150k-account-rules": {
+  "firm": "pace",
+  "hash": "b18ed1e085fa5212",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=standard-25k-account-rules": {
+  "firm": "pace",
+  "hash": "82c87ee285a53b75",
+  "checked": "2026-12-28"
+ },
+ "https://pacefutures.com/rules?article=standard-50k-account-rules": {
+  "firm": "pace",
+  "hash": "9f3a9580ae4dcf9e",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12890029-lucidpro-evaluation-account": {
+  "firm": "lucid",
+  "hash": "cacf1c65a0e720b1",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12890069-lucidpro-funded-account": {
+  "firm": "lucid",
+  "hash": "efcc31482c4c9f12",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12890092-lucidpro-payouts": {
+  "firm": "lucid",
+  "hash": "c041fe08ef9fb2b4",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12890136-lucidpro-drawdown": {
+  "firm": "lucid",
+  "hash": "4aa7b3a847281714",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12890148-luciddirect-funded-account": {
+  "firm": "lucid",
+  "hash": "1d4b90b8145217c8",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12890164-luciddirect-payout-objectives": {
+  "firm": "lucid",
+  "hash": "6031e52dd63c7cde",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12890192-luciddirect-drawdown": {
+  "firm": "lucid",
+  "hash": "5f6734fcc0e7d97f",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12945790-lucidflex-evaluation-account": {
+  "firm": "lucid",
+  "hash": "122d489b60554581",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12945795-lucidflex-funded-account": {
+  "firm": "lucid",
+  "hash": "87eb70da43b70023",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12945796": {
+  "firm": "lucid",
+  "hash": "15f85ed07fd3ea38",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/12945815-lucidflex-drawdown": {
+  "firm": "lucid",
+  "hash": "36205f5399a6b67c",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/15996664-luciddaily-evaluation": {
+  "firm": "lucid",
+  "hash": "8d75719d1b078c8c",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/15997244-luciddaily-funded-account": {
+  "firm": "lucid",
+  "hash": "9464b85bc054481a",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/15997266-luciddaily-payouts": {
+  "firm": "lucid",
+  "hash": "832b360729b9b064",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/16085900-luciddaily-daily-loss-limit": {
+  "firm": "lucid",
+  "hash": "ec60d3c00dbe64d6",
+  "checked": "2026-12-28"
+ },
+ "https://support.lucidtrading.com/en/articles/16558826-new-live-structure": {
+  "firm": "lucid",
+  "hash": "f1ff4c29db919b05",
+  "checked": "2026-12-28"
+ },
+ "https://takeprofittrader.com/blog/plans": {
+  "firm": "tpt",
+  "blocked": "HTTP 403"
+ },
+ "https://takeprofittraderhelp.zendesk.com/hc/en-us/articles/15170265979165-Rule-3-Stay-Within-Your-Drawdown-and-Daily-Loss-Limit": {
+  "firm": "tpt",
+  "blocked": "HTTP 403"
+ },
+ "https://takeprofittraderhelp.zendesk.com/hc/en-us/articles/15171769361053-PRO-Account-Rules": {
+  "firm": "tpt",
+  "blocked": "HTTP 403"
+ },
+ "https://takeprofittraderhelp.zendesk.com/hc/en-us/articles/15172219527581-PRO-Account-Profit-Split-Withdrawal-Rules": {
+  "firm": "tpt",
+  "blocked": "HTTP 403"
+ },
+ "https://the5ers.com/faqs/how-do-you-define-a-profitable-day-in-the-high-stakes-program/": {
+  "firm": "the5ers",
+  "hash": "e8f4e6f19f7f6645",
+  "checked": "2026-12-28"
+ },
+ "https://the5ers.com/faqs/payout-policy-and-hub-credit-in-the-high-stakes-program/": {
+  "firm": "the5ers",
+  "hash": "a3d56a2688db5d3f",
+  "checked": "2026-12-28"
+ },
+ "https://the5ers.com/faqs/what-are-the-minimum-withdrawal-amounts-and-limits/": {
+  "firm": "the5ers",
+  "hash": "3e0b9fffb1080a99",
+  "checked": "2026-12-28"
+ },
+ "https://the5ers.com/faqs/what-is-the-drawdown-rule-for-high-stakes/": {
+  "firm": "the5ers",
+  "hash": "f9b32bfa116267be",
+  "checked": "2026-12-28"
+ },
+ "https://www.breakoutprop.com/funded-trader-agreement/": {
+  "firm": "breakout",
+  "blocked": "HTTP 403"
+ },
+ "https://www.breakoutprop.com/how-it-works/": {
+  "firm": "breakout",
+  "blocked": "HTTP 403"
+ },
+ "https://www.breakoutprop.com/program-rules/": {
+  "firm": "breakout",
+  "blocked": "HTTP 403"
+ },
+ "https://www.the5ers.com/high-stakes/": {
+  "firm": "the5ers",
+  "hash": "18546d41ac37cb7b",
+  "checked": "2026-12-28"
+ }
+}

@@ -3,7 +3,7 @@
 import { esc } from "../format.js";
 import { FIRM_PRESETS } from "./presets.js";
 
-const guides = {
+export const RULE_GUIDES = {
   tradeify: [["Trading rules", "https://help.tradeify.co/en/articles/12268167-essential-trading-rules-overview"]],
   topstep: [
     ["Express Funded", "https://help.topstep.com/en/articles/8284215-express-funded-account-parameters"],
@@ -50,7 +50,7 @@ export function ruleSources(firmId, planId, size) {
     if (url.includes("300k-select") && (size ? Number(size) !== 300000 : !plan.sizes.some(s => s.size === 300000))) continue;
     links.push([tier ? tier[1] + "K rules" : topic(url), url]);
   }
-  return [...links, ...(guides[firmId] || [])];
+  return [...links, ...(RULE_GUIDES[firmId] || [])];
 }
 
 export function ruleLinks(firmId, planId, size) {

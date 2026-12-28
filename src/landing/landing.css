@@ -212,6 +212,7 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 .firm-dialog button { border-radius: 50%; border: 1px solid var(--line); background: white; width: 40px; height: 40px; font-size: 23px; color: inherit; cursor: pointer; }
 .firm-dialog h2 { display: flex; align-items: center; gap: 12px; font-size: 23px; margin-right: 48px; }
 .firm-dialog p { color: var(--ink2); margin-top: 8px; font-size: 14px; }
+.firm-dialog .firm-rules-link { font-weight: 600; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 .firm-dialog section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .firm-dialog h3 { font-size: 17px; line-height: 1.25; }
 .firm-dialog .rule-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }

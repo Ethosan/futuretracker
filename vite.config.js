@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { extensionArchive } from "./scripts/extension.mjs";
+import { rulePages } from "./scripts/rule-pages.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -63,6 +64,20 @@ export default defineConfig({
     },
   },
   plugins: [serviceWorker(), ocrFiles(), {
+    // The firm rule pages, built from the same presets as the app: /rules and /rules/<firm>.
+    name: "rule-pages",
+    generateBundle() {
+      for (const { file, html } of rulePages()) this.emitFile({ type: "asset", fileName: file, source: html });
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const page = rulePages().find((p) => p.path === req.url.split("?")[0].replace(/\/$/, ""));
+        if (!page) return next();
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.end(page.html);
+      });
+    },
+  }, {
     name: "journal-extension",
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "floe-extension.zip", source: extensionArchive() });

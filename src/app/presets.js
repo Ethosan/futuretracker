@@ -2,7 +2,7 @@ import { EVALUATIONS } from "./evaluations.js";
 
 // Original prop firm plan presets, researched on each firm's own site on 2026-12-25.
 // Rules change: each account keeps its own copy of the rules it was bought under, which you can edit.
-// Lucid prices came from a third-party list; check them at checkout.
+// Only firms' own pages are used. Lucid doesn't publish prices on pages Floe can read, so its plans have none.
 export const PRESETS_CHECKED = "2026-12-25";
 export const FIRM_PRESETS = [
  {
@@ -1242,7 +1242,7 @@ export const FIRM_PRESETS = [
     "id": "lucid-flex",
     "name": "LucidFlex",
     "type": "eval",
-    "notes": "Funded scaling (EOD-updated): 25K 1->2 minis at $1k profit; 50K 2/3/4 at $0/$1k/$2k; 100K 3/4/5/6 at $0/$1k/$2k/$3k; 150K 4/5/6/8/10 at $0/$1k/$2k/$3k/$4.5k. No scaling in eval. Options DLL on/off and 40%/50% consistency fixed at purchase. Third-party site lists Flex eval consistency as 50% - conflicts with Lucid's own article (40% standard, 50% add-on).",
+    "notes": "Funded scaling (EOD-updated): 25K 1->2 minis at $1k profit; 50K 2/3/4 at $0/$1k/$2k; 100K 3/4/5/6 at $0/$1k/$2k/$3k; 150K 4/5/6/8/10 at $0/$1k/$2k/$3k/$4.5k. No scaling in eval. Options DLL on/off and 40%/50% consistency fixed at purchase. Lucid's own article gives eval consistency as 40% standard, 50% as an add-on.",
     "sources": [
      "https://support.lucidtrading.com/en/articles/12945790-lucidflex-evaluation-account",
      "https://support.lucidtrading.com/en/articles/12945795-lucidflex-funded-account",
@@ -1252,7 +1252,6 @@ export const FIRM_PRESETS = [
     "sizes": [
      {
       "size": 25000,
-      "price": 97,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 68,
@@ -1277,7 +1276,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 50000,
-      "price": 177,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 123,
@@ -1302,7 +1300,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 100000,
-      "price": 279,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 195,
@@ -1327,7 +1324,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 150000,
-      "price": 379,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 265,
@@ -1356,7 +1352,7 @@ export const FIRM_PRESETS = [
     "id": "lucid-pro",
     "name": "LucidPro",
     "type": "eval",
-    "notes": "Eval can pass in 1 day; eval consistency not stated by Lucid (third-party: none). Eval DLL table: 25K none, 50K $1,200, 100K $1,800, 150K $2,700 (applies when DLL on).",
+    "notes": "Eval can pass in 1 day; Lucid's article states no eval consistency rule. Eval DLL table: 25K none, 50K $1,200, 100K $1,800, 150K $2,700 (applies when DLL on).",
     "sources": [
      "https://support.lucidtrading.com/en/articles/12890029-lucidpro-evaluation-account",
      "https://support.lucidtrading.com/en/articles/12890069-lucidpro-funded-account",
@@ -1366,7 +1362,6 @@ export const FIRM_PRESETS = [
     "sizes": [
      {
       "size": 25000,
-      "price": 137,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 96,
@@ -1389,7 +1384,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 50000,
-      "price": 223,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 156,
@@ -1413,7 +1407,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 100000,
-      "price": 322,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 225,
@@ -1437,7 +1430,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 150000,
-      "price": 429,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 300,
@@ -1465,7 +1457,7 @@ export const FIRM_PRESETS = [
     "id": "lucid-daily",
     "name": "LucidDaily",
     "type": "eval",
-    "notes": "Funded drawdown type: Lucid funded article lists 'Intraday / EOD'; third-party says funded is intraday regardless - unconfirmed. Min days not stated (50% consistency 'can pass in two days').",
+    "notes": "Funded drawdown type: Lucid's funded article lists 'Intraday / EOD'; check the dashboard for which applies. Min days not stated (50% consistency 'can pass in two days').",
     "sources": [
      "https://support.lucidtrading.com/en/articles/15996664-luciddaily-evaluation",
      "https://support.lucidtrading.com/en/articles/15997244-luciddaily-funded-account",
@@ -1475,7 +1467,6 @@ export const FIRM_PRESETS = [
     "sizes": [
      {
       "size": 25000,
-      "price": 115,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 80,
@@ -1495,7 +1486,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 50000,
-      "price": 165,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 115,
@@ -1515,7 +1505,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 100000,
-      "price": 258,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 180,
@@ -1535,7 +1524,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 150000,
-      "price": 358,
       "billing": "one-time",
       "activationFee": 0,
       "resetFee": 250,
@@ -1569,7 +1557,6 @@ export const FIRM_PRESETS = [
     "sizes": [
      {
       "size": 25000,
-      "price": 329,
       "billing": "one-time",
       "activationFee": 0,
       "dd": 1000,
@@ -1590,7 +1577,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 50000,
-      "price": 515,
       "billing": "one-time",
       "activationFee": 0,
       "dd": 2000,
@@ -1613,7 +1599,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 100000,
-      "price": 700,
       "billing": "one-time",
       "activationFee": 0,
       "dd": 3500,
@@ -1636,7 +1621,6 @@ export const FIRM_PRESETS = [
      },
      {
       "size": 150000,
-      "price": 836,
       "billing": "one-time",
       "activationFee": 0,
       "dd": 5000,

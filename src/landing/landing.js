@@ -211,6 +211,7 @@ if (firms) {
     $("[data-firm-content]").innerHTML = `
       <h2 id="firm-title">${firmIcon(id, 44)}${esc(firm.name)}</h2>
       <p>Choose a size to see funded terms. Verify your account details with the firm.</p>
+      <p><a class="firm-rules-link" href="/rules/${esc(id)}">Every ${esc(firm.name)} rule, explained simply</a></p>
       ${firm.plans.map(p => `<section><h3>${esc(p.name)}</h3>
         ${fundedGuide(p)}
         ${ruleLinks(id, p.id)}</section>`).join("")}`;
