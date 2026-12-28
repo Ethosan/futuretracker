@@ -7,7 +7,7 @@ import { accountName } from "../model.js";
 import { isoDate, duration, splitList } from "../../format.js";
 import { minutesBetween, rMultipleOf } from "../../trade.js";
 import { esc, usd, money, cls, icon, niceDate, compact, openSheet } from "../ui.js";
-import { openTradeSheet } from "../sheets/trade.js";
+import { openTradeSheet, stamp } from "../sheets/trade.js";
 import { openFilterSheet } from "../sheets/filters.js";
 import { openQuickTag } from "../sheets/quicktag.js";
 import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
@@ -96,7 +96,12 @@ export function openTradeDetail(id) {
     </details>
   `;
   const detail = openSheet({ title: niceDate(t.date), body, cancelLabel: "Close", doneLabel: "Edit", onDone: () => setTimeout(() => openTradeSheet(t), 50) });
-  detail.querySelector("[data-card]").onclick = () => openTradeCard(t, app.demo);
+  detail.querySelector("[data-card]").onclick = () => openTradeCard({
+    ...t,
+    entryAt: t.entryAt || stamp(t.date, t.entryTime),
+    exitAt: t.exitAt || stamp(t.date, t.exitTime, t.entryTime),
+    assumedZone: !t.entryAt || !t.exitAt,
+  }, app.demo);
   return detail;
 }
 
