@@ -56,12 +56,14 @@ export async function photo(file, size) {
     const image = await imageFrom(url);
     const canvas = document.createElement("canvas");
     const edge = Math.min(image.width, image.height);
-    canvas.width = canvas.height = Math.min(edge, size);
+    const ratio = Math.min(1, size / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * ratio));
+    canvas.height = Math.max(1, Math.round(image.height * ratio));
     const c = canvas.getContext("2d");
-    c.drawImage(image, (image.width - edge) / 2, (image.height - edge) / 2, edge, edge, 0, 0, canvas.width, canvas.height);
+    c.drawImage(image, 0, 0, canvas.width, canvas.height);
     const blob = await blobOf(canvas, file.type === "image/png" ? "image/png" : "image/jpeg");
-    canvas.width = canvas.height = 128;
-    c.drawImage(image, (image.width - edge) / 2, (image.height - edge) / 2, edge, edge, 0, 0, 128, 128);
+    canvas.width = canvas.height = size === 384 ? 320 : 128;
+    c.drawImage(image, (image.width - edge) / 2, (image.height - edge) / 2, edge, edge, 0, 0, canvas.width, canvas.height);
     return { blob, thumb: canvas.toDataURL() };
   } finally {
     URL.revokeObjectURL(url);
@@ -89,7 +91,7 @@ function ambience(ctx, sound) {
 export async function clip(facts, style, sound, signal) {
   const canvas = document.createElement("canvas");
   canvas.width = style.wide ? 1920 : 1080;
-  canvas.height = 1080;
+  canvas.height = style.portrait ? 1920 : 1080;
   const stream = canvas.captureStream(30);
   let ctx;
   try {

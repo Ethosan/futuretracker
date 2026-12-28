@@ -1440,3 +1440,15 @@ dialog.card-studio { max-width:1030px; }
 .studio .art-grid { scrollbar-width:thin; }
 .studio .proof:has([data-bars][open]) { position:static; }
 @media(max-width:759px) { .studio { gap:10px; grid-template-columns:minmax(0,1fr); } }
+.art-kinds { display:flex; flex-wrap:wrap; gap:4px; margin-top:12px; }
+.art-kinds button { padding:8px; min-height:42px; font-size:14px; background:none; color:var(--text2); border:none; border-bottom:2px solid transparent; cursor:pointer; }
+.art-kinds button[aria-pressed=true] { color:var(--accent); border-color:currentColor; font-weight:600; }
+.art-grid.paintings { flex-wrap:wrap; margin:4px 0; gap:10px; }
+.studio .paintings button { flex:0 1 calc((100% - 20px)/3); max-width:148px; }
+.studio .paintings img { aspect-ratio:4/5; }
+.card-studio.is-portrait .proof :is(canvas,video) { width:min(100%,29dvh); max-height:none; margin:auto; }
+@media(max-width:420px) {
+  .art-kinds button { padding-inline:5px; font-size:13px; }
+  .studio .seg [data-tab] { padding-inline:6px; }
+  .studio .paintings button { min-width:0; }
+}
