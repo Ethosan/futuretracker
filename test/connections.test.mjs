@@ -33,7 +33,8 @@ test("missing, ambiguous, mismatched and continuous contracts cannot generate a 
 test("Tradovate gate, callback binding, account scope and session confidentiality",async()=>{
   const host="https://floejournal.com", url=host+"/api/tradovate";
   const env={TRADOVATE_CLIENT_ID:"client",TRADOVATE_CLIENT_SECRET:"fixture",TRADOVATE_ENABLED:"true"};
-  const request=(action,Cookie="",Origin=host)=>new Request(url,{method:"POST",headers:{Origin,Cookie,"Content-Type":"application/json"},body:JSON.stringify({action,environment:"demo",account:"Practice",accountId:45})});
+  let sessionId;
+  const request=(action,Cookie="",Origin=host)=>new Request(url,{method:"POST",headers:{Origin,Cookie,"Content-Type":"application/json"},body:JSON.stringify({action,sessionId,environment:"demo",account:"Practice",accountId:45})});
   assert.equal((await broker({env:{},request:request("status")})).status,404);
   assert.equal((await broker({env,request:request("start","","https://other.example")})).status,403);
   const start=await broker({env,request:request("start")});
@@ -53,7 +54,9 @@ test("Tradovate gate, callback binding, account scope and session confidentialit
     return Response.json([account]);
   };
   const status=await broker({env,request:request("status",cookie)},send);
-  assert.deepEqual((await status.json()).accounts,[account]);
+  const info=await status.json();
+  sessionId=info.sessionId;
+  assert.deepEqual(info.accounts,[account]);
   assert.equal((await broker({env,request:request("snapshot",cookie)},send)).status,502);
 });
 
@@ -66,4 +69,55 @@ test("a short close keeps the same identity in TopstepX API and export",()=>{
   const [{trade}]=reconcile(file.pairs,[]).fresh;
   assert.equal(reconcile(api.pairs,[trade]).duplicate,1);
   assert.equal(reconcile(api.pairs,[{...trade,entryAt:trade.exitAt}]).conflicts.length,1);
+});
+
+test("Tradovate renews once per rotation, separates demo reads and bounds session duration",async t=>{
+  const start=Date.now();
+  t.mock.method(Date,"now",()=>start);
+  const origin="https://floejournal.com",url=origin+"/api/tradovate";
+  const env={TRADOVATE_ENABLED:"true",TRADOVATE_CLIENT_ID:"fixture",TRADOVATE_CLIENT_SECRET:"fixture"};
+  let cookie="",sessionId,rotations=0;
+  const send=async(path,options)=>{
+    if(path.endsWith("/account/list")){
+      assert.equal(path,"https://demo.tradovateapi.com/v1/account/list");
+      assert.equal(options.headers.Authorization,"Bearer access"+rotations);
+      return Response.json([account]);
+    }
+    assert.equal(path,"https://live.tradovateapi.com/v1/auth/oauthtoken");
+    const body=JSON.parse(options.body);
+    if(body.grant_type==="refresh_token"){
+      assert.equal(body.refresh_token,"renew"+rotations);
+      rotations++;
+    }else assert.equal(body.grant_type,"authorization_code");
+    return Response.json({access_token:"access"+rotations,expires_in:4800,
+      refresh_token:"renew"+rotations,refresh_token_expires_in:93600});
+  };
+  const post=action=>broker({env,request:new Request(url,{method:"POST",headers:{
+    Origin:origin,Cookie:cookie,"Content-Type":"application/json"
+  },body:JSON.stringify({action,sessionId,environment:"demo"})})},send);
+  const state=new URL((await (await post("start")).json()).url).searchParams.get("state");
+  const response=await broker({env,request:new Request(url+"?code=fixture&state="+state,
+    {headers:{Cookie:"__Secure-floe-state="+state}})},send);
+  const update=res=>{
+    const value=res.headers.getSetCookie().find(h=>h.startsWith("__Secure-floe-session"));
+    assert.doesNotMatch(value,/access\d|renew\d/);
+    cookie=value.split(";")[0];
+  };
+  update(response);
+  sessionId=(await (await post("status")).json()).sessionId;
+  assert.ok(sessionId);
+  for(const minutes of [79,170]){
+    t.mock.method(Date,"now",()=>start+minutes*60000);
+    assert.equal((await post("status")).status,409);
+    const rotated=await post("renew");
+    update(rotated);
+    assert.equal((await post("renew")).headers.has("Set-Cookie"),false);
+    assert.equal((await (await post("status")).json()).sessionId,sessionId);
+  }
+  assert.equal(rotations,2);
+  sessionId="another-session";
+  assert.equal((await post("renew")).status,401);
+  assert.match((await post("stop")).headers.get("Set-Cookie"),/Max-Age=0/);
+  t.mock.method(Date,"now",()=>start+12*3600000);
+  assert.equal((await (await post("status")).json()).connected,false);
 });

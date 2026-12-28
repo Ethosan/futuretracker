@@ -11,6 +11,7 @@ try{
   const site="https://floejournal.com";
   await page.route("**/*",route=>{
     const url=new URL(route.request().url());
+    if(url.pathname==="/api/tradovate")return route.fulfill({status:404,json:{enabled:false}});
     const path="dist"+url.pathname+(url.pathname==="/app"?".html":"");
     if(url.origin!==site || !existsSync(path) || path.endsWith("/"))return route.abort();
     return route.fulfill({path});
@@ -62,5 +63,21 @@ try{
   await page.click("[data-do=pause0]");
   await page.click("[data-do=stop0]");
   assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes("test-api-key")),false);
+  const actions=[];
+  await page.route(site+"/api/tradovate",route=>{
+    const {action,sessionId}=route.request().postDataJSON();
+    actions.push(action);
+    if(actions.length===1)return route.fulfill({status:409,json:{renew:true,sessionId:"fixture"}});
+    if(action==="renew")assert.equal(sessionId,"fixture");
+    if(action!=="status")return route.fulfill({json:{ok:true}});
+    return route.fulfill({json:{enabled:true,connected:!actions.includes("stop"),sessionId:"fixture",
+      environment:"demo",accounts:[{name:"Test account",id:1}]}});
+  });
+  await page.goto(site+"/app#connections/Tradovate");
+  await page.getByText("Test account",{exact:true}).waitFor();
+  await page.click("[data-do=disconnect]");
+  await page.waitForSelector("[data-do=live]");
+  assert.deepEqual(actions,["status","renew","status","stop","status"]);
+  await shot("oauth");
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

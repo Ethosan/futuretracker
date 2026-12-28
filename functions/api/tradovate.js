@@ -27,9 +27,43 @@ async function session(request,secret){
     const bytes=Uint8Array.from(atob(read(request,"session")),c=>c.charCodeAt(0));
     const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},await key(secret),bytes.slice(12));
     const data=JSON.parse(new TextDecoder().decode(raw));
-    if(data.expiry>Date.now() && ["live","demo"].includes(data.environment))return data;
+    if(data.id && data.deadline>Date.now() && (data.expiry>Date.now() || data.refreshUntil>Date.now()) && ["live","demo"].includes(data.environment))return data;
   }catch{}
   return null;
+}
+
+// Production OAuth has one issuer. The selected trading environment only
+// determines where we read account and execution data.
+async function exchange(send,client,secret,environment,grant,previous){
+  const response=await send("https://live.tradovateapi.com/v1/auth/oauthtoken",{
+    method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",
+    signal:AbortSignal.timeout(15000),body:JSON.stringify({...grant,client_id:client,client_secret:secret})
+  });
+  if(!response.ok)throw Error("Authorization failed");
+  const data=await response.json();
+  const now=Date.now();
+  const deadline=previous?.deadline??now+12*60*60*1000;
+  const seconds=Number(data.expires_in);
+  if(data.error || typeof data.access_token!=="string" || !data.access_token ||
+     !Number.isSafeInteger(seconds) || seconds<1 || deadline<=now)throw Error("Invalid grant");
+  const expiry=Math.min(deadline,now+seconds*1000);
+  const auth={environment,token:data.access_token,expiry,deadline,id:previous?.id??crypto.randomUUID()};
+  const refreshSeconds=Number(data.refresh_token_expires_in);
+  if(typeof data.refresh_token==="string" && data.refresh_token && Number.isSafeInteger(refreshSeconds) && refreshSeconds>0){
+    auth.renewAt=expiry-Math.min(120000,(expiry-now)/4);
+    auth.refresh=data.refresh_token;
+    auth.refreshUntil=Math.min(deadline,now+refreshSeconds*1000);
+  }
+  let value=await seal(auth,secret);
+  // If the grant is too large for a browser cookie, keep only the short session.
+  if(value.length>=3800){
+    delete auth.refresh;
+    delete auth.refreshUntil;
+    value=await seal(auth,secret);
+  }
+  if(value.length>=3800)throw Error("Session too large");
+  const age=Math.ceil((Math.max(expiry,auth.refreshUntil||0)-now)/1000);
+  return cookie("session",value,age);
 }
 
 export async function broker({request,env},send=fetch){
@@ -45,23 +79,17 @@ export async function broker({request,env},send=fetch){
     const environment=state.split(".")[0];
     if(!["demo","live"].includes(environment))return response;
     try{
-      const tokenResponse=await send("https://"+environment+".tradovateapi.com/v1/auth/oauthtoken",{
-        method:"POST",headers:{"Content-Type":"application/json"},redirect:"error",
-        signal:AbortSignal.timeout(15000),body:JSON.stringify({grant_type:"authorization_code",code,
-          redirect_uri:callback,client_id:client,client_secret:secret})
+      const sessionCookie=await exchange(send,client,secret,environment,{
+        grant_type:"authorization_code",code,redirect_uri:callback
       });
-      const data=await tokenResponse.json();
-      if(!tokenResponse.ok || data.error || !data.access_token || !(Number(data.expires_in)>0))return response;
-      const age=Math.min(4800,Math.floor(Number(data.expires_in)));
-      const value=await seal({environment,token:data.access_token,expiry:Date.now()+age*1000},secret);
-      if(value.length<3800)response.headers.append("Set-Cookie",cookie("session",value,age));
+      response.headers.append("Set-Cookie",sessionCookie);
     }catch{}
     return response;
   }
   if(request.method!=="POST" || request.headers.get("Origin")!==host ||
      request.headers.get("Content-Type")!=="application/json")return json({error:"Invalid request"},403);
   try{
-    const {action,environment,account,accountId}=await request.json();
+    const {action,environment,account,accountId,sessionId}=await request.json();
     if(action==="start" && ["demo","live"].includes(environment)){
       const state=environment+"."+crypto.randomUUID();
       const query=new URLSearchParams({response_type:"code",client_id:client,redirect_uri:callback,state});
@@ -78,13 +106,28 @@ export async function broker({request,env},send=fetch){
     }
     const auth=await session(request,secret);
     if(!auth)return json({enabled:true,connected:false},action==="status"?200:401);
+    if(action!=="status" && sessionId!==auth.id)return json({error:"Account session changed."},401);
+    const renew=auth.refresh && auth.refreshUntil>Date.now() && auth.renewAt<=Date.now();
+    if(action==="renew"){
+      const response=json({ok:true});
+      if(renew){
+        const value=await exchange(send,client,secret,auth.environment,{
+          grant_type:"refresh_token",refresh_token:auth.refresh
+        },auth);
+        response.headers.append("Set-Cookie",value);
+      }
+      return response;
+    }
+    if(renew && (action==="status" || action==="snapshot"))
+      return json({renew:true,sessionId:auth.id},409);
+    if(auth.expiry<=Date.now())return json({enabled:true,connected:false},action==="status"?200:401);
     if(action==="status"){
       const result=await send("https://"+auth.environment+".tradovateapi.com/v1/account/list",{
         headers:{Authorization:"Bearer "+auth.token},redirect:"error",signal:AbortSignal.timeout(15000)
       });
       if(!result.ok)return json({enabled:true,connected:false});
       const accounts=(await result.json()).map(({id,name})=>({id,name}));
-      return json({enabled:true,connected:true,environment:auth.environment,accounts});
+      return json({enabled:true,connected:true,sessionId:auth.id,environment:auth.environment,accounts});
     }
     if(action!=="snapshot" || !Number.isSafeInteger(accountId) || environment!==auth.environment)
       return json({error:"Choose a connected account."},400);

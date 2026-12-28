@@ -82,15 +82,29 @@ export async function projectLogin(userName,apiKey,request=fetch){
     return projectRows(trades,contracts,account);
   }};
 }
+// Serialize cookie changes across tabs. Simultaneous account checks can
+// each see an expired access token, but only one may rotate the grant.
 export async function tradovate(action,params={}){
+  const locked=fn=>globalThis.navigator?.locks
+    ? navigator.locks.request("floe-tradovate-session",fn) : fn();
+  if(["stop","start"].includes(action))return locked(()=>brokerRequest(action,params));
+  const result=await brokerRequest(action,params);
+  if(!result.renew)return result;
+  await locked(()=>brokerRequest("renew",{sessionId:result.sessionId}));
+  const retry=await brokerRequest(action,params);
+  if(retry.renew)throw Error("Reconnect to Tradovate to continue.");
+  return retry;
+}
+async function brokerRequest(action,params){
   const r=await fetch("/api/tradovate",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({action,...params}),redirect:"error",signal:AbortSignal.timeout(35000)});
+  if(r.status===409 || (action==="status" && r.status===404))return r.json();
   if(!r.ok)throw Error("Tradovate is unavailable. Reconnect or import a Performance report.");
   return r.json();
 }
-export function tradovateFeed({accounts,environment}){
+export function tradovateFeed({accounts,environment,sessionId}){
   return {accounts,environment,async load(account,start){
-    const {csv,skipped}=await tradovate("snapshot",{environment,account:account.name,accountId:account.id});
+    const {csv,skipped}=await tradovate("snapshot",{sessionId,environment,account:account.name,accountId:account.id});
     const report=reviewPairs(csv,account.name,"UTC","Tradovate");
     return {pairs:report.pairs.filter(r=>r.observed>=Date.parse(start)),skipped:skipped+report.issues.length};
   }};
