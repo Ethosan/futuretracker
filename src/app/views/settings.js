@@ -15,7 +15,6 @@ function firmIcons() {
 }
 
 // Settings: where data lives, places you trade from, backups, the classic view and firm rule sources.
-import { cloudAvailable, CLOUD_HOME } from "../../stores/cloud.js";
 import { restorableRecords, MAX_BACKUP_BYTES } from "../model.js";
 import { app, saveRecords, removeRecord, syncStatus, loadAll, saveTrades } from "../store.js";
 import { signalNames, cleanSignal, renameOnTrades } from "../signals.js";
@@ -30,6 +29,7 @@ import scriptSource from "../../apps-script.gs?raw";
 import { receiver, setReceiving, checkExtension, onReceiver } from "../receiver.js";
 import { installMode, install, isInstalled } from "../install.js";
 import { openAlertsSheet } from "../sheets/alerts.js";
+import { openStorageSheet } from "../sheets/storage.js";
 import { openMarkSheet } from "../sheets/mark.js";
 import { firmKey, firmMark, markTile, logoId, shrinkImage, safeImage, LOGO_TYPES, LOGO_HINT } from "../marks.js";
 import { firmOf } from "../status.js";
@@ -90,11 +90,9 @@ export function renderSettings(root, arg) {
       <div class="item"><div class="grow"><div class="title">Accounts and payouts</div><div class="meta">${esc(
         { synced: s.mode === "cloud" ? "Synced with Floe cloud" : "Synced with your sheet", device: s.mode === "local" ? "Kept on this device" : "Kept on this device", offline: "Waiting to sync", error: "Couldn't sync, kept on this device", "old-script": "Kept on this device until the Apps Script is updated", idle: "Not synced yet" }[s.meta] || "—",
       )}${s.pending ? ` · ${s.pending} waiting` : ""}</div></div><button class="btn small" data-sync>${icon("sync", 'style="width:15px;height:15px"')} Sync</button></div>
-      ${(s.mode === "google" || s.mode === "local") && cloudAvailable() ? `<button class="item" data-move-cloud><div class="grow"><div class="title">Move to Floe cloud</div><div class="meta" data-move-meta>Same journal on every device, except screenshots</div></div>${icon("chev", 'class="chev"')}</button>` : ""}
-      ${(s.mode === "google" || s.mode === "local") && !cloudAvailable() ? `<a class="item" href="${CLOUD_HOME}"><div class="grow"><div class="title">Floe cloud</div><div class="meta">Open floejournal.com to move your journal to Floe cloud</div></div>${icon("chev", 'class="chev"')}</a>` : ""}
-      <a class="item" href="/classic.html#settings"><div class="grow"><div class="title">Change where data is saved</div></div>${icon("chev", 'class="chev"')}</a>
+      ${s.mode === "demo" ? "" : `<button class="item" data-storage><div class="grow"><div class="title">Change where data is saved</div><div class="meta">Floe cloud, Google Drive or this device</div></div>${icon("chev", 'class="chev"')}</button>`}
     </div>
-    ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Connect Google Drive in the classic view to use the same journal everywhere.</p>` : ""}
+    ${s.mode === "local" ? `<p class="caption">On this device only, your phone and computer each keep their own copy. Change where data is saved to use the same journal everywhere.</p>` : ""}
 
     <div class="group-label">Trading day${info(app.settings.dayMode === "device" ? "A trade counts on the date this phone shows when it closes." : "A trading day runs 6 PM to 5 PM New York time, like your firms count it. A trade in the early hours in Asia counts toward the New York day it belongs to.")}</div>
     <div class="f-seg" role="group" aria-label="Trading day" style="--n:2;--i:${app.settings.dayMode === "device" ? 1 : 0}"><i class="thumb" aria-hidden="true"></i>${[["session", "Futures session"], ["device", "Phone's calendar"]].map(([v, l]) => `<button type="button" data-daymode="${v}" aria-pressed="${(app.settings.dayMode === "device" ? "device" : "session") === v}">${l}</button>`).join("")}</div>
@@ -242,18 +240,7 @@ export function renderSettings(root, arg) {
       toast(dm === "device" ? "Days follow this phone's calendar" : "Days follow the futures session");
       return renderSettings(root);
     }
-    if (e.target.closest("[data-move-cloud]")) {
-      const meta = root.querySelector("[data-move-meta]");
-      const { moveToCloud } = await import("../cloud-move.js");
-      try {
-        const n = await moveToCloud({ onStep: (t) => meta && (meta.textContent = t + "…") });
-        toast(`Moved ${n.trades} trades to Floe cloud`);
-        location.reload();
-      } catch (err) {
-        if (meta) meta.textContent = err.name === "NeedsSignIn" ? "Google sign-in didn't finish. Try again." : err.message;
-      }
-      return;
-    }
+    if (e.target.closest("[data-storage]")) return openStorageSheet();
     if (e.target.closest("[data-sync]")) {
       await loadAll();
       toast(syncStatus().meta === "synced" ? "Synced" : "Saved on this device");
