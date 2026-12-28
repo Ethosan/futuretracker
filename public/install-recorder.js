@@ -116,6 +116,7 @@ function check() {
   clearTimeout(timer);
   token=crypto.randomUUID();
   delete el("state").dataset.ready;
+  el("next-step").hidden = true;
   el("state").textContent="Checking this browser…";
   const current = token;
   const ping = () => {
@@ -132,6 +133,7 @@ window.addEventListener("message",e=>{
   clearTimeout(timer);
   token=null;
   el("state").dataset.ready = "";
+  el("next-step").hidden = false;
   el("state").textContent="Recorder "+e.data.version+" connected";
 });
 // A busy browser may inject the bridge after the initial retries have finished.
@@ -143,5 +145,7 @@ const ready = new MutationObserver(() => {
 });
 if (!document.documentElement.dataset.tradeBridge)
   ready.observe(document.documentElement, {attributes:true,attributeFilter:["data-trade-bridge"]});
+// Recheck when the user returns from the browser's extension manager.
+window.addEventListener("focus", check);
 el("check").onclick=check;
 check();

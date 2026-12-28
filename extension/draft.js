@@ -5,7 +5,18 @@ const isJournal = (url) =>
     url?.startsWith(base),
   );
 const session = chrome.storage.session;
+// Activity indicators live only for the browser session, never in the trade queue.
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area === "local" && Object.entries(changes).some(([key, change]) =>
+    key !== "autoCapture" && change.newValue && !change.oldValue)) {
+    void session.set({ lastCapture: Date.now() });
+  }
+});
 async function handle(message, sender) {
+  if (message === "delivered" && isJournal(sender.url) && sender.tab) {
+    await session.set({ lastDelivery: Date.now() });
+    return true;
+  }
   if (
     message === "journalOpen" &&
     sender.tab &&

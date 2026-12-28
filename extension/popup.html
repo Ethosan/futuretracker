@@ -93,14 +93,14 @@
       cursor: pointer;
       font-weight: 600;
     }
-    body:has(details[open]) main {
+    body:has(#queue[open]) main {
       display: none;
     }
-    body:has(details[open]) footer {
+    body:has(#queue[open]) footer {
       margin-top: 14px;
     }
     body:has(#controls:not([hidden]) #journal:not([hidden])):not(
-        :has(details[open])
+        :has(#queue[open])
       )
       footer
       a {
@@ -155,10 +155,20 @@
     }
     .help-links { display:flex; justify-content:space-between; border-top:1px solid #323437; margin-top:12px; padding-top:12px; }
 </style>
+  <link rel="stylesheet" href="frost.css">
+  <body class="popup">
   <header>
-    <img src="icon48.png" alt="" width="34" /><strong>Floe</strong
+    <img src="icon48.png" alt="" width="34" /><strong>Floe Recorder</strong
     ><small id="version"></small>
   </header>
+  <div class="connection">
+    <p id="delivery" role="status">Checking journal&hellip;</p>
+    <dl id="activity">
+      <dt>Last capture</dt><dd id="last-capture">None this session</dd>
+      <dt>Last delivery</dt><dd id="last-delivery">None this session</dd>
+    </dl>
+    <a id="journal" href="https://floejournal.com/app#settings" target="_blank" rel="noopener">Connect your journal &nearr;</a>
+  </div>
   <main>
     <div id="status" role="status">Checking tab&hellip;</div>
     <div id="chart" hidden>
@@ -189,15 +199,17 @@
       </div>
       <button id="stop" hidden>Stop capture</button>
       <p id="captureError" role="alert" hidden></p>
-      <a
-        id="journal"
-        href="https://floejournal.com/?connect=extension#trade-log"
-        target="_blank"
-        rel="noopener"
-        >Set up journal delivery &nearr;</a
-      >
-      <p id="delivery" role="status">Checking journal…</p>
+
     </div>
+    <details id="guide">
+      <summary>Set up automatic logging</summary>
+      <ol>
+        <li id="connect-step">Open Floe and enable receiving.</li>
+        <li>In TradeSystem, show one account in Trade Explorer.</li>
+        <li>Open Recorder there. Confirm permission and choose Start automatic capture.</li>
+      </ol>
+      <p>Keep the list open. Closed trades wait here while your journal is offline.</p>
+    </details>
   </main>
   <a id="review" href="review.html" target="_blank" rel="noopener">Review a trade CSV &nearr;</a>
   <p>Tradovate Performance or matching fill pairs</p>
@@ -232,4 +244,5 @@
     <a href="https://floejournal.com/support?area=recorder#contact" target="_blank" rel="noopener">Report a bug &nearr;</a>
   </nav>
   <script src="popup.js"></script>
+  </body>
 </html>

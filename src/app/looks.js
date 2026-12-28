@@ -18,7 +18,14 @@ export const lookOf = (id) => LOOKS.find((l) => l.id === id) || LOOKS[0];
 // A link can open in a look, e.g. ?look=aurora, so a preview can be shared. It is saved like a pick in Settings.
 const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("look");
 if (asked && LOOKS.some((l) => l.id === asked)) write(KEY, asked);
-let current = lookOf(read(KEY)).id;
+const system = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
+const preferred = () => system?.matches ? "midnight" : "frost";
+let current = lookOf(read(KEY) || preferred()).id;
+system?.addEventListener("change", () => {
+  if (read(KEY)) return;
+  current = preferred();
+  paintLook();
+});
 let effects = read(FX) !== "off";
 export const getLook = () => current;
 export const effectsOn = () => effects;
@@ -39,7 +46,7 @@ export function setEffects(on) {
 }
 // The new look opens out from the spot you tapped, where the browser can do that.
 export function setLook(id, x = innerWidth / 2, y = innerHeight / 2, redraw = () => {}) {
-  if (id === current) return;
+  if (id === current) { write(KEY, current); return; }
   current = lookOf(id).id;
   write(KEY, current);
   const go = () => (paintLook(), redraw());

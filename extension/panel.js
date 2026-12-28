@@ -40,18 +40,55 @@
   #edit{margin-top:6px;color:#9ed1ff}
   button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9ed1ff}
   @media(prefers-reduced-motion:reduce){button{transition:none}}
+  article{border-radius:18px;backdrop-filter:blur(18px);background:#152235f5}
+  button,input{border-radius:10px}
+  #symbol{margin-top:4px}
+  .symbols{font-size:11px}
+  dialog{border-radius:18px;border:1px solid #75899c55;background:#142238;color:inherit;width:min(310px,94vw)}
+  dialog::backdrop{background:#07193355;backdrop-filter:blur(4px)}
+  #symbols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+  #symbols [aria-pressed=true]{background:#0966d5;color:white}
+  @media(prefers-color-scheme:light){
+    article,dialog{color-scheme:light;background:#f5fafff5;color:#122940;border-color:#ccd9eb}
+    button,input,header button,figure #remove{background:white;color:#173558;border-color:#bdcfe2}
+    footer,label,b{color:#415a73}
+    header span,#edit{color:#0865c7}
+    #Long[aria-pressed=true]{background:#d2f8ea;color:#07654b}
+    #Short[aria-pressed=true]{background:#ffe5e3;color:#a22630}
+  }
   </style>
   <article aria-label="Floe journal">
   <header><span>⠿</span> Floe <button id="fold" aria-label="Collapse panel" aria-expanded="true">−</button><button id="close" aria-label="Close panel">×</button></header>
   <section><button id="Long">Long</button><button id="Short">Short</button></section>
-  <section><label>Instrument<select id="instrument"><option>MNQ</option><option>MES</option><option>MGC</option><option>M2K</option><option>MYM</option><option>MCL</option><option>NQ</option><option>ES</option><option>GC</option><option>RTY</option><option>YM</option><option>CL</option><option>SI</option><option>XAUUSD</option></select></label><label>Qty<input type="number" id="contracts" min="1" required value="1"></label></section>
+  <section><div class="symbols">Instrument<input type="hidden" id="instrument" value="MNQ"><button id="symbol" aria-label="Choose instrument" aria-haspopup="dialog">MNQ &#9662;</button></div><label>Qty<input type="number" id="contracts" min="1" required value="1"></label></section>
   <section><label>Entry<input id="entry" type="number" min="0.01" step=".005"></label><label>Exit<input id="exit" type="number" min="0.01" step=".005"></label></section>
   <section><label>Stop<input id="stop" type="number" min="0.01" step=".005"></label><label>Target<input id="target" type="number" min="0.01" step=".005"></label></section>
   <footer>Risk / reward <b aria-live="polite">—</b></footer><aside></aside>
   <figure hidden><img alt="Visible tab preview"><button id="remove" aria-label="Remove snapshot">×</button><button id="edit">Edit snapshot</button></figure>
   <button id="send">Review in journal ↗</button>
+  <dialog aria-label="Choose instrument"><div id="symbols"></div><button id="dismiss">Cancel</button></dialog>
   </article>`;
   const $ = (selector) => root.querySelector(selector);
+  const chooser = $("dialog");
+  $("#symbol").onclick = () => {
+    chooser.showModal();
+    $("#symbols [aria-pressed=true]").focus();
+  };
+  $("#dismiss").onclick = () => chooser.close();
+  for (const name of ["MNQ","MES","MGC","M2K","MYM","MCL","NQ","ES","GC","RTY","YM","CL","SI","XAUUSD"]) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.setAttribute("aria-pressed", String(name === $("#instrument").value));
+    button.onclick = () => {
+      $("#symbols [aria-pressed=true]").setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", "true");
+      $("#symbol").textContent = name + " \u25be";
+      $("#instrument").value = name;
+      chooser.close();
+      update();
+    };
+    $("#symbols").append(button);
+  }
   const fields = [...root.querySelectorAll("input,select")];
   let dir = "Long",
     shot = null;

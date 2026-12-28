@@ -148,7 +148,7 @@ if (q) {
     let shown = 0;
     for (const it of items) {
       // Match the answer and its group's title, so "widget" also finds the answers under Android widgets.
-      const text = norm(it.textContent + " " + (it.closest(".group")?.querySelector("h2")?.textContent || ""));
+      const text = norm((it.dataset.keywords || "") + " " + it.textContent + " " + (it.closest(".group")?.querySelector("h2")?.textContent || ""));
       const ok = words.every((w) => text.includes(w));
       it.hidden = !ok;
       it.open = words.length > 0 && ok;
@@ -243,7 +243,65 @@ if (diag) {
   }
 
   const address = "contact@floejournal.com";
-  form.addEventListener("submit", (event) => {
+  // Public, insert-only feedback client. The same UUID identifies a retry after a timeout.
+  const send = $("#send-report");
+  const reply = $("#reply");
+  let pendingId, sending = false;
+  form.addEventListener("input", () => {
+    pendingId = null;
+    send.disabled = false;
+    send.textContent = "Send to support";
+  });
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (sending || send.disabled) return;
+    const draft = report();
+    if (!draft) return;
+    if (!reply.validity.valid) {
+      status.textContent = "Enter a valid email address or leave it blank.";
+      reply.focus();
+      return;
+    }
+    sending = true;
+    const controls = [...form.elements].filter(el => !el.disabled);
+    controls.forEach(el => el.disabled = true);
+    send.textContent = "Sending...";
+    status.textContent = "";
+    let sent = false;
+    try {
+      pendingId ||= crypto.randomUUID();
+      const reference = "FLOE-" + pendingId.slice(0, 13).toUpperCase();
+      const response = await fetch("https://wqpjijgqjhzquncruvlc.supabase.co/rest/v1/feedback", {
+        method: "POST",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal",
+          "apikey": "sb_publishable_W4uo9MWkuqqTV5D4_tJJTA_CSQ2A9WF",
+        },
+        body: JSON.stringify({
+          id: pendingId,
+          project: "Floe",
+          message: reference + " | " + draft.subject + "\n\n" + draft.body,
+          email: reply.value.trim() || null,
+          page_url: location.origin + "/support",
+        }),
+      });
+      if (response.status !== 201) throw Error("No receipt");
+      sent = true;
+      status.textContent = "Received. Keep ticket " + reference + " for follow-up.";
+    } catch {
+      status.textContent = "Delivery unconfirmed. Your draft is still here. Retry or use email.";
+    } finally {
+      controls.forEach(el => el.disabled = false);
+      sending = false;
+      send.disabled = sent;
+      send.textContent = sent ? "Sent" : "Retry submission";
+    }
+  });
+  $("#email-report").addEventListener("click", (event) => {
     event.preventDefault();
     const draft = report();
     if (!draft) return;

@@ -38,6 +38,8 @@ window.addEventListener("message", async (event) => {
 });
 chrome.runtime.onMessage.addListener((action, _sender, reply) => {
   if (action === "journalStatus") {
+    // Marketing and support pages also load the bridge for installation checks.
+    if (!root.dataset.tradeReceiver) return reply(null);
     reply(
       document.documentElement.dataset.tradeReceiver === "on"
         ? "Journal ready to receive"
@@ -100,7 +102,10 @@ async function deliver() {
       if (accepted === true || accepted.includes(index)) saved.push(key);
       else held.add(key);
     });
-    if (saved.length) await local.remove(saved);
+    if (saved.length) {
+      await local.remove(saved);
+      chrome.runtime.sendMessage?.("delivered").catch(() => {});
+    }
     if (keys.length > 100) requested = true;
   } catch {
     delete root.dataset.tradeBridge;

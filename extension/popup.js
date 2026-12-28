@@ -136,6 +136,34 @@ function initQueue() {
 
 async function init() {
   initQueue();
+  const get = (id) => document.getElementById(id);
+  async function journalStatus() {
+    const store = chrome.storage.session;
+    const keys = store.getKeys ? (await store.getKeys()).filter(key =>
+      key.startsWith("journal:") || key === "lastCapture" || key === "lastDelivery") : null;
+    const session = await store.get(keys);
+    const signals = await Promise.all(Object.entries(session)
+      .filter(([key]) => key.startsWith("journal:"))
+      .map(([, item]) => chrome.tabs.sendMessage(item.tab, "journalStatus").catch(() => null)));
+    const ready = signals.includes("Journal ready to receive");
+    get("journal").hidden = ready;
+    get("delivery").dataset.ready = String(ready);
+    get("delivery").textContent = ready ? "Journal ready to receive"
+      : signals.some(Boolean) ? "Receiving off" : "Journal disconnected";
+    get("connect-step").textContent = ready ? "Connected to your journal." : "Open Floe and enable receiving.";
+    const when = stamp => stamp ? new Date(stamp).toLocaleString(undefined, {dateStyle:"short",timeStyle:"medium"}) : "None this session";
+    get("last-capture").textContent = when(session.lastCapture);
+    get("last-delivery").textContent = when(session.lastDelivery);
+  }
+  if (chrome.storage.session) {
+    const check = () => journalStatus().catch(() => {
+      get("delivery").textContent = "Could not check journal";
+      get("delivery").dataset.ready = "false";
+      get("journal").hidden = false;
+    });
+    check();
+    setInterval(check, 2500);
+  }
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const status = document.querySelector("#status");
   document.querySelector("#version").textContent =
@@ -194,7 +222,6 @@ async function init() {
     return;
   }
   const origin = new URL(tab.url).origin;
-  const get = (id) => document.getElementById(id);
   await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     files: ["explorer.js", "watch.js"],
@@ -203,23 +230,6 @@ async function init() {
   let current,
     saved,
     busy = false;
-  async function journalStatus() {
-    const entries = Object.entries(await chrome.storage.session.get(null));
-    const signals = await Promise.all(
-      entries
-        .filter(([key]) => key.startsWith("journal:"))
-        .map(([, item]) =>
-          chrome.tabs.sendMessage(item.tab, "journalStatus").catch(() => null),
-        ),
-    );
-    const ready = signals.includes("Journal ready to receive");
-    get("journal").hidden = ready;
-    get("delivery").textContent = ready
-      ? "Journal ready to receive"
-      : signals.some(Boolean)
-        ? "Receiving is off. Trades wait in the queue."
-        : "Open the journal to deliver pending trades.";
-  }
   function display() {
     const approved = get("permission").checked;
     const { running, name, manual, automatic } = current;
@@ -253,10 +263,11 @@ async function init() {
             : "Select one account or identify its label.";
   }
   async function refresh() {
-    await journalStatus();
-    const result = await chrome.tabs.sendMessage(tab.id, "status");
+      const result = await chrome.tabs.sendMessage(tab.id, "status");
     const { autoCapture } = await chrome.storage.local.get("autoCapture");
     if (busy) return;
+    if (!current && !result.running && !autoCapture && !result.name) get("guide").open = true;
+    if (result.running) get("guide").open = false;
     if (current?.name !== result.name || current?.running !== result.running)
       get("permission").checked = false;
     current = result;
