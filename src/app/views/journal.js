@@ -1,3 +1,4 @@
+import { displayPrice } from "../execution.js";
 import { countsAsTrade } from "../../trade.js";
 import { summarize } from "../../stats.js";
 import { shareResults } from "../sheets/results.js";
@@ -90,7 +91,7 @@ export function openTradeDetail(id) {
     ["Time", [t.entryTime, t.exitTime].filter(Boolean).join(" → ")],
     ["Session", t.session],
     ["Contracts", t.contracts],
-    ["Entry → exit", t.entry && t.exit ? `${t.entry} → ${t.exit}` : ""],
+    ["Entry → exit", t.entry && t.exit ? `${displayPrice(t.entry)} → ${displayPrice(t.exit)}` : ""],
     ["Stop / target", [t.stop, t.target].filter(Boolean).join(" / ")],
     ["Planned R:R", t.rr || ""],
     ["Gross / fees", t.commission && Number(t.commission) ? `${usd(Number(String(t.grossPnl).replace(/[$,]/g, "")) || t.netPnl)} / ${usd(-Math.abs(Number(t.commission)))}` : ""],
@@ -293,7 +294,7 @@ export function renderTrades(root) {
   const btCount = app.backtests?.length || 0;
   const sources = `<div class="seg inline src-seg" data-source>${SOURCES.map(([v, l]) => `<button type="button" data-src="${v}" aria-pressed="${source === v}">${l}${v === "bt" && btCount ? ` <span class="faint">${btCount}</span>` : ""}</button>`).join("")}</div>`;
   root.innerHTML = `
-    <div class="topbar"><div><h1>Trades</h1></div><a class="chip" href="#connections">Import</a><button class="chip" data-mask aria-pressed="${!!app.hideMoney}">${app.hideMoney ? "Show" : "Hide"} P&amp;L</button>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
+    <div class="topbar"><div><h1>Trades</h1></div><a class="chip" href="#connections">Import</a><a class="chip" href="#connections/TradeSystem">Paste TradeSystem</a><button class="chip" data-mask aria-pressed="${!!app.hideMoney}">${app.hideMoney ? "Show" : "Hide"} P&amp;L</button>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
     <nav class="tabs log-tabs" aria-label="Trade log views">${VIEWS.map(([v, l]) => `<button data-m="${v}" aria-pressed="${tradesMode === v}">${l}</button>`).join("")}</nav>
     ${filterBar(sources)}
     ${source !== "live" ? liveVsBacktest() : ""}

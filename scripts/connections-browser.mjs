@@ -117,5 +117,35 @@ try{
   await page.waitForSelector("[data-do=live]");
   assert.deepEqual(actions,["status","renew","status","stop","status"]);
   await shot("oauth");
+  await page.goto(site+"/app#connections/TradeSystem");
+  const execution = "Execution\nDate / time\nEntry Oct 21, 2025, 9:30:12 AM EDT\nSymbol\nMNQ\nDirection\nLONG\nQuantity\n2\nEntry\n21000.125\nExit\n21002.25\nP&L\n$7.50\n09:30:12 → 09:32:10 ET";
+  const previewTrade=async()=>{
+    const select=page.locator("[name=destination]");
+    if(await select.count() && !await select.inputValue())await select.selectOption({index:1});
+    await page.fill("[name=execution]",execution);
+
+  };
+  await previewTrade();
+  await page.waitForSelector("[data-summary] button");
+  await shot("execution");
+  await page.click("[data-summary] button");
+  await page.getByText("Trade saved.",{exact:true}).first().waitFor();
+  await previewTrade();
+  await page.getByText(/Possible duplicate/).waitFor();
+  await page.goto(site+"/app#trades");
+  await page.locator("[data-new-trade]:visible").first().click();
+  await page.click("[data-paste-trade]");
+  await page.fill("dialog [name=execution]",execution);
+  await page.getByText(/Possible duplicate/).waitFor();
+  await page.locator("dialog[open]").last().locator("[data-x=cancel]").click();
+  await page.click('[data-seg="dir"] [data-v="Short"]');
+  await page.fill("#tf-qty","3");
+  await page.fill("#tf-entry","21000.125");
+  await page.fill("#tf-exit","20985.25");
+  await page.fill("#tf-stop","21004.47");
+  assert.equal(await page.locator("[data-tick]").count(),0);
+  await shot("stop");
+  await page.click('dialog[open] [data-x="done"]');
+  await page.locator("#tf-stop").waitFor({state:"detached"});
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

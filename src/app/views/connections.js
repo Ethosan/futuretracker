@@ -1,3 +1,4 @@
+import { setupExecution } from "./execution.js";
 import {updateCapture} from "../capture-health.js";
 import { getStore } from "../../state.js";
 import { app, journalKey, ensureHeaders, refreshTrades } from "../store.js";
@@ -15,7 +16,7 @@ const sources = {
   TradingView:["TV","Paper trading","Export Account History for paper trades in your device time zone. For broker trades, choose the account that filled the order."],
   NinjaTrader:["NT","Trade Performance","Export the Trades grid for a single account. Include entry and exit prices and times."],
   ProjectX:["TX","TopstepX · API or file","Use a TopstepX trades export or connect an active API account."],
-  TradeSystem:["TS","Recorder extension","Turn on capture in Floe Recorder for your authorized TradeSystem account, then keep this journal open."],
+  TradeSystem:["TS","Paste execution or import history","Open one TradeSystem trade. Copy from Execution through the replay times under Selected Trade. No export needed."],
   Closed:["+","Other platforms","Import closed trades or individual fills. For executions, include the full position from the first fill through the last close."]
 };
 const labels={Tradovate:"Tradovate",TradingView:"TradingView",ProjectX:"TopstepX",Closed:"Other platforms",FIFO:"Executions",CSV:"Fill pairs",NinjaTrader:"NinjaTrader",TradeSystem:"TradeSystem"};
@@ -105,7 +106,7 @@ export function renderConnections(root,arg){
     <h2>${labels[selected]}</h2><p>${hint}</p>
     ${selected==="TradingView"?link("Tradovate","I trade through Tradovate"):""}
     <div data-broker></div>
-    ${selected==="TradeSystem"?`<p data-recorder></p><div class="cx-row"><a class="cx-btn primary" href="/extension">Get Recorder</a>${button("check","Check again")}${!receiver.wanted?button("enable","Receive trades"):""}</div>${pastTrades}`:`
+    ${selected==="TradeSystem"?`<form data-execution></form>${pastTrades}<h2>Automatic capture</h2><p>Use Recorder only with TradeSystem authorization. Keep this journal open.</p><p data-recorder></p><div class="cx-row"><a class="cx-btn primary" href="/extension">Get Recorder</a>${button("check","Check again")}${!receiver.wanted?button("enable","Receive trades"):""}</div>`:`
     <form data-file>
     <label class="cx-drop">${icon("trades")} <strong data-filename>Choose a report</strong><small>CSV or TSV · One account · Up to 5 MB</small><input type="file" accept=".csv,.tsv,.txt" required></label>
     <div data-format class="cx-row"></div>
@@ -168,6 +169,7 @@ export function renderConnections(root,arg){
     prepare:async trades=>{await ensureHeaders();return trades.map(t=>tradeToRow(details(t)))},
     render:refreshTrades
   });
+  if(selected==="TradeSystem")setupExecution($("[data-execution]"),store,active);
   const form=$("[data-file]");
   if(form){
     let source=selected,text="";

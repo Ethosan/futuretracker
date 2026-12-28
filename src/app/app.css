@@ -1517,7 +1517,22 @@ dialog.card-studio { max-width:1030px; }
 .quick-share .item { flex:1; min-width:0; }
 .quick-share .link { min-height:44px; }
 .trade-entry .pnl-preview { position:sticky; top:-8px; z-index:2; background:var(--bg); padding:8px 0; }
-.trade-entry input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.trade-entry .field input[inputmode]:focus-visible { outline:none; }
+.trade-entry .field:has(input[inputmode]:focus-visible) { box-shadow:inset 0 0 0 2px var(--accent); border-radius:10px; }
+.trade-entry .stepper { margin-left:auto; }
+.trade-entry .stepper input { width:3.5em; flex:none; text-align:center; }
+.trade-entry .field .stepper input:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+.trade-entry .form-error { padding:10px 14px; margin:6px 0; line-height:1.45; }
+.trade-entry .pnl-preview .v { font-size:clamp(26px,6vw,32px); }
+.trade-side { display:grid; grid-template-columns:minmax(82px,25%) 1fr; align-items:center; gap:10px; margin-top:12px; }
+.trade-side select { min-width:0; font:600 15px var(--font); padding:12px 8px; background:var(--panel-solid); color:var(--text); border:1px solid var(--line); border-radius:12px; }
+.trade-entry [data-paste-trade] { width:100%; color:var(--accent); background:var(--accent-bg); }
+.trade-entry [data-prices]:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; }
+.trade-entry [data-prices] .field { min-width:0; }
+.trade-entry [data-prices] .field:has(#tf-entry,#tf-exit) { display:grid; gap:3px; padding:10px 14px; }
+.trade-entry [data-prices] .field:has(#tf-entry,#tf-exit) input { width:100%; min-width:0; padding:5px 0; text-align:left; }
+.trade-entry [data-prices] .field:has(#tf-entry) { border-right:1px solid var(--line); }
+.trade-entry [data-prices] > :not(:has(#tf-entry,#tf-exit)) { grid-column:1/-1; }
 .trade-entry input { scroll-margin-block:100px; }
 
 .studio .art-search { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }

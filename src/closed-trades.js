@@ -82,7 +82,7 @@ const eastern = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
-function explorerDate(row) {
+export function explorerDate(row) {
   const wall = Date.parse(row.day + "T" + row.time + "Z");
   if (!Number.isFinite(wall)) return null;
   const options = [4, 5]
