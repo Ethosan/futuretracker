@@ -74,7 +74,7 @@ for (let k = 0; k < 90; k++) {
   const today = sessionDay(now);
   const per = j.accounts.map((a) => {
     const m = accountMetrics(a, j.trades, j.txns, today);
-    const { daily, rules, ...rest } = m;
+    const { daily, rules, history, guard, peak, projected, locked, ...rest } = m;
     return {
       id: a.id,
       m: { ...rest, hints: m.hints.map((h) => h.kind) },

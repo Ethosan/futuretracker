@@ -12,6 +12,7 @@ import { accountRings, roomTone, metricsFor, accountState, accountTag, firmOf, p
 import { openMarkSheet } from "../sheets/mark.js";
 import { openAccountSheet, openTxnSheet } from "../sheets/account.js";
 import { lineChart } from "./charts.js";
+import { guardPanel,bindGuard } from "./guard.js";
 
 // Built for many accounts: money strip, a sticky search and filter, a few pinned cards, then one folder per firm.
 // Tapping a row opens it in place with its three numbers and the next thing to do.
@@ -41,7 +42,7 @@ function rowDetail(a, m, s) {
   if (size) lines.push(size);
   if (m.room != null) lines.push(["Drawdown room", `${money(Math.max(0, m.room))} of ${money(m.rules?.dd || 0)}`]);
   if (m.phase === "funded") {
-    if (!m.rules?.reviewPayout && m.rules?.minPayout) lines.push(["Payout threshold", `${money(Math.max(0, m.cyclePnl))} of ${money(Number(m.rules.minPayout))}`]);
+    if (!m.rules?.reviewPayout && m.rules?.minPayout) lines.push(["Payout threshold", `${money(Math.max(0, m.cyclePnl))} of ${money((m.guard?.target || Number(m.rules.minPayout)))}`]);
     lines.push(["Payout", m.rules?.reviewPayout ? "Verify with firm" : s.group === "payout" ? "Ready now" : m.minDays && m.winDays != null ? `${m.winDays} of ${m.minDays} days` : "Not ready yet"]);
   } else if (m.phase === "eval") {
     if (m.target) lines.push(["Profit target", `${money(Math.max(0, m.pnl))} of ${money(m.target)}`]);
@@ -186,8 +187,8 @@ export function renderAccount(root, id) {
   if (m.roomPct != null) ringItems.push({ label: "Drawdown", v: m.roomPct, tone: roomTone(m.roomPct), text: money(Math.max(0, m.room)), note: `${labelDd(r.ddType)} ${usd0(r.dd)}. Floor ${usd0(m.floor)}${r.lockFloor ? `, stops trailing at ${usd0(r.lockFloor)}` : ""}.` });
   if (m.dll) ringItems.push({ label: "Daily", v: Math.max(0, m.dllRoom / m.dll), tone: m.dllRoom / m.dll < 0.3 ? "neg" : "pos", text: money(Math.max(0, m.dllRoom)), note: `Daily loss limit ${usd0(m.dll)}.` });
   if (rg.target != null) ringItems.push({ label: "Target", v: rg.target, tone: "blue", text: Math.round(rg.target * 100) + "%", note: `${usd0(Math.max(0, m.pnl))} of ${usd0(m.target)}${m.minDays ? `, ${m.tradingDays} of ${m.minDays} days` : ""}.` });
-  if (rg.payout != null) ringItems.push({ label: "Payout", v: rg.payout, tone: "teal", text: Math.round(rg.payout * 100) + "%", note: `${m.winDays ?? m.tradingDays} of ${m.minDays || "?"} days${r.minPayout ? `, min payout ${usd0(r.minPayout)}` : ""}.` });
-  if (m.consistencyLimit) ringItems.push({ label: "Consistency", v: m.consistency == null ? 0 : Math.min(1, m.consistency / m.consistencyLimit), tone: m.consistencyOk ? "pos" : "neg", text: m.consistency == null ? "—" : Math.round(m.consistency) + "%", note: `Best day as a share of profit. Limit ${m.consistencyLimit}%.` });
+  if (rg.payout != null && m.minDays) ringItems.push({ label: "Payout", v: rg.payout, tone: "teal", text: Math.round(rg.payout * 100) + "%", note: `${m.winDays ?? m.tradingDays} of ${m.minDays || 0} days${r.minPayout ? `, min payout ${usd0(r.minPayout)}` : ""}.` });
+  if (m.consistencyLimit) ringItems.push({ label: "Consistency", v: m.consistency == null ? 0 : Math.min(1, m.consistency / m.consistencyLimit), tone: m.consistencyOk ? "pos" : "neg", text: m.consistency == null ? "—" : Math.round(m.consistency) + "%", note: `Best day as a share of current cycle profit. Limit ${m.consistencyLimit}%.` });
   const warn = ruleWarnings(a, m)[0];
   const banner = warn
     ? `<div class="banner ${warn.level >= 2 ? "warn" : ""}"><div class="grow">${esc(warn.text[0].toUpperCase() + warn.text.slice(1))}</div></div>`
@@ -228,9 +229,10 @@ export function renderAccount(root, id) {
       const why = `One full stop is about ${money(z.risk)} a contract, from your ${z.from === "stops" ? "logged stops" : "usual losses"} on ${z.instrument}. Today's room is ${money(z.budget)}${z.capped ? `, and the firm allows ${z.cap}` : ""}.`;
       return `<div class="size-line"><b>${z.n ? `Up to ${z.n} ${esc(z.instrument)} today` : "No room left today"}</b>${info(why)}</div>`;
     })()}
+    ${guardPanel(a,m,app.hideMoney)}
+    ${!app.hideMoney && m.history.length>1 && (m.floor==null || ["personal","paper"].includes(a.firm) || a.status==="pending") ? `<div class="card chart-card"><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
     ${accountSources(a)}
     ${ringItems.length ? `<div class="ring-row">${ringItems.map((x) => `<div class="rr">${rings([{ v: x.v, tone: x.tone }], 64)}<b class="num">${esc(x.text)}</b><span>${esc(x.label)}${info(x.note)}</span></div>`).join("")}</div>` : a.firm !== "personal" ? `<div class="banner" style="margin-top:12px"><div class="grow">No rules yet</div><button class="btn small" data-edit>Add rules</button></div>` : ""}
-    ${m.daily.length > 1 ? `<div class="card chart-card" style="margin-top:14px"><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
     <details class="fold"><summary><span>Money</span><span class="num">In ${money(cash.received)} · Out ${money(cash.spent)} · <b class="${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></summary>
       <div class="row" style="gap:8px;margin:4px 2px 10px"><button class="btn small" data-add-txn="Payout">Add payout</button><button class="btn small" data-add-txn="Reset fee">Add fee</button></div>
       ${txns.length ? `<div class="list">${txns
@@ -254,11 +256,9 @@ export function renderAccount(root, id) {
     <div class="h-head"><h2>Trades</h2><span class="row" style="gap:14px">${allTrades.length > 1 ? `<button class="link" data-move>Move</button>` : ""}${allTrades.length > 5 ? `<button class="link" data-all-trades>All ${allTrades.length}</button>` : ""}</span></div>
     ${allTrades.length ? `<div class="list" data-trade-list>${allTrades.slice(0, 5).map(tradeRow).join("")}</div>` : `<div class="empty"><p>No trades yet</p></div>`}
   `;
-  const canvas = root.querySelector("[data-chart]");
-  if (canvas) {
-    let bal = m.start;
-    lineChart(canvas, m.daily.map(([d]) => d), m.daily.map(([, p]) => (bal += p)), m.floor != null ? m.floor : null);
-  }
+  bindGuard(root,m);
+  const chart=root.querySelector("[data-chart]");
+  if(chart) lineChart(chart,m.history.map(d=>d.date),m.history.map(d=>d.balance),null);
   root.onclick = async (e) => {
     if (e.target.closest("[data-results]")) shareResults({ account: a.label, backtest: a.firm === "paper" });
     if (e.target.closest("[data-edit]")) openAccountSheet(a, () => {});

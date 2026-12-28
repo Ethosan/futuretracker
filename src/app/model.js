@@ -1,4 +1,7 @@
+import { apexTiers } from "./fundedTerms.js";
 import { countsAsTrade } from "../trade.js";
+import { guardDefaults, equityHistory, ratio, assess } from "./guard.js";
+import { PRESETS_CHECKED } from "./presets.js";
 // Accounts, transactions and the prop firm rule engine. Pure functions, no DOM.
 import { FIRM_PRESETS } from "./presets.js";
 import { isoDate } from "../format.js";
@@ -70,6 +73,7 @@ export function rulesFromPreset(firmId, planId, size) {
   // Most trailing drawdowns stop at start + $100. Plans whose notes say the evaluation never locks keep trailing.
   const evalLocks = (s.ddType || "eod") !== "static" && !/^(never locks in eval|no lock in eval)/i.test(String(s.lock || "").trim());
   return {
+    version: plan.checked || PRESETS_CHECKED,
     eval: {
       start: s.size,
       target: s.target ?? null,
@@ -82,6 +86,7 @@ export function rulesFromPreset(firmId, planId, size) {
       maxContracts: s.maxContracts || "",
     },
     funded: {
+      ...guardDefaults(firmId,planId,s.size),
       start: f.start ?? s.size,
       ...(f.reviewPayout ? { reviewPayout: true, lockOnPayout: !!f.lockOnPayout } : {}),
       target: null,
@@ -89,7 +94,7 @@ export function rulesFromPreset(firmId, planId, size) {
       ddType: f.ddType || s.ddType || "eod",
       lockFloor: f.lockFloor ?? ((f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null),
       dll: f.dll ?? null,
-      consistency: f.consistency ?? null,
+      consistency: f.consistency ?? guardDefaults(firmId,planId,s.size).consistency ?? null,
       minDays: f.payoutMinDays ?? null,
       winningDayMin: f.winningDayMin ?? null,
       minPayout: f.minPayout ?? null,
@@ -208,7 +213,9 @@ export function rulesFor(a, phase = currentPhase(a)) {
   // Accounts set up before 0.7.2 copied two things wrong from the plan library. Repair the copy as it's read,
   // only where it still holds the old default, so rules you typed yourself are left alone.
   const fresh = rulesFromPreset(a.firm, a.plan, a.size);
-  const out = { ...r };
+  const defaults=phase==="funded"?guardDefaults(a.firm,a.plan,a.size):{};
+  const out = { ...defaults, ...r };
+  if(defaults.strictConsistency && r.consistency==null && !a.rules?.version) out.consistency=50;
   if (phase === "eval" && r.lockFloor != null && Number(r.lockFloor) === Number(r.start) + 100 && fresh.eval.lockFloor == null && r.dd == fresh.eval.dd) out.lockFloor = null;
   if (phase !== "eval" && out.payoutPct === undefined) out.payoutPct = fresh.funded.payoutPct;
   return out;
@@ -227,65 +234,37 @@ export const tradesForAccount = (a, trades) => trades.filter((t) => t.account &&
 // Balance, drawdown floor, daily loss room, target progress and payout readiness, from closed trades.
 export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) {
   const phase = currentPhase(a);
-  const r = rulesFor(a, phase);
+  const r = {...rulesFor(a, phase)};
   const start = r.reviewPayout && r.start === 0 ? 0 : Number(r.start) || Number(a.size) || 0;
   const from = phaseStart(a);
   const trades = tradesForAccount(a, allTrades)
     .filter((t) => !from || t.date >= from)
     .sort((x, y) => (x.date + (x.exitTime || x.entryTime || "")).localeCompare(y.date + (y.exitTime || y.entryTime || "")));
-  const payouts = txns
-    .filter((t) => t.accountId === a.id && t.type === "Payout" && !t.pending && (!from || t.date >= from))
+  const payments = txns
+    .filter((t) => t.accountId === a.id && t.type === "Payout" && (!from || t.date >= from))
     .sort((x, y) => x.date.localeCompare(y.date));
+  const payouts = payments.filter(t => !t.pending);
+  if (phase==="funded" && a.plan==="apex-eval" && apexTiers[a.size]) {
+    r.payoutCap ??= apexTiers[a.size][1][payouts.length] ?? null;
+    r.reserve = Number(a.size)+Number(r.dd)+100;
+  }
+  if (phase==="funded" && a.plan==="topstep-eval") r.balancePct=50;
+  if (r.laterCap && payouts.length>=3 && r.payoutCap===rulesFromPreset(a.firm,a.plan,a.size).funded.payoutCap) r.payoutCap=r.laterCap;
   const lastPayout = payouts.at(-1)?.date || "";
 
   const days = new Map();
   for (const t of trades) days.set(t.date, (days.get(t.date) || 0) + (t.netPnl || 0));
   const dayList = [...days].sort(([x], [y]) => x.localeCompare(y));
 
-  // Walk the days for the trailing floor. Intraday uses closed-trade equity, which is an approximation.
-  let balance = start;
-  let peak = start;
-  let payIdx = 0;
-  const dd = Number(r.dd) || 0;
-  const lockFloor = r.lockFloor != null && r.lockFloor !== "" ? Number(r.lockFloor) : null;
-  const floorFrom = (pk) => {
-    let f = pk - dd;
-    if (lockFloor != null) f = Math.min(f, lockFloor);
-    return Math.max(f, start - dd);
-  };
-  let floor = dd ? start - dd : null;
-  let lowestRoom = dd ? dd : null;
-  if (dd) {
-    for (const [date, pnl] of dayList) {
-      while (payIdx < payouts.length && payouts[payIdx].date <= date) balance -= payouts[payIdx++].amount;
-      if (r.ddType === "intraday") {
-        for (const t of trades.filter((x) => x.date === date)) {
-          balance += t.netPnl || 0;
-          peak = Math.max(peak, balance);
-          floor = Math.max(floor, floorFrom(peak));
-          lowestRoom = Math.min(lowestRoom, balance - floor);
-        }
-      } else {
-        balance += pnl;
-        lowestRoom = Math.min(lowestRoom, balance - floor);
-        if (r.ddType !== "static") {
-          peak = Math.max(peak, balance);
-          floor = Math.max(floor, floorFrom(peak));
-        }
-      }
-    }
-    while (payIdx < payouts.length) balance -= payouts[payIdx++].amount;
-  } else {
-    balance = start + trades.reduce((s, t) => s + (t.netPnl || 0), 0) - payouts.reduce((s, p) => s + p.amount, 0);
-  }
-  if (r.lockOnPayout && payouts.length && lockFloor != null && dd) floor = lockFloor;
+  const equity = equityHistory(r,start,trades,payments,today);
+  const {balance,floor,lowestRoom,dll}=equity;
+  const dd=Number(r.dd)||0;
   const pnl = trades.reduce((s, t) => s + (t.netPnl || 0), 0);
   const todayPnl = days.get(today) || 0;
-  const profitDays = dayList.filter(([, p]) => p > 0);
-  const bestDay = profitDays.reduce((m, [, p]) => Math.max(m, p), 0);
-  const consistency = pnl > 0 && bestDay ? (bestDay / pnl) * 100 : null;
   const sinceLastPayout = dayList.filter(([d]) => !lastPayout || d > lastPayout);
-  const cyclePnl = sinceLastPayout.reduce((s, [, p]) => s + p, 0);
+  const cyclePnl = Math.round(sinceLastPayout.reduce((s, [,p])=>s+p,0)*100)/100;
+  const bestDay = Math.round((phase === "funded" ? sinceLastPayout : dayList).reduce((m,[,p])=>Math.max(m,p),0)*100)/100;
+  const consistency = ratio(bestDay, phase === "funded" ? cyclePnl : pnl);
   // A winning day is one at or above the firm's minimum, or any green day when the plan sets none.
   const winDays = r.winningDayMin ? sinceLastPayout.filter(([, p]) => p >= r.winningDayMin).length : sinceLastPayout.filter(([, p]) => p > 0).length;
 
@@ -303,8 +282,8 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
     roomPct: floor != null && dd ? Math.max(0, Math.min(1, (balance - floor) / dd)) : null,
     lowestRoom,
     todayPnl,
-    dll: r.dll ? Number(r.dll) : null,
-    dllRoom: r.dll ? Number(r.dll) + Math.min(0, todayPnl) : null,
+    ...equity,
+    dllRoom: dll ? (equity.dailyHit ? 0 : dll + Math.min(0, todayPnl)) : null,
     target: r.target ? Number(r.target) : null,
     targetPct: r.target ? Math.max(0, pnl / Number(r.target)) : null,
     tradingDays: dayList.length,
@@ -312,7 +291,7 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
     bestDay,
     consistency,
     consistencyLimit: r.consistency ? Number(r.consistency) : null,
-    consistencyOk: r.consistency ? consistency == null || consistency <= Number(r.consistency) : true,
+    consistencyOk: r.consistency ? consistency == null || (r.strictConsistency ? consistency < Number(r.consistency) : consistency <= Number(r.consistency)+1e-10) : true,
     payouts: payouts.length,
     paidOut: payouts.reduce((s, p) => s + p.amount, 0),
     cyclePnl,
@@ -321,11 +300,12 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
     daily: dayList,
     hints: [],
   };
+  if (phase === "funded") m.guard = assess(m,trades,payments,today);
   if (ACTIVE.has(a.status) && m.room != null && m.room <= 0 && (m.tradingDays || m.trades))
     m.hints.push({ kind: "breach", text: "Balance is at or below the drawdown floor." });
-  if (a.status === "eval" && m.target && m.pnl >= m.target && (!m.minDays || m.tradingDays >= m.minDays) && m.consistencyOk)
+  if (a.status === "eval" && m.target && !m.floorHit && !m.dailyHit && m.pnl >= m.target && (!m.minDays || m.tradingDays >= m.minDays) && m.consistencyOk)
     m.hints.push({ kind: "passed", text: "Profit target reached with the minimum days." });
-  if (a.status === "funded" && payoutEligible(r, cyclePnl, winDays))
+  if (a.status === "funded" && m.guard?.ready && payoutEligible(r, cyclePnl, winDays))
     m.hints.push({ kind: "payout", text: "Looks eligible for a payout request." });
   if (ACTIVE.has(a.status) && m.dllRoom != null && m.dllRoom <= m.dll * 0.25)
     m.hints.push({ kind: "dll", text: "Close to today's daily loss limit." });
@@ -518,7 +498,8 @@ export function payoutProgress(m) {
   const parts = [];
   if (m.minDays && m.winDays != null) parts.push(m.winDays / m.minDays);
   else if (m.minDays) parts.push(m.tradingDays / m.minDays);
-  if (m.rules?.minPayout) parts.push(Math.max(0, m.cyclePnl) / Number(m.rules.minPayout));
+  const target=m.guard?.target ?? Number(m.rules?.minPayout);
+  if (target) parts.push(Math.max(0, m.cyclePnl) / target);
   if (!parts.length) return null;
   return Math.max(0, Math.min(1, Math.min(...parts)));
 }
@@ -527,9 +508,10 @@ export function payoutProgress(m) {
 export function ruleWarnings(a, m) {
   if (!ACTIVE.has(a.status) || a.status === "pending") return [];
   const out = [];
+  if (m.floorHit && m.room > 0) out.push({kind:"floor",level:3,text:"drawdown floor touched on "+m.floorHit+" · verify with firm"});
   if (m.room != null && (m.tradingDays || m.trades) && m.roomPct <= 0.25)
     out.push({ kind: m.room <= 0 ? "breach" : "floor", level: m.room <= 0 ? 3 : 2, text: m.room <= 0 ? "at the drawdown floor" : `$${Math.round(m.room).toLocaleString("en-US")} above the floor`, value: m.room });
-  if (m.dll && m.todayPnl < 0 && m.dllRoom <= m.dll * 0.3)
+  if (m.dll && (m.dailyHit || m.todayPnl < 0) && m.dllRoom <= m.dll * 0.3)
     out.push({ kind: "dll", level: m.dllRoom <= 0 ? 3 : 2, text: m.dllRoom <= 0 ? "daily loss limit hit" : `$${Math.round(m.dllRoom).toLocaleString("en-US")} daily loss left`, value: m.dllRoom });
   if (m.consistencyLimit && m.consistency != null && m.tradingDays > 1 && m.consistency >= m.consistencyLimit * 0.85)
     out.push({ kind: "consistency", level: m.consistency > m.consistencyLimit ? 2 : 1, text: `best day ${Math.round(m.consistency)}% of profit, cap ${m.consistencyLimit}%`, value: m.consistency });

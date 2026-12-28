@@ -25,6 +25,11 @@ export function accountState(a, m) {
     if (m.minDays && m.tradingDays < m.minDays) return { group: "ok", line: `${m.minDays - m.tradingDays} more days to pass`, tone: "" };
     return { group: "ok", line: "Target reached", tone: "pos" };
   }
+  if (m.guard && !m.rules?.reviewPayout && !m.guard.ready) {
+    const g=m.guard;
+    const line=g.pending || g.exhausted || !g.remaining ? g.state : money(g.remaining)+" to payout target";
+    return { group:"ok",line,tone:"" };
+  }
   if (m.phase === "funded" && !m.rules?.reviewPayout) {
     if (m.minDays && m.winDays != null && m.winDays < m.minDays) return { group: "ok", line: `Payout in ${m.minDays - m.winDays} days`, tone: "" };
     if (m.rules?.minPayout && m.cyclePnl < Number(m.rules.minPayout)) return { group: "ok", line: `${money(Number(m.rules.minPayout) - m.cyclePnl)} to payout`, tone: "" };
@@ -56,6 +61,7 @@ export function payoutPlan(a, m, today = tradingToday(), thisYear = new Date().g
     return { ready: false, date: null, amount: null, when: left ? `After you pass, ${money(left)} to go` : "After you pass" };
   }
   if (r.reviewPayout) return { ready: false, date: null, amount: null, when: "Verify payout terms with the firm" };
+  if(m.guard && !m.guard.ready) return {ready:false,date:null,amount:null,when: m.guard.pending || m.guard.exhausted || !m.guard.remaining ? m.guard.state : money(m.guard.remaining)+" to payout target"};
   const s = accountState(a, m);
   if (s.group === "payout") return { ready: true, date: today, amount: cut(m.cyclePnl), when: "Ready now" };
   if (m.minDays && m.winDays != null && m.winDays < m.minDays) {

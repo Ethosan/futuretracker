@@ -32,12 +32,13 @@ fun accountState(a: Account, m: Metrics): AccountState {
         if (m.minDays != null && m.tradingDays < m.minDays) return AccountState("ok", "${jsNumber(m.minDays - m.tradingDays)} more days to pass", "")
         return AccountState("ok", "Target reached", "pos")
     }
+    if (m.guardLine.isNotEmpty() && !m.rules.reviewPayout) return AccountState("ok",m.guardLine,"")
     if (m.phase == "funded" && !m.rules.reviewPayout) {
         if (m.minDays != null && m.winDays < m.minDays) return AccountState("ok", "Payout in ${jsNumber(m.minDays - m.winDays)} days", "")
         val minPayout = m.rules.minPayout
         if (minPayout.set() && m.cyclePnl < minPayout!!) return AccountState("ok", "${money(minPayout - m.cyclePnl)} to payout", "")
     }
-    if (m.trades == 0) return AccountState("ok", "No trades yet", "")
+    if (m.trades == 0 && m.tradingDays == 0) return AccountState("ok", "No trades yet", "")
     return AccountState("ok", if (m.todayPnl != 0.0) "${money(m.todayPnl, sign = true)} today" else "Flat today", if (m.todayPnl != 0.0) cls(m.todayPnl) else "")
 }
 
@@ -51,6 +52,7 @@ fun payoutPlan(a: Account, m: Metrics, today: String, thisYear: Int = java.time.
         return PayoutPlan(false, null, null, if (left != null && left != 0.0) "After you pass, ${money(left)} to go" else "After you pass")
     }
     if (r.reviewPayout) return PayoutPlan(false, null, null, "Verify payout terms with the firm")
+    if (m.guardLine.isNotEmpty()) return PayoutPlan(false,null,null,m.guardLine)
     val s = accountState(a, m)
     if (s.group == "payout") return PayoutPlan(true, today, cut(m.cyclePnl), "Ready now")
     if (m.minDays != null && m.winDays < m.minDays) {

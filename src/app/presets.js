@@ -13,8 +13,9 @@ export const FIRM_PRESETS = [
    {
     "id": "tradeify-growth-gauntlet",
     "name": "Growth Gauntlet",
+    "checked": "2026-12-29",
     "type": "eval",
-    "notes": "Replaced legacy Growth for new purchases (Dec 2026). Prices include current 30% promo (help-center figures). Eval: no consistency, no min days, no time limit, at least 1 trade/week, flat by 4:45 PM ET, news trading allowed. Failed eval closes (no reset). Up to 5 active Gauntlets per household on top of 5 sim-funded accounts; 15 evals/month purchase cap; 5-account bundle 5% off. Lock-point vs locked-floor columns on the FAQ page are not reconciled by Tradeify (rule text says start+$100).",
+    "notes": "Replaced legacy Growth for new purchases (Dec 2026). Prices include current 30% promo (help-center figures). Eval: no consistency, no min days, no time limit, at least 1 trade/week, flat by 4:45 PM ET, news trading allowed. Failed eval closes (no reset). Up to 5 active Gauntlets per household on top of 5 sim-funded accounts; 15 evals/month purchase cap; 5-account bundle 5% off.",
     "sources": [
      "https://help.tradeify.co/en/articles/19080820-growth-gauntlet-faq",
      "https://help.tradeify.co/en/articles/19156708-meet-the-growth-gauntlet-and-miami-plan-v3",
@@ -1644,6 +1645,21 @@ export const FIRM_PRESETS = [
     ]
    }
   ]
+ },
+ {
+  id:"fundednext-futures",name:"FundedNext Futures",site:"https://helpfutures.fundednext.com",
+  plans:[{
+    id:"fundednext-futures-rapid-pro",name:"Rapid Pro",type:"eval",checked:"2026-12-29",
+    notes:"One evaluation phase. Enter any optional daily loss limit from your purchase. Verify scaling, micro-scalping and session conditions with the firm.",
+    sources:["https://helpfutures.fundednext.com/en/articles/18568699-fundednext-futures-rapid-pro"],
+    sizes:[[25000,1500,1000,2,600,850],[50000,3000,2000,4,1000,1250],[100000,5000,2500,6,2000,2500]]
+      .map(([size,target,dd,mini,cap,later])=>({
+        size,target,dd,ddType:"eod",lockFloor:size+100,maxContracts:mini+" minis / "+10*mini+" micros",
+        funded:{dd,ddType:"eod",lockFloor:size+100,lockOnPayout:true,reviewPayout:true,
+          consistency:40,minPayout:250,payoutCap:cap,maxPayouts:5,split:"90/10",
+          rules:"At least $500 cycle profit and 40% consistency. Three-day reward interval. Gross cap $"+cap+" for withdrawals 1–3 and $"+later+" for 4–5. Verify firm eligibility before requesting."}
+      }))
+  }]
  },
  ...EVALUATIONS,
 ];

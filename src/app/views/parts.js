@@ -81,7 +81,7 @@ export function attentionPills(metrics, chores = [], max = 3) {
 export function frostRings(a, m, size = 40) {
   const funded = m.phase === "funded";
   const mid = funded
-    ? !m.rules?.reviewPayout && m.rules?.minPayout ? Math.max(0, m.cyclePnl) / Number(m.rules.minPayout) : null
+    ? !m.rules?.reviewPayout && m.rules?.minPayout ? Math.max(0, m.cyclePnl) / (m.guard?.target || Number(m.rules.minPayout)) : null
     : m.target ? Math.max(0, m.targetPct) : null;
   return rings([
     { v: m.roomPct, tone: m.roomPct != null && m.roomPct < 0.25 ? "neg" : m.roomPct != null && m.roomPct < 0.5 ? "warn" : "pos" },
