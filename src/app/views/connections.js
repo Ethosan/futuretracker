@@ -173,7 +173,7 @@ export function renderConnections(root,arg){
     };
   }
   function connected(feed){
-    panel.innerHTML=`<h3>Choose an account</h3><div class="cx-row">${feed.accounts.map((a,i)=>button("account"+i,esc(a.name))).join("")||"No active accounts."}</div>
+    panel.innerHTML=`<h3>Choose an account</h3>${feed.environment?"<p>Tradovate · "+(feed.environment==="demo"?"Demo":"Live")+" · Select a date range, then an account.</p>":""}<div class="cx-row">${feed.accounts.map((a,i)=>button("account"+i,esc(a.name))).join("")||"No active accounts."}</div>
       <div class="cx-row">${[1,7,30].map(d=>button("days"+d,d===1?"24 hours":d+" days",d===7)).join("")}</div>${button("disconnect","Disconnect")}`;
     let days=7;
     for(const d of [1,7,30])click("days"+d,e=>{
@@ -201,12 +201,21 @@ export function renderConnections(root,arg){
     if(direct)tradovate("status").then(data=>{
       if(!active()||!data.enabled)return;
       if(data.connected)return connected(tradovateFeed(data));
-      panel.innerHTML='<div class="cx-row">'+button("live","Connect live",true)+button("demo","Connect demo")+'</div>';
+      panel.innerHTML='<p>Sign in with Tradovate. Access can renew for up to 12 hours. Disconnect here to end the session.</p><div class="cx-row">'+button("live","Connect live",true)+button("demo","Connect demo")+'</div>';
       for(const environment of ["live","demo"])click(environment,e=>run(e.target,async()=>{
         const {url}=await tradovate("start",{environment});
         if(new URL(url).origin==="https://trader.tradovate.com")location.assign(url);
       }));
-    }).catch(()=>{});
+    }).catch(()=>{
+      if(!active())return;
+      panel.innerHTML="<p>Couldn’t verify your Tradovate session. You can still import a Performance report.</p>"+button("clear","Disconnect Tradovate");
+      click("clear",e=>run(e.target,async()=>{
+        for(const j of jobs)if(j.source==="Tradovate")jobs.delete(j);
+        activity();
+        await tradovate("stop");
+        renderConnections(root,selected);
+      }));
+    });
   }
   if(selected==="ProjectX" && direct){
     panel.innerHTML=button("api","Connect TopstepX");
