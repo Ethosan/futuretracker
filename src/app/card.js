@@ -67,19 +67,31 @@ export function landscape(index, width) {
   return canvas;
 }
 
-function cover(c, img, x, y, size, height = size) {
+function cover(c, img, x, y, size, height = size, position = .5) {
   const w = img.videoWidth || img.width, h = img.videoHeight || img.height;
   const zoom = Math.max(size / w, height / h);
-  c.drawImage(img, (w-size/zoom)/2, (h-height/zoom)/2, size/zoom, height/zoom, x, y, size, height);
+  c.drawImage(img, (w-size/zoom)/2, (h-height/zoom)*position, size/zoom, height/zoom, x, y, size, height);
 }
 
-export function paintCard(canvas, facts, { background, logo, avatar, name, shade, motion, wide, art }, phase = 0) {
+export function paintCard(canvas, facts, { background, logo, avatar, name, shade, motion, wide, art, position, recording }, phase = 0) {
   const c = canvas.getContext("2d");
   const scale = Math.min(canvas.width, canvas.height) / 1000;
   const height = canvas.height / scale;
-  const portrait = height > 1000;
+
   const width = canvas.width / scale;
   c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.clearRect(0, 0, width, height);
+  c.save();
+  if (!wide) {
+    // Video players generally flatten alpha. Use a consistent matte in clips.
+    if (recording) {
+      c.fillStyle = "#080e18";
+      c.fillRect(0, 0, width, height);
+    }
+    c.beginPath();
+    c.roundRect(0, 0, width, height, 67);
+    c.clip();
+  }
   c.fillStyle = "#08172c";
   c.fillRect(0, 0, width, height);
   const zoom = art ? 0 : 24 * (1 - Math.cos(phase * 2 * Math.PI));
@@ -89,7 +101,7 @@ export function paintCard(canvas, facts, { background, logo, avatar, name, shade
     motionScene(c, motion, phase, width*1000/height);
     c.restore();
   }
-  else if (background) cover(c, background, -zoom, -zoom, width + zoom * 2, height + zoom * 2);
+  else if (background) cover(c, background, -zoom, -zoom, width + zoom * 2, height + zoom * 2, position);
   if (art && phase) {
     // Keep the painting fixed. Only flecks of light move in the foreground.
     c.save();
@@ -143,24 +155,19 @@ export function paintCard(canvas, facts, { background, logo, avatar, name, shade
     if (chart) drawChart(c, chart, facts, 882, 238, 803, 518);
   } else {
     label(facts.symbol, 500, 90, 68, 700);
-    label(facts.caption.toUpperCase(), 500, 155, portrait ? 35 : 29, 500);
+    label(facts.caption.toUpperCase(), 500, 155, 29, 500);
     if (chart) drawChart(c, chart, facts, 82, 239, 836, 170);
-    label(facts.pnl, 500, portrait ? 1195 : chart ? 539 : 395, 126, 700, 915);
+    label(facts.pnl, 500, chart ? 539 : 395, 126, 700, 915);
   }
   if (chart) label(chart.minutes + "m", wide ? 1655 : 870, wide ? 143 : 153, 26, 600, 100);
   const price = v => v === null ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 8 });
   const metrics = [["Entry", price(entry)], ["Exit", price(exit)], ["Size", facts.size], ["Return / risk", facts.result]];
   metrics.forEach(([title, value], i) => {
     const x = wide ? 210 + i % 2 * 370 : 280 + i % 2 * 440;
-    const y = (portrait ? 1325 : wide ? 530 : chart ? 648 : 570) + Math.floor(i / 2) * (wide ? 137 : portrait ? 120 : 103);
-    label(title, x, y, wide ? 41 : portrait ? 36 : 28, 500, 345, "#e4ecfa");
-    label(value, x, y + (wide ? 55 : portrait ? 50 : 42), wide ? 53 : portrait ? 46 : 39, 700, wide ? 338 : 395);
+    const y = (wide ? 530 : chart ? 648 : 570) + Math.floor(i / 2) * (wide ? 137 : 103);
+    label(title, x, y, wide ? 41 : 28, 500, 345, "#e4ecfa");
+    label(value, x, y + (wide ? 55 : 42), wide ? 53 : 39, 700, wide ? 338 : 395);
   });
-  if (portrait) {
-    c.translate(500, height - 164);
-    c.scale(1.22, 1.22);
-    c.translate(-500, -897);
-  }
   if (wide) {
     c.translate(400, 867);
     c.scale(1.28, 1.28);
@@ -180,14 +187,15 @@ export function paintCard(canvas, facts, { background, logo, avatar, name, shade
     c.restore();
   }
   font(36, 700);
-  const nameWidth = Math.min(wide ? 305 : portrait ? 460 : 500, c.measureText(name).width);
+  const nameWidth = Math.min(wide ? 305 : 500, c.measureText(name).width);
   const left = 500 - (name ? 282 + nameWidth : 148) / 2;
   badge(logo, left + 26, "F");
   label("Floe", left + 107, 899, 36, 700);
   if (name) {
     label("×", left + 184, 898, 36, 400);
     badge(avatar, left + 244, Array.from(name)[0].toUpperCase());
-    label(name, left + 282 + nameWidth / 2, 899, 36, 700, wide ? 305 : portrait ? 460 : 500);
+    label(name, left + 282 + nameWidth / 2, 899, 36, 700, wide ? 305 : 500);
   }
   label("floe.ethantam.dev", 500, 957, wide ? 34 : 28, 500);
+  c.restore();
 }

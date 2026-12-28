@@ -38,12 +38,13 @@ export function openTradeCard(trade, demo) {
       <div class="studio-tools">
         <fieldset>
           <div class="format-row">
-            <select aria-label="Card shape" data-shape><option>Wide</option><option>Square</option><option>Portrait</option></select>
+            <select aria-label="Card shape" data-shape><option>Landscape</option><option>Rounded square</option></select>
             ${video ? `<select aria-label="Format" id="card-format"><option>6s video</option><option>4K PNG</option></select>` : "4K PNG"}
           </div>
-          <div class="seg" aria-label="Background collections">${["Feed","Art","Floe","Yours"].map(t => `<button data-tab="${t}">${t}</button>`).join("")}</div>
+          <div class="seg" aria-label="Background collections">${["Feed","Originals","Art","Floe","Yours"].map(t => `<button data-tab="${t}">${t}</button>`).join("")}</div>
           <div class="art-kinds" hidden></div>
           <div class="art-grid"></div>
+          <label class="shade" hidden data-crop>Vertical crop <input type="range" min="0" max="100" value="50"></label>
           <div class="row art-actions" hidden><button class="link" data-upload>Upload photo or video</button><button class="link" data-remove>Remove selected</button></div>
           <input hidden type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" data-file>
           <label class="shade">Dim background <input type="range" min="0" max="70" value="18"></label>
@@ -68,6 +69,16 @@ export function openTradeCard(trade, demo) {
   dialog.append(status, get(".studio-actions"));
   const movie = () => get("#card-format")?.value === "6s video";
   const active = new Map();
+  const originals = {
+    aurora: "Aurora", flare: "Solar flare", peak: "Summit", climb: "Whiteout",
+    grass: "Rest", void: "Gravity", ridge: "Dusk", freefall: "Freefall",
+    blossom: "Bloom", reflection: "Mirror", fist: "Victory", ink: "Ink",
+  };
+  for (const [id, name] of Object.entries(originals)) {
+    const video = id === "aurora" || id === "flare";
+    const path = "/card-originals/" + id;
+    active.set(id, { name, video, original: path + (video ? ".mp4" : ".webp"), thumb: path + "-thumb.webp" });
+  }
   const collections = {
     Anime: { ascent: "Ascent", meadow: "Day off", summit: "Wings" },
     Nature: Object.fromEntries(BACKDROPS.filter(b => b.tone).map(b => [b.id, b.name])),
@@ -92,10 +103,11 @@ export function openTradeCard(trade, demo) {
     for (const b of dialog.querySelectorAll("[data-tab]")) b.setAttribute("aria-pressed", b.dataset.tab === tab);
     kinds.hidden = tab !== "Art";
     for (const b of kinds.children) b.setAttribute("aria-pressed", b.dataset.kind === kind);
-    const items = tab === "Yours" ? [...saved] : tab === "Art" ?
+    const items = tab === "Originals" ? Object.keys(originals).map(id => [id,active.get(id)]) : tab === "Yours" ? [...saved] : tab === "Art" ?
       Object.keys(collections[kind]).map(id => [id, active.get(id)]) :
-      [...active].filter(([, b]) => !b.art && (b.i != null || b.motion != null) === (tab === "Feed"));
-    get(".art-grid").classList.toggle("paintings", tab === "Art");
+      [...active].filter(([, b]) => !b.art && !b.original && (b.i != null || b.motion != null) === (tab === "Feed"));
+    get(".art-grid").classList.toggle("originals",tab === "Originals");
+    get(".art-grid").classList.toggle("paintings", tab === "Art" || tab === "Originals");
     get(".art-grid").innerHTML = items.map(([id, art]) =>
       `<button data-art="${esc(id)}" aria-pressed="${id === selected}"><img alt="" src="${esc(art.thumb)}">${art.motion != null || art.video ? "▶ " : ""}${esc(art.name)}</button>`).join("") || '<p class="form-note">Choose a photo or video up to 100 MB.</p>';
     get(".art-actions").hidden = tab !== "Yours";
@@ -125,12 +137,13 @@ export function openTradeCard(trade, demo) {
   };
 
   function preview() {
-    style.wide = get("[data-shape]").value === "Wide";
-    style.portrait = get("[data-shape]").value === "Portrait";
-    dialog.classList.toggle("is-portrait", style.portrait);
+    style.wide = get("[data-shape]").value === "Landscape";
+    dialog.classList.toggle("rounded-card", !style.wide);
     const width = style.wide ? 1920 : 1080;
-    const height = style.portrait ? 1920 : 1080;
-    if (canvas.height !== height) canvas.height = height;
+    const bg = style.background;
+    get("[data-crop]").hidden = !bg || !(bg.videoHeight || bg.height) ||
+      (bg.videoWidth || bg.width) / (bg.videoHeight || bg.height) >= width / 1080;
+    style.position = Number(get("[data-crop] input").value) / 100;
     if (canvas.width !== width) canvas.width = width;
     get("[data-play]").hidden = !style.background;
     revision++;
@@ -150,7 +163,7 @@ export function openTradeCard(trade, demo) {
     get(".avatar").style.backgroundImage = style.avatar ? "url(" + style.avatar.src + ")" : "";
     get(".avatar").textContent = style.avatar ? "" : "+";
     style.name = name.value.trim();
-    style.shade = Number(get("[type=range]").value);
+    style.shade = Number(get(".shade:not([data-crop]) input").value);
     status.textContent = "";
     paintCard(canvas, facts, style, previewPhase);
   }
@@ -159,13 +172,24 @@ export function openTradeCard(trade, demo) {
     const art = saved.get(id) || active.get(id);
     stopPreview();
     previewPhase = 0;
-    const image = art.motion != null ? true : art.video ? await loadVideo(urlFor(art.blob)) : art.i != null ? landscape(art.i, 3840) :
-      await imageFrom(art.blob ? urlFor(art.blob) : art.art ? "/card-art/" + id + ".webp" : "/backdrops/" + id + ".webp");
+    let image;
+    if (art.motion != null) image = true;
+    else if (art.i != null) image = landscape(art.i, 3840);
+    else if (art.video) {
+      // Fetch a complete file so cached playback does not rely on range requests.
+      const blob = art.blob || await fetch(art.original).then(r => {
+        if (!r.ok) throw Error("Video unavailable");
+        return r.blob();
+      });
+      image = await loadVideo(urlFor(blob));
+    } else {
+      const src = art.original || (art.art ? "/card-art/" : "/backdrops/") + id + ".webp";
+      image = await imageFrom(art.blob ? urlFor(art.blob) : src);
+    }
     style.art = art.art;
-    const shape = get("[data-shape]");
-    if (!shape.dataset.chosen) shape.value = ((art.art || art.blob) && image.height > image.width) || (art.video && image.videoHeight > image.videoWidth) ? "Portrait" : "Wide";
+    get("[data-crop] input").value = 50;
     if (video && !get("#card-format").dataset.chosen) {
-      get("#card-format").value = tab === "Art" || (art.blob && !art.video) ? "4K PNG" : "6s video";
+      get("#card-format").value = tab === "Art" || ((art.original || art.blob) && !art.video) ? "4K PNG" : "6s video";
       get("#card-audio").parentElement.hidden = !movie();
     }
     style.motion = art.motion;
@@ -229,16 +253,13 @@ export function openTradeCard(trade, demo) {
     try { localStorage.setItem("floe-card-name", name.value); }
     catch { status.textContent = "Your name is available for this card only."; }
   };
-  get("[type=range]").oninput = preview;
-  get("[data-shape]").onchange = e => {
-    e.target.dataset.chosen = "yes";
-    preview();
-  };
+  for (const range of dialog.querySelectorAll("[type=range]")) range.oninput = preview;
+  get("[data-shape]").onchange = preview;
   if (video) {
     get("#card-format").onchange = () => {
       get("#card-format").dataset.chosen = "yes";
       get("#card-audio").parentElement.hidden = !movie();
-      if (!movie() && tab === "Feed") { tab = "Art"; gallery(); }
+
       preview();
     };
     get("#card-audio").onchange = preview;
@@ -259,7 +280,7 @@ export function openTradeCard(trade, demo) {
     if (movie()) blob = await clip(facts, style, get("#card-audio").value, signal);
     else {
       const full = document.createElement("canvas");
-      full.width = style.portrait ? 2160 : 3840;
+      full.width = 3840;
       full.height = style.wide ? 2160 : 3840;
       paintCard(full, facts, style, previewPhase);
       blob = await blobOf(full);
@@ -270,7 +291,7 @@ export function openTradeCard(trade, demo) {
     const file = new File([blob], "Floe-trade." + ext, { type: blob.type });
     output = { file, url: urlFor(file) };
     send.hidden = !navigator.canShare?.({ files: [file] });
-    status.textContent = movie() ? "Preview your clip before sharing." : style.portrait ? "2160 × 3840 PNG ready" : style.wide ? "3840 × 2160 PNG ready" : "3840 × 3840 PNG ready";
+    status.textContent = movie() ? "Preview your clip before sharing." : style.wide ? "3840 × 2160 PNG ready" : "3840 × 3840 PNG ready";
     if (movie()) {
       get("[data-play]").hidden = true;
       canvas.hidden = true;

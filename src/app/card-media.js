@@ -26,7 +26,13 @@ export function loadVideo(url) {
   const video = document.createElement("video");
   video.muted = video.loop = video.playsInline = true;
   return new Promise((resolve, reject) => {
-    video.onloadeddata = () => resolve(video);
+    // Wait for an actual decoded frame before drawing the paused poster.
+    video.preload = "auto";
+    video.onloadeddata = () => {
+      video.onloadeddata = null;
+      video.onseeked = () => resolve(video);
+      video.currentTime = Math.min(.1, video.duration / 2);
+    };
     video.onerror = () => reject(Error("Unsupported video"));
     video.src = url;
   });
@@ -91,7 +97,8 @@ function ambience(ctx, sound) {
 export async function clip(facts, style, sound, signal) {
   const canvas = document.createElement("canvas");
   canvas.width = style.wide ? 1920 : 1080;
-  canvas.height = style.portrait ? 1920 : 1080;
+  canvas.height = 1080;
+  const frameStyle = { ...style, recording: true };
   const stream = canvas.captureStream(30);
   let ctx;
   try {
@@ -129,7 +136,7 @@ export async function clip(facts, style, sound, signal) {
       audio?.source.start();
       const start = performance.now();
       function draw() {
-        try { paintCard(canvas, facts, style, (performance.now() - start) / 6000); }
+        try { paintCard(canvas, facts, frameStyle, (performance.now() - start) / 6000); }
         catch (err) { stop(); reject(err); return; }
         frame = requestAnimationFrame(draw);
       }

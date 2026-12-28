@@ -32,7 +32,9 @@ test("break-even is distinct from missing risk", () => {
 
 test("landscape thumbnails and all export shapes paint inside their canvas", () => {
   const labels = [];
+  let clips = 0;
   const context = new Proxy({
+    clip() { clips++; },
     createLinearGradient: () => ({ addColorStop() {} }),
     measureText: () => ({ width: 100 }),
     fillText(text, x, y) { labels.push([text, x, y]); },
@@ -43,11 +45,12 @@ test("landscape thumbnails and all export shapes paint inside their canvas", () 
     globalThis.document = { createElement: () => canvas };
     const background = landscape(1, 180);
     assert.equal(background.width, 180);
-    for (const [width,height] of [[1920,1080],[1080,1920],[1080,1080]]) {
-      labels.length = 0;
+    for (const [width,height] of [[1920,1080],[1080,1080]]) {
+      labels.length = clips = 0;
       paintCard({ ...canvas, width, height }, cardFacts({ netPnl: 22 }), {
         background, name: "Trader", shade: 10, wide: width > height,
       });
+      assert.equal(clips, width === height ? 3 : 2); // Logo and avatar plus the square mask.
       assert.ok(labels.some(([s]) => s === "+$22.00"));
       assert.ok(labels.every(([,x,y]) => x > 0 && y > 0 && x <= width && y <= height));
     }
