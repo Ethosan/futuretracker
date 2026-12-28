@@ -94,11 +94,104 @@ function ambience(ctx, sound) {
   return { output, source };
 }
 
-export async function clip(facts, style, sound, signal) {
+// Timestamp every frame explicitly. A slow encoder must never shorten a clip.
+async function encodeFrames(canvas, facts, style, sound, signal, progress) {
+  const { Muxer, ArrayBufferTarget } = await import("webm-muxer");
+  const { width, height } = canvas;
+  const fps = 24, frames = fps * 6, sampleRate = 48000;
+  const withAudio = sound !== "Silent";
+  const mux = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: "V_VP8", width, height, frameRate: fps },
+    audio: withAudio ? { codec: "A_OPUS", sampleRate, numberOfChannels: 1 } : undefined,
+    firstTimestampBehavior: "offset",
+  });
+  let error, audio;
+  const fail = err => { error = err; };
+  const encoder = new VideoEncoder({ output: (chunk, meta) => mux.addVideoChunk(chunk,meta), error:fail });
+  const video = style.background instanceof HTMLVideoElement ? style.background : null;
+  const start = video?.currentTime;
+  try {
+    encoder.configure({ codec:"vp8", width, height, framerate:fps, bitrate:8000000, latencyMode:"realtime" });
+    if (withAudio) {
+      audio = new AudioEncoder({ output:(chunk, meta) => mux.addAudioChunk(chunk,meta), error:fail });
+      audio.configure({ codec:"opus", sampleRate, numberOfChannels:1, bitrate:64000 });
+      let previous = 0;
+      const mix = sound === "Rain" ? .45 : .08;
+      for (let i = 0; i < 300; i++) {
+        const data = new Float32Array(960);
+        for (let j = 0; j < data.length; j++) {
+          const t = (i + j / data.length) / 300;
+          previous += mix * (Math.random() - .5 - previous);
+          data[j] = previous * Math.sin(Math.PI*t) * (.3 + .15*Math.sin(4*Math.PI*t));
+        }
+        const packet = new AudioData({format:"f32",sampleRate,numberOfChannels:1,numberOfFrames:960,timestamp:i*20000,data});
+        audio.encode(packet);
+        packet.close();
+      }
+      await audio.flush();
+    }
+    for (let i=0; i<frames; i++) {
+      signal.throwIfAborted();
+      if (error) throw error;
+      if (video) {
+        const time = ((style.poster || 0) + i/fps) % video.duration;
+        if (Math.abs(video.currentTime - time) > .001) {
+          await new Promise((resolve,reject) => {
+            const timeout = setTimeout(() => finish(Error("Seek timed out")), 10000);
+            const cancel = () => finish(signal.reason);
+            function finish(err) {
+              clearTimeout(timeout);
+              signal.removeEventListener("abort",cancel);
+              if (err) reject(err); else resolve();
+            }
+            signal.addEventListener("abort",cancel,{once:true});
+            video.onseeked = () => finish();
+            video.onerror = () => finish(Error("Cannot decode video"));
+            video.currentTime = time;
+          });
+        }
+      }
+      paintCard(canvas,facts,style,i/frames);
+      const frame = new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+      try { encoder.encode(frame,{keyFrame:i%fps === 0}); } finally { frame.close(); }
+      if (i%6 === 5) {
+        progress?.(Math.round((i+1)*100/frames));
+        await encoder.flush();
+        await new Promise(resolve => setTimeout(resolve,0));
+      }
+    }
+    await encoder.flush();
+    if (error) throw error;
+    mux.finalize();
+    // webm-muxer writes the final frame start as Duration. Include its display interval.
+    const header = new DataView(mux.target.buffer);
+    for (let i = 0; i + 11 <= Math.min(header.byteLength, 1024); i++) {
+      if (header.getUint16(i) === 0x4489 && header.getUint8(i+2) === 0x88 && header.getFloat64(i+3) === 5958) {
+        header.setFloat64(i+3, 6000);
+        break;
+      }
+    }
+    return new Blob([mux.target.buffer],{type:"video/webm"});
+  } finally {
+    if (encoder.state !== "closed") encoder.close();
+    if (audio && audio.state !== "closed") audio.close();
+    if (video) {
+      video.onseeked = video.onerror = null;
+      video.currentTime = start;
+    }
+  }
+}
+
+export async function clip(facts, style, sound, signal, progress) {
   const canvas = document.createElement("canvas");
   canvas.width = style.wide ? 1920 : 1080;
   canvas.height = 1080;
   const frameStyle = { ...style, recording: true };
+  if (window.VideoEncoder && (sound === "Silent" || window.AudioEncoder) &&
+      (await VideoEncoder.isConfigSupported({ codec:"vp8",width:canvas.width,height:1080 })).supported) {
+    return encodeFrames(canvas, facts, frameStyle, sound, signal, progress);
+  }
   const stream = canvas.captureStream(30);
   let ctx;
   try {
@@ -110,7 +203,8 @@ export async function clip(facts, style, sound, signal) {
       stream.addTrack(audio.output.stream.getAudioTracks()[0]);
     }
     if (style.background instanceof HTMLVideoElement) {
-      style.background.currentTime = 0;
+      style.background.currentTime = style.poster || 0;
+      if (style.background.seeking) await new Promise(resolve => style.background.addEventListener("seeked", resolve, { once:true }));
       await style.background.play();
     }
     const recorder = new MediaRecorder(stream, { videoBitsPerSecond: 8000000 });
@@ -119,7 +213,7 @@ export async function clip(facts, style, sound, signal) {
       let frame, timer;
       const stop = () => {
         clearTimeout(timer);
-        cancelAnimationFrame(frame);
+        clearInterval(frame);
         if (recorder.state !== "inactive") recorder.stop();
       };
       recorder.ondataavailable = e => chunks.push(e.data);
@@ -138,9 +232,9 @@ export async function clip(facts, style, sound, signal) {
       function draw() {
         try { paintCard(canvas, facts, frameStyle, (performance.now() - start) / 6000); }
         catch (err) { stop(); reject(err); return; }
-        frame = requestAnimationFrame(draw);
       }
       draw();
+      frame = setInterval(draw, 1000 / 30);
       timer = setTimeout(stop, 6000);
     });
   } finally {

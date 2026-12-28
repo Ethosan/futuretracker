@@ -588,3 +588,18 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .funded-guide > p { margin: 8px 4px; font-size: 14px; line-height: 1.55; }
+
+.session-tour { background:#fffefbf2; padding:12px; border-radius:20px; box-shadow:0 24px 60px #19355730; min-width:0; }
+.session-nav { display:flex; gap:4px; margin-bottom:10px; }
+.session-nav button { flex:1; min-height:44px; background:none; border:0; border-radius:10px; font:inherit; font-weight:600; color:#304460; cursor:pointer; }
+.session-nav [aria-pressed=true] { background:#deebff; color:#1253a3; }
+[data-sample] { aspect-ratio:16/9; display:flex; flex-direction:column; justify-content:center; gap:10px; font-size:clamp(14px,1.2vw,18px); line-height:1.45; }
+[data-sample] canvas { width:100%; border-radius:10px; }
+[data-sample] strong { font-size:1.6em; }
+[data-sample] a { display:flex; justify-content:space-between; padding:12px 6px; border-bottom:1px solid #cad6e3; }
+.hero .fine a { text-decoration:underline; }
+@media(max-width:1020px){.hero-in{gap:24px}.session-tour{width:min(100%,560px);margin:auto}.hero h1{font-size:clamp(34px,9vw,60px)}}
+
+.hero-copy .fine { display:block; line-height:1.6; }
+.hero-copy .fine a { white-space:nowrap; }
+@media(max-width:365px){.hero .chip-live{font-size:10px}.hero h1{font-size:30px}}

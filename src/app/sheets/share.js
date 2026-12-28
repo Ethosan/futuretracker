@@ -1,3 +1,4 @@
+import { app, journalKey } from "../store.js";
 import { attachChart } from "./card-chart.js";
 import { loops, motionThumb } from "../card-motion.js";
 import { openSheet, esc } from "../ui.js";
@@ -18,7 +19,7 @@ export function openTradeCard(trade, demo) {
   const style = { name: "", shade: 18 };
   const saved = new Map();
   let frame, playing = false, previewPhase = 0;
-  let selected = "loop0", tab = "Feed", output, revision = 0;
+  let selected = "apex", output, revision = 0;
   const video = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream;
   const dialog = openSheet({
     title: "Share trade", cancelLabel: "Back",
@@ -31,7 +32,7 @@ export function openTradeCard(trade, demo) {
       <div class="proof">
         <canvas width="1080" height="1080" role="img" aria-label="${esc(facts.symbol + " " + facts.pnl + ", " + facts.size + ", " + facts.result)}"></canvas>
         <video controls playsinline hidden></video>
-        <button data-play class="link">Play background</button>
+        <button data-full class="link">Expand</button> <button data-play class="link">Play background</button>
         <p class="form-note" data-chart-note>Import one-minute bars to show the actual trade.</p>
         <details data-bars hidden></details>
       </div>
@@ -39,15 +40,26 @@ export function openTradeCard(trade, demo) {
         <fieldset>
           <div class="format-row">
             <select aria-label="Card shape" data-shape><option>Landscape</option><option>Rounded square</option></select>
-            ${video ? `<select aria-label="Format" id="card-format"><option>6s video</option><option>4K PNG</option></select>` : "4K PNG"}
+            ${video ? `<select aria-label="Format" id="card-format"><option>4K PNG</option><option>6s video</option></select>` : "4K PNG"}
           </div>
-          <div class="seg" aria-label="Background collections">${["Feed","Originals","Art","Floe","Yours"].map(t => `<button data-tab="${t}">${t}</button>`).join("")}</div>
-          <div class="art-kinds" hidden></div>
+          <div class="art-search">
+            <input type="search" placeholder="Find artwork" aria-label="Find artwork">
+            <select data-group aria-label="Theme"><option value="">Themes</option>${["Anime","Nature","Films","Cars","Fine art","Space"].map(x=>`<option>${x}</option>`).join("")}</select>
+            <select data-origin aria-label="Origin"><option value="">Origins</option><option>Original</option><option>Generated</option><option>Procedural</option><option>Mine</option></select>
+            <select data-type aria-label="Media"><option value="">Media</option><option>Still</option><option>Video</option></select>
+            <select data-order aria-label="Collection"><option>All</option><option>Favorites</option><option>Recent</option></select>
+          </div>
           <div class="art-grid"></div>
+          <div class="row"><button class="link" data-fav>Favorite</button><small data-credit></small></div>
+          <div class="format-row"><select aria-label="Composition" data-layout><option>Art</option><option>Chart</option></select>
+            <button class="link" data-flip>Move text right</button></div>
+          <label class="shade" hidden data-scrub>Poster <input type="range" min="0" step=".05"></label>
+          <label class="shade" data-pan>Horizontal crop <input type="range" min="0" max="100" value="50"></label>
           <label class="shade" hidden data-crop>Vertical crop <input type="range" min="0" max="100" value="50"></label>
           <div class="row art-actions" hidden><button class="link" data-upload>Upload photo or video</button><button class="link" data-remove>Remove selected</button></div>
           <input hidden type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" data-file>
-          <label class="shade">Dim background <input type="range" min="0" max="70" value="18"></label>
+          <label class="shade" data-dim>Dim background <input type="range" min="0" max="70" value="18"></label>
+          <label class="shade"><input type="checkbox" data-hide> Hide money, prices and size</label>
           <div class="identity">
             <button class="avatar" title="Upload avatar" aria-label="Upload avatar">+</button>
             <input hidden type="file" accept="image/png,image/jpeg,image/webp" data-avatar>
@@ -66,11 +78,12 @@ export function openTradeCard(trade, demo) {
   const get = selector => dialog.querySelector(selector);
   const canvas = get("canvas"), player = get("video"), name = get(".text-input");
   const status = get("[role=status]"), save = get("[data-export]"), send = get("[data-send]");
+  get("[data-hide]").checked = !!app.hideMoney;
   dialog.append(status, get(".studio-actions"));
   const movie = () => get("#card-format")?.value === "6s video";
   const active = new Map();
   const originals = {
-    aurora: "Aurora", flare: "Solar flare", peak: "Summit", climb: "Whiteout",
+    teton: "Grand Teton", aurora: "Aurora", flare: "Solar flare", peak: "Summit", climb: "Whiteout",
     grass: "Rest", void: "Gravity", ridge: "Dusk", freefall: "Freefall",
     blossom: "Bloom", reflection: "Mirror", fist: "Victory", ink: "Ink",
   };
@@ -86,34 +99,66 @@ export function openTradeCard(trade, demo) {
     Cars: { apex: "Apex" },
     "Fine art": { touch: "Creation", icarus: "Icarus" },
   };
-  let kind = "Anime";
+
   for (const [group, works] of Object.entries(collections)) {
     if (group === "Nature") continue;
     for (const [id, name] of Object.entries(works)) {
       active.set(id, { name, art: true, thumb: "/card-art/" + id + "-thumb.webp" });
     }
   }
-  const kinds = get(".art-kinds");
-  kinds.innerHTML = Object.keys(collections).map(k => `<button data-kind="${k}">${k}</button>`).join("");
   loops.forEach((name, motion) => active.set("loop" + motion, { name, motion, thumb: motionThumb(motion) }));
   scenes.forEach(([name], i) => active.set("feed" + i, { name, thumb: landscape(i, 180).toDataURL(), i }));
   BACKDROPS.filter(b => b.tone).forEach(b => active.set(b.id, { name: b.name, thumb: "/backdrops/" + b.id + "-thumb.webp" }));
 
-  function gallery() {
-    for (const b of dialog.querySelectorAll("[data-tab]")) b.setAttribute("aria-pressed", b.dataset.tab === tab);
-    kinds.hidden = tab !== "Art";
-    for (const b of kinds.children) b.setAttribute("aria-pressed", b.dataset.kind === kind);
-    const items = tab === "Originals" ? Object.keys(originals).map(id => [id,active.get(id)]) : tab === "Yours" ? [...saved] : tab === "Art" ?
-      Object.keys(collections[kind]).map(id => [id, active.get(id)]) :
-      [...active].filter(([, b]) => !b.art && !b.original && (b.i != null || b.motion != null) === (tab === "Feed"));
-    get(".art-grid").classList.toggle("originals",tab === "Originals");
-    get(".art-grid").classList.toggle("paintings", tab === "Art" || tab === "Originals");
-    get(".art-grid").innerHTML = items.map(([id, art]) =>
-      `<button data-art="${esc(id)}" aria-pressed="${id === selected}"><img alt="" src="${esc(art.thumb)}">${art.motion != null || art.video ? "▶ " : ""}${esc(art.name)}</button>`).join("") || '<p class="form-note">Choose a photo or video up to 100 MB.</p>';
-    get(".art-actions").hidden = tab !== "Yours";
-    get("[data-remove]").hidden = !saved.has(selected);
+  const prefs = { favorites: [], recent: [], crops: {} };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem("floe-studio") || "{}")); } catch {}
+  function persist() {
+    try { localStorage.setItem("floe-studio", JSON.stringify(prefs)); } catch {}
   }
-
+  const themes = { teton:"Nature", peak:"Nature", climb:"Anime", void:"Space", aurora:"Space", flare:"Space",
+    orbit:"Space", loop0:"Films", loop1:"Space", loop2:"Cars", loop3:"Nature" };
+  const origin = (id, item) => saved.has(id) ? "Mine" : item.original ? "Original" :
+    item.motion != null || item.i != null ? "Procedural" : "Generated";
+  function gallery() {
+    const q = get("[type=search]").value.toLowerCase().trim();
+    const order = get("[data-order]").value;
+    const items = [...active, ...saved].filter(([id, item]) => {
+      const group = themes[id] || Object.keys(collections).find(k => collections[k][id]) ||
+        (item.original ? "Anime" : saved.has(id) ? "" : "Nature");
+      const type = item.video || item.motion != null ? "Video" : "Still";
+      return [item.name,id,group].join(" ").toLowerCase().includes(q) &&
+        (!get("[data-type]").value || get("[data-type]").value === type) &&
+        (!get("[data-group]").value || get("[data-group]").value === group) &&
+        (!get("[data-origin]").value || get("[data-origin]").value === origin(id,item)) &&
+        (order === "All" || prefs[order.toLowerCase()].includes(id));
+    });
+    if (order === "Recent") items.sort(([a],[b]) => prefs.recent.indexOf(a) - prefs.recent.indexOf(b));
+    get(".art-grid").innerHTML = items.map(([id, item]) =>
+      `<button data-art="${esc(id)}" aria-pressed="${id === selected}"><img alt="" src="${esc(item.thumb)}">${item.motion != null || item.video ? "▶ " : ""}${esc(item.name)}<small>${origin(id,item)}</small></button>`).join("") || "<p>No matches</p>";
+    get(".art-actions").hidden = false;
+    get("[data-remove]").hidden = !saved.has(selected);
+    get("[data-fav]").textContent = prefs.favorites.includes(selected) ? "★ Saved" : "☆ Favorite";
+  }
+  for (const field of dialog.querySelectorAll(".art-search > *")) field.oninput = gallery;
+  get("[data-fav]").onclick = () => {
+    prefs.favorites = prefs.favorites.includes(selected) ? prefs.favorites.filter(x=>x!==selected) : [...prefs.favorites,selected];
+    persist();
+    gallery();
+  };
+  get("[data-full]").onclick = e => {
+    e.target.textContent = dialog.classList.toggle("expanded") ? "Compact" : "Expand";
+  };
+  get("[data-flip]").onclick = e => {
+    style.flip = !style.flip;
+    e.target.textContent = style.flip ? "Move text left" : "Move text right";
+    preview();
+  };
+  const cropKey = () => selected + get("[data-shape]").value;
+  function restoreCrop() {
+    const [x,y] = prefs.crops[cropKey()] || [50,50];
+    get("[data-pan] input").value = x;
+    get("[data-crop] input").value = y;
+  }
   function stopPreview() {
     playing = false;
     cancelAnimationFrame(frame);
@@ -141,11 +186,19 @@ export function openTradeCard(trade, demo) {
     dialog.classList.toggle("rounded-card", !style.wide);
     const width = style.wide ? 1920 : 1080;
     const bg = style.background;
-    get("[data-crop]").hidden = !bg || !(bg.videoHeight || bg.height) ||
-      (bg.videoWidth || bg.width) / (bg.videoHeight || bg.height) >= width / 1080;
+    style.layout = get("[data-layout]").value;
+    style.hideMoney = get("[data-hide]").checked;
+    canvas.setAttribute("aria-label", style.hideMoney ? facts.symbol + " private" : facts.symbol + " " + facts.pnl);
+    const real = bg && bg !== true;
+    get("[data-pan]").hidden = get("[data-crop]").hidden = !real;
+    get("[data-flip]").hidden = !style.wide;
+    style.horizontal = Number(get("[data-pan] input").value) / 100;
+    const privateBars = facts.chart?.source === "LSE-CME";
+    get("[data-layout]").disabled = !facts.chart || privateBars || style.hideMoney;
+    if (get("[data-layout]").disabled) style.layout = get("[data-layout]").value = "Art";
     style.position = Number(get("[data-crop] input").value) / 100;
     if (canvas.width !== width) canvas.width = width;
-    get("[data-play]").hidden = !style.background;
+    get("[data-play]").hidden = !(bg?.play || style.motion != null);
     revision++;
     if (output) {
       URL.revokeObjectURL(output.url);
@@ -163,7 +216,7 @@ export function openTradeCard(trade, demo) {
     get(".avatar").style.backgroundImage = style.avatar ? "url(" + style.avatar.src + ")" : "";
     get(".avatar").textContent = style.avatar ? "" : "+";
     style.name = name.value.trim();
-    style.shade = Number(get(".shade:not([data-crop]) input").value);
+    style.shade = Number(get("[data-dim] input").value);
     status.textContent = "";
     paintCard(canvas, facts, style, previewPhase);
   }
@@ -186,14 +239,26 @@ export function openTradeCard(trade, demo) {
       const src = art.original || (art.art ? "/card-art/" : "/backdrops/") + id + ".webp";
       image = await imageFrom(art.blob ? urlFor(art.blob) : src);
     }
-    style.art = art.art;
-    get("[data-crop] input").value = 50;
-    if (video && !get("#card-format").dataset.chosen) {
-      get("#card-format").value = tab === "Art" || ((art.original || art.blob) && !art.video) ? "4K PNG" : "6s video";
-      get("#card-audio").parentElement.hidden = !movie();
+    style.poster = 0;
+    if (video) get("#card-audio").parentElement.hidden = !movie();
+    get("[data-credit]").textContent = origin(id,art) + " · " + art.name +
+      (image === true || art.i != null ? "" : " · " + (image.videoWidth || image.width) + " × " + (image.videoHeight || image.height));
+    get("[data-scrub]").hidden = !art.video;
+    if (art.video) {
+      const scrub = get("[data-scrub] input");
+      scrub.max = Math.max(0, image.duration - .05);
+      scrub.value = image.currentTime;
+      scrub.oninput = () => {
+        stopPreview();
+        image.addEventListener("seeked", () => { if (style.background === image) preview(); }, { once:true });
+        style.poster = image.currentTime = Number(scrub.value);
+      };
     }
     style.motion = art.motion;
     selected = id;
+    restoreCrop();
+    prefs.recent = [id, ...prefs.recent.filter(x => x !== id)].slice(0,16);
+    persist();
     style.background = image;
     gallery();
     preview();
@@ -214,8 +279,6 @@ export function openTradeCard(trade, demo) {
   dialog.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.tab) { tab = b.dataset.tab; gallery(); }
-    if (b.dataset.kind) { kind = b.dataset.kind; gallery(); }
     if (b.dataset.art) busy(() => select(b.dataset.art));
     if (b.matches("[data-upload]")) get("[data-file]").click();
     if (b.matches(".avatar")) get("[data-avatar]").click();
@@ -250,11 +313,16 @@ export function openTradeCard(trade, demo) {
   });
   name.oninput = () => {
     preview();
-    try { localStorage.setItem("floe-card-name", name.value); }
+    try { if (!demo) localStorage.setItem("floe-card-name", name.value); }
     catch { status.textContent = "Your name is available for this card only."; }
   };
   for (const range of dialog.querySelectorAll("[type=range]")) range.oninput = preview;
-  get("[data-shape]").onchange = preview;
+  get("[data-shape]").onchange = () => { restoreCrop(); preview(); };
+  get("[data-layout]").onchange = get("[data-hide]").onchange = preview;
+  for (const input of dialog.querySelectorAll("[data-pan] input,[data-crop] input")) input.onchange = () => {
+    prefs.crops[cropKey()] = [get("[data-pan] input").value,get("[data-crop] input").value];
+    persist();
+  };
   if (video) {
     get("#card-format").onchange = () => {
       get("#card-format").dataset.chosen = "yes";
@@ -277,7 +345,7 @@ export function openTradeCard(trade, demo) {
     const version = revision;
     status.textContent = movie() ? "Recording 6 seconds… Keep this tab open." : "Rendering image…";
     let blob;
-    if (movie()) blob = await clip(facts, style, get("#card-audio").value, signal);
+    if (movie()) blob = await clip(facts, style, get("#card-audio").value, signal, pct => { status.textContent = "Rendering video · " + pct + "%"; });
     else {
       const full = document.createElement("canvas");
       full.width = 3840;
@@ -309,14 +377,14 @@ export function openTradeCard(trade, demo) {
   busy(async () => {
     style.logo = await imageFrom("/icon-192.png");
     try {
-      name.value = localStorage.getItem("floe-card-name") || "";
+      name.value = demo ? "" : localStorage.getItem("floe-card-name") || "";
       for (const item of await library("list")) {
         if (item.key.startsWith("bars:")) continue;
         if (item.key === "avatar") style.avatar = await imageFrom(urlFor(item.blob));
         else saved.set(item.key, { ...item, name: (item.video ? "Clip " : "Photo ") + (saved.size + 1) });
       }
     } catch { /* Built-in art works without storage. */ }
-    await select("loop0");
-    attachChart(dialog, trade, facts, preview);
+    await select("apex");
+    attachChart(dialog, trade, facts, demo ? "demo" : journalKey(), preview);
   });
 }

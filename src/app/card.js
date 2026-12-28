@@ -9,10 +9,10 @@ export function cardFacts(t, demo) {
   const entry = price(t.entry), exit = price(t.exit);
   const r = rMultipleOf(t);
   return {
-    symbol: t.instrument || "Trade",
+    symbol: t.contract || t.instrument || "Trade",
     caption: [demo && "Demo", t._bt && "Backtest", t.dir, t.date].filter(Boolean).join("   ·   "),
     entry, exit,
-    pnl: usd(t.netPnl),
+    pnl: t.netPnl == null || t.netPnl === "" || !Number.isFinite(Number(t.netPnl)) ? "—" : usd(t.netPnl),
     size: t.contracts ? t.contracts + (Number(t.contracts) === 1 ? " contract" : " contracts") : "—",
     result: Number.isFinite(r) ? (r > 0 ? "+" : "") + r.toFixed(2) + "R" : "—",
   };
@@ -67,13 +67,13 @@ export function landscape(index, width) {
   return canvas;
 }
 
-function cover(c, img, x, y, size, height = size, position = .5) {
+function cover(c, img, x, y, size, height = size, position = .5, horizontal = .5) {
   const w = img.videoWidth || img.width, h = img.videoHeight || img.height;
   const zoom = Math.max(size / w, height / h);
-  c.drawImage(img, (w-size/zoom)/2, (h-height/zoom)*position, size/zoom, height/zoom, x, y, size, height);
+  c.drawImage(img, (w-size/zoom)*horizontal, (h-height/zoom)*position, size/zoom, height/zoom, x, y, size, height);
 }
 
-export function paintCard(canvas, facts, { background, logo, avatar, name, shade, motion, wide, art, position, recording }, phase = 0) {
+export function paintCard(canvas, facts, { background, logo, avatar, name, shade, motion, wide, position, horizontal, flip, layout, hideMoney, recording }, phase = 0) {
   const c = canvas.getContext("2d");
   const scale = Math.min(canvas.width, canvas.height) / 1000;
   const height = canvas.height / scale;
@@ -94,44 +94,30 @@ export function paintCard(canvas, facts, { background, logo, avatar, name, shade
   }
   c.fillStyle = "#08172c";
   c.fillRect(0, 0, width, height);
-  const zoom = art ? 0 : 24 * (1 - Math.cos(phase * 2 * Math.PI));
-  if (motion != null) {
-    c.save();
-    c.scale(height/1000,height/1000);
-    motionScene(c, motion, phase, width*1000/height);
-    c.restore();
+  const chart = layout === "Art" || hideMoney ? null : facts.chart;
+  const right = wide && flip;
+  const offset = right ? width - 800 : 0;
+  const artWidth = wide && !chart ? width - 700 : width;
+  const artHeight = wide || chart ? height : 660;
+  if (motion != null) motionScene(c, motion, phase, width);
+  else if (background) cover(c, background, right ? 0 : width - artWidth, 0, artWidth, artHeight, position, horizontal);
+  const veil = wide
+    ? c.createLinearGradient(right ? width : 0, 0, right ? 0 : width, 0)
+    : c.createLinearGradient(0, 0, 0, height);
+  if (wide) {
+    veil.addColorStop(0, "#06101efc");
+    veil.addColorStop(.4, "#06101efa");
+    veil.addColorStop(.62, "#06101e00");
+  } else {
+    veil.addColorStop(0, "#06101ecc");
+    veil.addColorStop(.25, "#06101e00");
+    veil.addColorStop(.44, "#06101e00");
+    veil.addColorStop(.66, "#06101efc");
   }
-  else if (background) cover(c, background, -zoom, -zoom, width + zoom * 2, height + zoom * 2, position);
-  if (art && phase) {
-    // Keep the painting fixed. Only flecks of light move in the foreground.
-    c.save();
-    c.fillStyle = "#ffe3a9";
-    for (let i = 1; i <= 160; i++) {
-      const angle = phase * Math.PI * 2 + i;
-      const x = i * 137.51 % width + 32 * Math.sin(angle);
-      const y = ((i * 83.1 - phase * height) % height + height) % height;
-      c.globalAlpha = .8 * Math.sin(y * Math.PI / height) ** 2;
-      c.beginPath();
-      c.arc(x, y, 1 + i % 4, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.restore();
-  }
-  const veil = c.createLinearGradient(0, 0, 0, height);
-  veil.addColorStop(0, "rgba(3,12,30,.56)");
-  veil.addColorStop(.32, "rgba(3,12,30,.08)");
-  veil.addColorStop(.82, "rgba(3,12,30,.68)");
   c.fillStyle = veil;
   c.fillRect(0, 0, width, height);
   c.fillStyle = "rgba(4,10,25," + shade / 100 + ")";
   c.fillRect(0, 0, width, height);
-  if (art && wide) {
-    const contrast = c.createLinearGradient(0,0,900,0);
-    contrast.addColorStop(0,"rgba(4,10,25,.42)");
-    contrast.addColorStop(1,"rgba(4,10,25,0)");
-    c.fillStyle = contrast;
-    c.fillRect(0,0,900,1000);
-  }
   c.textBaseline = "middle";
   const font = (size, weight) => c.font = weight + " " + size + "px Arial, sans-serif";
   function label(text, x, y, size, weight = 600, max = 840, color = "#fff") {
@@ -143,34 +129,32 @@ export function paintCard(canvas, facts, { background, logo, avatar, name, shade
     c.fillText(text, x, y, max);
     c.shadowBlur = 0;
   }
-  const { entry, exit, chart } = facts;
-  if (wide) {
-    label(facts.symbol, 391, 130, 84, 700, 665);
-    label(facts.caption.toUpperCase(), 391, 216, 41, 600, 675);
-    c.fillStyle = facts.pnl.includes("−") ? "#ff8596" : "#53f9c5";
-    c.fillRect(0, 280, 790, 157);
-    font(113, 800);
-    c.fillStyle = "#041521";
-    c.fillText(facts.pnl, 391, 364, 695);
-    if (chart) drawChart(c, chart, facts, 882, 238, 803, 518);
-  } else {
-    label(facts.symbol, 500, 90, 68, 700);
-    label(facts.caption.toUpperCase(), 500, 155, 29, 500);
-    if (chart) drawChart(c, chart, facts, 82, 239, 836, 170);
-    label(facts.pnl, 500, chart ? 539 : 395, 126, 700, 915);
+  const { entry, exit } = facts;
+  const pnl = hideMoney ? "PRIVATE" : facts.pnl;
+  const accent = hideMoney || !/[1-9]/.test(pnl) ? "#ecf2ff" : pnl.includes("−") ? "#ff8596" : "#53f9c5";
+  if (chart) {
+    const x = wide ? right ? 92 : 882 : 82;
+    drawChart(c, chart, facts, x, wide ? 238 : 226, wide ? 803 : 836, wide ? 518 : 188);
+    if (wide) label(chart.minutes + "m", x + 400, 130, 44);
   }
-  if (chart) label(chart.minutes + "m", wide ? 1655 : 870, wide ? 143 : 153, 26, 600, 100);
-  const price = v => v === null ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 8 });
-  const metrics = [["Entry", price(entry)], ["Exit", price(exit)], ["Size", facts.size], ["Return / risk", facts.result]];
+  c.translate(offset, 0);
+  const center = wide ? 400 : 500;
+  label(facts.symbol, center, wide ? 122 : 78, wide ? 94 : 68, 700, 700);
+  label(facts.caption.toUpperCase(), center, wide ? 214 : 142, wide ? 46 : 34, 600, 745);
+  c.fillStyle = accent;
+  c.fillRect(0, wide ? 278 : 504, wide ? 800 : 1000, wide ? 158 : 126);
+  label(pnl, center, wide ? 363 : 572, wide ? 116 : 105, 800, wide ? 730 : 900, "#041521");
+  const price = v => v === null || hideMoney ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 8 });
+  const metrics = [["Entry", price(entry)], ["Exit", price(exit)], ["Size", hideMoney ? "—" : facts.size], ["Realized R", facts.result]];
   metrics.forEach(([title, value], i) => {
-    const x = wide ? 210 + i % 2 * 370 : 280 + i % 2 * 440;
-    const y = (wide ? 530 : chart ? 648 : 570) + Math.floor(i / 2) * (wide ? 137 : 103);
-    label(title, x, y, wide ? 41 : 28, 500, 345, "#e4ecfa");
-    label(value, x, y + (wide ? 55 : 42), wide ? 53 : 39, 700, wide ? 338 : 395);
+    const x = wide ? 214 + i % 2 * 370 : 275 + i % 2 * 450;
+    const y = (wide ? 526 : 672) + Math.floor(i / 2) * (wide ? 140 : 99);
+    label(title, x, y, wide ? 44 : 32, 500, 345, "#bdd2e6");
+    label(value, x, y + (wide ? 57 : 42), wide ? 56 : 43, 700, wide ? 350 : 406);
   });
   if (wide) {
-    c.translate(400, 867);
-    c.scale(1.28, 1.28);
+    c.translate(400, 857);
+    c.scale(1.3, 1.3);
     c.translate(-500, -897);
   }
   function badge(img, x, initial) {

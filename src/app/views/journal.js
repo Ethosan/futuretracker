@@ -1,17 +1,23 @@
+import { attachChart } from "../sheets/card-chart.js";
+import { cardFacts } from "../card.js";
+import { drawChart } from "../candles.js";
 // Trades screen, trade rows, the trade view and the one-row filter bar.
 import { openTradeCard } from "../sheets/share.js";
-import { app, setFilters } from "../store.js";
+import { app, journalKey, setFilters } from "../store.js";
 import { tradingToday } from "../market.js";
 import { applyFilters, activeFilterCount, isGamble, RANGES, dailySeries, adherenceOf, groupCopies } from "../analytics.js";
 import { accountName } from "../model.js";
 import { isoDate, duration, splitList } from "../../format.js";
 import { minutesBetween, rMultipleOf } from "../../trade.js";
-import { esc, usd, money, cls, icon, niceDate, compact, openSheet } from "../ui.js";
+import { esc, usd as dollars, money as amount, cls, icon, niceDate, compact as shortAmount, openSheet } from "../ui.js";
 import { openTradeSheet, stamp } from "../sheets/trade.js";
 import { openFilterSheet } from "../sheets/filters.js";
 import { openQuickTag } from "../sheets/quicktag.js";
 import { openDaySheet, dayNote, hasNote } from "../sheets/day.js";
 import { formatDate } from "../../intl.js";
+
+const masked = format => (...args) => app.hideMoney ? "•••" : format(...args);
+const usd = masked(dollars), money = masked(amount), compact = masked(shortAmount);
 
 // One row: a date chip and a filter button with a count. Gambles live in the filter sheet.
 export function filterBar(extra = "") {
@@ -28,11 +34,11 @@ export function filterBar(extra = "") {
 const when = (t) => t.entryTime || t.exitTime || "";
 
 export function tradeRow(t) {
-  return `<button class="item trade" data-trade="${esc(t.id)}">
+  return `<div class="quick-share"><button class="item trade" data-trade="${esc(t.id)}">
     <span class="dir ${t.dir === "Short" ? "short" : t.dir === "Long" ? "long" : ""}" aria-label="${esc(t.dir || "")}">${t.dir === "Short" ? "▼" : t.dir === "Long" ? "▲" : "·"}</span>
     <span class="grow wraps"><b>${esc(t.instrument || "—")}</b>${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""} <span class="faint">${esc(when(t))}</span></span>
     <span class="num ${cls(t.netPnl)}" style="font-weight:650">${money(t.netPnl, { sign: true })}</span>
-  </button>`;
+  </button><button class="link" data-share-id="${esc(t.id)}">Share</button></div>`;
 }
 
 // Each fill of a trade, when it was scaled in or out.
@@ -42,6 +48,20 @@ function legsHtml(t) {
   if (en.length + ex.length < 3) return "";
   const row = (side, l) => `<div class="item"><div class="grow">${side}</div><div class="end num">${esc(l.contracts)} @ ${esc(l.price)}</div></div>`;
   return `<div class="group-label">Fills</div><div class="list">${en.map((l) => row(t.dir === "Short" ? "Sell" : "Buy", l)).join("")}${ex.map((l) => row(t.dir === "Short" ? "Buy" : "Sell", l)).join("")}</div>`;
+}
+
+export function shareTrade(id) {
+  const t = app.allTrades.find(x => x.id === id);
+  if (t) openTradeCard(timedTrade(t), app.demo);
+}
+
+function timedTrade(t) {
+  return {
+    ...t,
+    entryAt: t.entryAt || stamp(t.date, t.entryTime),
+    exitAt: t.exitAt || stamp(t.date, t.exitTime, t.entryTime),
+    assumedZone: !t.entryAt || !t.exitAt,
+  };
 }
 
 export function openTradeDetail(id) {
@@ -60,6 +80,7 @@ export function openTradeDetail(id) {
   ].filter(Boolean);
   const rows = [
     ["Account", t._acc ? accountName(t._acc) : t.account],
+    ["Contract", t.contract],
     ["Date", niceDate(t.date)],
     ["Time", [t.entryTime, t.exitTime].filter(Boolean).join(" → ")],
     ["Session", t.session],
@@ -80,11 +101,28 @@ export function openTradeDetail(id) {
     ["Lesson", t.lesson],
     ["Notes", t.notes],
   ].filter(([, v]) => v);
+  const accountTrades = app.allTrades.filter(x => x.account === t.account && !!x._bt === !!t._bt);
+  const related = accountTrades.filter(x => x.date === t.date);
+  const monday = new Date(t.date + "T00:00:00Z");
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  const week = accountTrades.filter(x => {
+    const elapsed = Date.parse(x.date) - monday.getTime();
+    return elapsed >= 0 && elapsed < 7 * 86400000;
+  }).sort((a,b) => a.date.localeCompare(b.date));
+  const mistakes = related.filter(x => x.mistake && x.mistake !== "None");
   const body = `
     <div class="td-head">
       <div class="v num ${cls(t.netPnl)}">${usd(t.netPnl)}</div>
       <div class="td-sub"><span class="dir ${t.dir === "Short" ? "short" : "long"}">${t.dir === "Short" ? "▼" : "▲"}</span> ${esc(t.instrument || "")}${r != null && isFinite(r) ? ` · <b>${(r >= 0 ? "+" : "") + r.toFixed(2)}R</b>` : ""}${hold != null ? ` · ${esc(duration(hold))}` : ""}</div>
     </div>
+    ${related.length > 1 ? `<details class="fold"><summary>Session · ${related.length} trades · ${usd(related.reduce((n,x) => n + Number(x.netPnl),0))}</summary>
+      <p class="form-note">${mistakes.length} with mistakes · ${usd(mistakes.reduce((n,x) => n + Number(x.netPnl),0))}</p>
+      ${related.map(x => `<button class="item" data-trade="${esc(x.id)}">${esc([x.entryTime,x.mistake || x.strat,x.emo].filter(Boolean).join(" · "))} ${usd(x.netPnl)}</button>`).join("")}</details>` : ""}
+    ${week.length ? `<details class="fold"><summary>Week · ${week.filter(x=>adherenceOf(x)==="followed").length} of ${week.length} marked on plan</summary>
+      ${week.map(x=>`<button class="item" data-trade="${esc(x.id)}"><span class="wraps">${esc([niceDate(x.date),x.strat,x.emo,x.lesson].filter(Boolean).join(" · "))}</span></button>`).join("")}</details>` : ""}
+    <canvas data-review-chart hidden width="1000" height="510" style="width:100%" aria-label="Trade candles"></canvas>
+    <details class="fold" data-bars hidden></details>
+    <p class="form-note" data-chart-note></p>
     <button class="btn primary trade-share" data-card>Share trade</button>
     ${tags.length ? `<div class="chips wrap tags">${tags.map((x) => `<span class="chip static">${esc(x)}</span>`).join("")}</div>` : ""}
     ${splitList(t.signals).length ? `<div class="chips wrap tags sig-tags" aria-label="Signals">${splitList(t.signals).map((x) => `<span class="chip static sig">${esc(x)}</span>`).join("")}</div>` : ""}
@@ -96,12 +134,18 @@ export function openTradeDetail(id) {
     </details>
   `;
   const detail = openSheet({ title: niceDate(t.date), body, cancelLabel: "Close", doneLabel: "Edit", onDone: () => setTimeout(() => openTradeSheet(t), 50) });
-  detail.querySelector("[data-card]").onclick = () => openTradeCard({
-    ...t,
-    entryAt: t.entryAt || stamp(t.date, t.entryTime),
-    exitAt: t.exitAt || stamp(t.date, t.exitTime, t.entryTime),
-    assumedZone: !t.entryAt || !t.exitAt,
-  }, app.demo);
+  const timed = timedTrade(t);
+  const facts = cardFacts(t, app.demo);
+  const canvas = detail.querySelector("[data-review-chart]");
+  attachChart(detail, timed, facts, app.demo ? "demo" : journalKey(), () => {
+    canvas.hidden = !facts.chart || !!app.hideMoney;
+    if (!facts.chart) return;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#071220";
+    ctx.fillRect(0,0,1000,510);
+    drawChart(ctx, facts.chart, facts, 70, 70, 860, 370);
+  });
+  detail.querySelector("[data-card]").onclick = () => openTradeCard(timed, app.demo);
   return detail;
 }
 
@@ -184,7 +228,7 @@ export function renderTrades(root) {
   const btCount = app.backtests?.length || 0;
   const sources = `<div class="seg inline src-seg" data-source>${SOURCES.map(([v, l]) => `<button type="button" data-src="${v}" aria-pressed="${source === v}">${l}${v === "bt" && btCount ? ` <span class="faint">${btCount}</span>` : ""}</button>`).join("")}</div>`;
   root.innerHTML = `
-    <div class="topbar"><div><h1>Trades</h1></div>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
+    <div class="topbar"><div><h1>Trades</h1></div><button class="chip" data-mask aria-pressed="${!!app.hideMoney}">${app.hideMoney ? "Show" : "Hide"} P&amp;L</button>${untagged ? `<button class="chip tag-chip" data-quicktag>${untagged} to tag</button>` : ""}</div>
     <nav class="tabs log-tabs" aria-label="Trade log views">${VIEWS.map(([v, l]) => `<button data-m="${v}" aria-pressed="${tradesMode === v}">${l}</button>`).join("")}</nav>
     ${filterBar(sources)}
     ${source !== "live" ? liveVsBacktest() : ""}
@@ -222,6 +266,12 @@ export function renderTrades(root) {
     }
   };
   root.onclick = (e) => {
+    if (e.target.closest("[data-mask]")) {
+      app.hideMoney = !app.hideMoney;
+      renderTrades(root);
+      root.querySelector("[data-mask]").focus();
+      return;
+    }
     if (e.target.closest("[data-copy-toggle]")) return;
     const m = e.target.closest("[data-m]")?.dataset.m;
     if (m) {
@@ -304,7 +354,7 @@ export function copyRow(g) {
     <span class="ls ${t.dir === "Short" ? "short" : "long"}" aria-hidden="true">${t.dir === "Short" ? "S" : "L"}</span>
     <span class="grow"><b>${esc(t.instrument || "—")} ${esc((t.dir || "").toLowerCase())}</b><span class="cp-sub">${esc(when(t))}, copied to ${g.n} accounts</span></span>
     <span class="cp-money"><b class="num ${cls(g.total)}">${money(g.total, { sign: true })}</b><span class="num">${money(g.each, { sign: true })} each</span></span>
-  </button><div class="collapse"><div class="collapse-in"><div class="cp-list">${g.trades.map((x) => `<button class="item trade" data-trade="${esc(x.id)}"><span class="grow wraps">${esc(x._acc ? accountName(x._acc) : x.account || "Live")}</span><span class="num ${cls(x.netPnl)}" style="font-weight:600">${money(x.netPnl, { sign: true })}</span></button>`).join("")}</div></div></div></div>`;
+  </button><div class="collapse"><div class="collapse-in"><div class="cp-list">${g.trades.map((x) => `<div class="quick-share"><button class="item trade" data-trade="${esc(x.id)}"><span class="grow wraps">${esc(x._acc ? accountName(x._acc) : x.account || "Live")}</span><span class="num ${cls(x.netPnl)}" style="font-weight:600">${money(x.netPnl, { sign: true })}</span></button><button class="link" data-share-id="${esc(x.id)}">Share</button></div>`).join("")}</div></div></div></div>`;
 }
 export const rowsFor = (list) => (groupingOn() ? groupCopies(list).map((x) => (x.kind === "group" ? copyRow(x) : tradeRow(x.t))) : list.map(tradeRow)).join("");
 
@@ -404,9 +454,9 @@ function statStrip(list) {
 // One row per trade. It scrolls sideways when you pick many columns, so nothing is squeezed.
 function logTable(list) {
   const cols = logColumns().map((k) => LOG_COLUMNS.find((c) => c[0] === k));
-  const rows = list.slice(0, 800).map((t) => `<tr data-trade="${esc(t.id)}"><th scope="row"><b>${esc(t.instrument || "—")}</b>${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""}</th>${cols.map((c) => `<td class="${c[0] === "r" || c[0] === "fees" || c[0] === "size" ? "num" : ""}">${esc(String(c[2](t)))}</td>`).join("")}<td class="num ${cls(t.netPnl)}"><b>${money(t.netPnl, { sign: true })}</b></td></tr>`).join("");
+  const rows = list.slice(0, 800).map((t) => `<tr data-trade="${esc(t.id)}"><th scope="row"><b>${esc(t.instrument || "—")}</b>${t._bt ? `<i class="bt-tag">Test</i>` : ""}${isGamble(t) ? `<i class="gdot" title="Gamble"></i>` : ""}</th>${cols.map((c) => `<td class="${c[0] === "r" || c[0] === "fees" || c[0] === "size" ? "num" : ""}">${esc(String(c[2](t)))}</td>`).join("")}<td class="num ${cls(t.netPnl)}"><b>${money(t.netPnl, { sign: true })}</b></td><td><button class="link" data-share-id="${esc(t.id)}">Share</button></td></tr>`).join("");
   return `<div class="log-head"><span class="faint">${list.length > 800 ? "Latest 800 of " + list.length : list.length + " trades"}</span><button type="button" class="chip-btn" data-cols>${icon("filter")}Columns</button></div>
-  <div class="log-wrap"><table class="log-table"><thead><tr><th scope="col">Symbol</th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}<th scope="col" class="num">P&amp;L</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="log-wrap"><table class="log-table"><thead><tr><th scope="col">Symbol</th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}<th scope="col" class="num">P&amp;L</th><th>Card</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function openColumns(onSaved) {

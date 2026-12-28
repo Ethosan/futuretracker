@@ -25,7 +25,7 @@ test("a trade's signals are read from the sheet column, several per trade", () =
   assert.deepEqual(signalsOf({ signals: "CVD absorption | Support/resistance" }), ["CVD absorption", "Support/resistance"]);
   assert.deepEqual(signalsOf({}), []);
   assert.ok(COLUMNS.includes("signals"));
-  assert.equal(COLUMNS.at(-1), "signals"); // new columns go at the end so older sheets only grow
+  assert.deepEqual(COLUMNS.slice(-2), ["signals","contract"]); // new columns go at the end so older sheets only grow
   assert.equal(tradeToRow({ id: "1", signals: "Order flow" }).signals, "Order flow");
 });
 
