@@ -82,6 +82,7 @@ export function renderSettings(root, arg) {
     <div class="topbar"><div><h1>Settings</h1></div></div>
     ${lookPicker()}
     ${backdropPicker()}
+    <div data-sandbox-billing hidden></div>
     <div class="group-label">Your data</div>
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Saved to</div><div class="meta">${esc(MODE_LABEL[s.mode] || "Not set up")}</div></div>
@@ -194,6 +195,10 @@ export function renderSettings(root, arg) {
     }
   };
   root.querySelector("[data-effects]").onchange = (e) => setEffects(e.target.checked);
+  if (import.meta.env?.VITE_FLOE_BILLING_SANDBOX === "true" && s.mode === "cloud") {
+    const panel=root.querySelector("[data-sandbox-billing]");
+    import("../billing.js").then(({showSandboxBilling})=>showSandboxBilling(panel)).catch(()=>{});
+  }
   root.onclick = async (e) => {
     const pick = e.target.closest("[data-pick-look]");
     if (pick) {
