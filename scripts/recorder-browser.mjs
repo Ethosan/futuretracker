@@ -1,0 +1,155 @@
+// Exercise the built ZIP and site together. All web traffic, including feedback, stays in fixtures.
+import { chromium } from "playwright";
+import { PNG } from "pngjs";
+import { unzipSync } from "fflate";
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+const output = "browser-results";
+const dir = resolve(output, "unpacked");
+mkdirSync(dir, { recursive: true });
+for (const [name, bytes] of Object.entries(unzipSync(readFileSync("dist/floe-extension.zip")))) {
+  assert.match(name, /^[\w.-]+$/);
+  writeFileSync(resolve(dir, name), bytes);
+}
+const site = "https://fixture.tradesystem.io";
+const manifest = JSON.parse(readFileSync(resolve(dir, "manifest.json")));
+// Pre-grant the simulated account's host only in this disposable test copy.
+manifest.host_permissions = [site + "/*"];
+writeFileSync(resolve(dir, "manifest.json"), JSON.stringify(manifest));
+const ctx = await chromium.launchPersistentContext("", {
+  channel: "chromium", headless: true, reducedMotion: "reduce", colorScheme: "light",
+  viewport: { width: 1120, height: 850 },
+  args: ["--disable-extensions-except=" + dir, "--load-extension=" + dir],
+});
+ctx.setDefaultTimeout(40000);
+const errors = [];
+ctx.on("page", p => p.on("pageerror", e => errors.push(e.message)));
+const journal = "https://floejournal.com";
+const reports = [];
+await ctx.route("**/*", route => {
+  const url = new URL(route.request().url());
+  if (url.protocol === "chrome-extension:") return route.continue();
+  if (url.origin === site) return route.fulfill({ contentType:"text/html", body:
+    '<div data-active-account="demo123">demo123</div><button data-account-id="demo123">MES SHORT &middot; 2026-07-14 09:00:05 Exit 09:04:03 1 contract 3m 58s 5,000 &rarr; 5,001 -$6.25</button>' });
+  if (url.pathname === "/rest/v1/feedback") {
+    const headers = { "access-control-allow-origin":journal, "access-control-allow-headers":"*", "access-control-allow-methods":"POST" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({status:204, headers});
+    reports.push(route.request().postDataJSON());
+    return route.fulfill({ status:reports.length === 1 ? 503 : 201, headers });
+  }
+  if (url.origin !== journal || url.pathname === "/sw.js") return route.abort();
+  const name = "dist" + url.pathname + (["/app","/extension","/support"].includes(url.pathname) ? ".html" : "");
+  return existsSync(name) && !name.endsWith("/") ? route.fulfill({path:name}) : route.abort();
+});
+
+// Compare rendered palette and geometry against fixed tolerances. Keep full images for review.
+async function snapshot(page, name, selector, dark) {
+  await page.bringToFront();
+  const element = page.locator(selector);
+  const bytes = await element.screenshot({path:output + "/" + name + ".png",animations:"disabled"});
+  const { data, width, height } = PNG.sync.read(bytes);
+  let surface = 0, blue = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (dark ? data[i] < 65 && data[i+2] < 110 : data[i] > 205 && data[i+2] > 220) surface++;
+    if (data[i+2] - data[i] > 100 && data[i+2] > 145) blue++;
+  }
+  const sizes = { install:[1080,706], support:[281,879], review:[960,755], popup:[366,540] };
+  const [expectedWidth, expectedHeight] = sizes[name.split("-")[0]];
+  assert.ok(Math.abs(width-expectedWidth) < 30 && Math.abs(height-expectedHeight) < 125, name+" layout changed");
+  assert.ok(surface > width*height*.55 && blue > 150, name + " theme or primary action changed");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " overflow");
+  console.log(name,width,height);
+}
+try {
+  const worker = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker");
+  const ext = worker.url().replace("draft.js","");
+  const p = await ctx.newPage();
+  await p.goto(journal + "/extension");
+  await p.locator("#state[data-ready]").waitFor();
+  assert.ok(await p.locator("#next-step").isVisible());
+  await snapshot(p,"install","main",false);
+  await p.emulateMedia({colorScheme:"dark"});
+  await snapshot(p,"install-dark","main",true);
+  await p.goto(journal + "/support?area=recorder#contact");
+  await p.locator("[data-search]").fill("missing trade");
+  assert.ok(await p.locator("#missing-trades[open]").isVisible());
+  await p.locator("[data-search]").fill("zzzznoresults");
+  await p.locator("[data-empty] a").click();
+  assert.equal(await p.locator("[name=area]:checked").inputValue(),"Recorder");
+  await p.setViewportSize({width:375,height:1050});
+  for (const mode of ["light","dark"]) {
+    await p.emulateMedia({colorScheme:mode});
+    await snapshot(p,"support-"+mode,"#contact",mode === "dark");
+  }
+  await p.locator("#message").fill("Synthetic test");
+  await p.locator("#send-report").click();
+  await p.getByText(/Delivery unconfirmed/).waitFor();
+  assert.equal(await p.locator("#message").inputValue(),"Synthetic test");
+  await p.locator("#send-report").click();
+  await p.getByText(/Received. Keep ticket/).waitFor();
+  assert.equal(reports.length,2);
+  assert.deepEqual(reports[0],reports[1]);
+  assert.ok(reports[0].message.startsWith("FLOE-"+reports[0].id.slice(0,13).toUpperCase()));
+  assert.ok(!reports[0].message.includes("Browser"));
+  assert.equal(reports[0].email,null);
+  const review = await ctx.newPage();
+  await review.goto(ext+"review.html");
+  for (const mode of ["light","dark"]) {
+    await review.emulateMedia({colorScheme:mode});
+    await snapshot(review,"review-"+mode,"main",mode === "dark");
+  }
+  await review.locator("#source-pick").click();
+  await review.keyboard.press("Escape");
+  await review.locator("#zone-pick").click();
+  await review.locator("#filter").fill("Chicago");
+  await review.keyboard.press("Enter");
+  assert.equal(await review.locator("#zone").inputValue(),"America/Chicago");
+  await review.locator("#account").fill("Sim 01");
+  await review.locator("#file").setInputFiles({name:"test.csv",mimeType:"text/csv",buffer:Buffer.from(
+    "symbol,buyFillId,sellFillId,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp\nMNQH7,1,2,2,21900,21980,$320.00,12/28/2026 09:31:05,12/28/2026 09:49:07")});
+  await review.locator("#preview").click();
+  await review.locator("tbody tr").waitFor();
+
+  const popup = await ctx.newPage();
+  await popup.setViewportSize({width:366,height:770});
+  await popup.goto(ext+"popup.html");
+  await popup.locator("#delivery[data-ready=false]").waitFor();
+  assert.equal(await popup.locator("#delivery").innerText(),"Journal disconnected");
+  await popup.locator("#guide summary").click();
+  assert.ok(await popup.locator("#connect-step").isVisible());
+  await popup.locator("#guide summary").click();
+  await snapshot(popup,"popup-light","body",false);
+  const app = await ctx.newPage();
+  await app.goto(journal + "/app");
+  await app.locator("[data-setup=local]").click();
+  await app.emulateMedia({colorScheme:"dark"});
+  await app.locator("html[data-look=midnight]").waitFor();
+  await app.emulateMedia({colorScheme:"light"});
+  await app.locator("html[data-look=frost]").waitFor();
+  await app.locator("html[data-trade-receiver=on]").waitFor();
+  const trade = await ctx.newPage();
+  await trade.goto(site);
+  assert.ok(await popup.evaluate(origin => chrome.runtime.sendMessage({capture:{origin,name:"demo123"}}),site));
+  await trade.reload();
+  const saved = () => JSON.parse(localStorage.tj_trades || "[]");
+  await app.waitForFunction(() => JSON.parse(localStorage.tj_trades || "[]").length === 1);
+  assert.equal(Number((await app.evaluate(saved))[0].netPnl),-6.25);
+  await popup.locator("#delivery[data-ready=true]").waitFor();
+  await popup.waitForFunction(() => !document.querySelector("#activity").textContent.includes("None"));
+  await popup.emulateMedia({colorScheme:"dark"});
+  await snapshot(popup,"popup-dark","body",true);
+  await app.reload();
+  await app.locator("html[data-trade-receiver=on]").waitFor();
+  await worker.evaluate(() => chrome.storage.session.remove("lastDelivery"));
+  await trade.bringToFront();
+  await trade.reload();
+  await popup.waitForFunction(async () => !!(await chrome.storage.session.get("lastDelivery")).lastDelivery);
+  assert.equal((await app.evaluate(saved)).length,1);
+  assert.deepEqual(await worker.evaluate(() => chrome.storage.local.getKeys()),["autoCapture"]);
+  assert.deepEqual(errors,[]);
+  console.log("Browser checks passed");
+} finally {
+  await ctx.close();
+}

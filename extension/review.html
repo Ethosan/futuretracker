@@ -41,14 +41,15 @@ details{font-size:14px;margin-top:22px;overflow-wrap:anywhere}
 summary{font-weight:600;color:#cfd8e4}
   .help-links { display:flex; justify-content:space-between; border-top:1px solid #323437; margin-top:12px; padding-top:12px; }
 </style>
+<link rel="stylesheet" href="frost.css">
 <main>
 <header><img src="icon48.png" width="36" alt="">Floe <a href="https://floejournal.com/app#trades" target="_blank" rel="noopener">Open journal ↗</a></header>
 <h1>Review your fills</h1>
 <p>Choose a single-account report. Your CSV stays on this device. Selected pairs go to the receiving journal, including cloud or sheet storage if connected.</p>
 <form id="settings">
-<label>Report<select id="source"><option>Tradovate</option><option value="CSV">Other paired CSV</option></select></label>
+<label>Report<input type="hidden" id="source" value="Tradovate"><button type="button" class="picker" id="source-pick" aria-haspopup="dialog"><span>Tradovate</span></button></label>
 <label>Account label<input id="account" maxlength="64" placeholder="e.g. Sim 01" required autocomplete="off"></label>
-<label>Report time zone<select id="zone" required><option value="">Choose a time zone</option></select></label>
+<label>Report time zone<input type="hidden" id="zone"><button type="button" class="picker" id="zone-pick" aria-haspopup="dialog"><span>Choose a time zone</span></button></label>
 <label class="file">Performance CSV<input type="file" id="file" accept=".csv,text/csv" required></label>
 <button id="preview">Preview fills</button>
 </form>
@@ -70,5 +71,11 @@ summary{font-weight:600;color:#cfd8e4}
     <a href="https://floejournal.com/support?area=recorder#contact" target="_blank" rel="noopener">Report a bug &nearr;</a>
   </nav>
 </main>
+<dialog id="chooser" aria-labelledby="choice-title">
+<h2 id="choice-title"></h2>
+<input type="search" id="filter" placeholder="Search by city or region" aria-label="Filter time zones">
+<div id="options"></div>
+<button type="button" id="cancel">Cancel</button>
+</dialog>
 <script type="module" src="review.js"></script>
 </html>

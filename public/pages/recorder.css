@@ -206,3 +206,15 @@ footer { padding: 8px 0 60px; }
 }
 @media (max-width: 380px) { #copy-text { position: absolute; clip-path: inset(50%); } }
 @media (forced-colors: active) { h1 span { -webkit-text-fill-color: currentColor; } }
+
+@media (prefers-color-scheme:dark) {
+  .recorder-faq .qa, .recorder-faq .qa[open], .recorder-faq .qa:hover { background:var(--glass); border-color:var(--line) }
+  .recorder-faq .qa[open] summary { color:var(--blue) }
+  .setup, #choose, #choose:hover, #choose[aria-expanded=true], #browsers, .address-bar {
+    background:var(--glass); border-color:var(--line); color:var(--ink);
+  }
+  #choose svg, .lead, .privacy-note, .privacy-note svg, .address-bar code, #browsers button { color:var(--ink2) }
+  .faq-heading a, #copy, #state[data-ready], #state[data-ready]::before { color:var(--blue) }
+  #browsers button:hover, #browsers [aria-selected=true] { background:#274561; color:white }
+  h1 span { background-image:linear-gradient(90deg,#82b9ff,#6fe2e2) }
+}

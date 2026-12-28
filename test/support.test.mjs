@@ -13,7 +13,7 @@ test("Recorder opens the same report form from both extension surfaces", () => {
 
 test("support drafts encode user text, omit diagnostics by default and preserve long messages", async () => {
   const nodes = {};
-  for (const id of ["#report", "#message", "#include", "#manual-copy", "#report-status",
+  for (const id of ["#report", "#email-report", "#send-report", "#reply", "#message", "#include", "#manual-copy", "#report-status",
     "#length", ".report-label", "[data-copy]", "[data-diag]"]) {
     nodes[id] = {
       value: "", append() {}, replaceChildren() {}, focus() {}, select() {},
@@ -29,7 +29,7 @@ test("support drafts encode user text, omit diagnostics by default and preserve 
     matchMedia: () => ({ matches: true }), addEventListener() {},
     navigator: { userAgent: "TestBrowser" }, location, screen: {}, devicePixelRatio: 1, URLSearchParams,
   });
-  const submit = () => form.submit({ preventDefault() {} });
+  const submit = () => nodes["#email-report"].click({ preventDefault() {} });
   submit();
   assert.equal(location.href, undefined);
   nodes["#message"].value = "A & B?\n#123";

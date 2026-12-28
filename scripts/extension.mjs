@@ -9,6 +9,7 @@ export function extensionArchive() {
     "panel.js",
     "overlay.js",
     "disclosures.css",
+    "frost.css",
     "csv.js",
     "symbols.js",
     "performance.js",

@@ -5,3 +5,4 @@ dist
 .netlify
 .dev.vars*
 .wrangler/
+/browser-results/

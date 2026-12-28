@@ -13,6 +13,24 @@ verify:
     # known-vulnerable production dependencies fail the check (the app ships only chart.js)
     - npm audit --omit=dev --audit-level=high
 
+
+recorder-browser:
+  image: node:22-bookworm
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - npm ci
+    - npx playwright install --with-deps --no-shell chromium
+    - npm run build
+    - npm run test:browser
+  artifacts:
+    when: always
+    paths: [browser-results/*.png]
+    expire_in: 7 days
+
 # The Floe Android app (android/): native journal and home screen widgets.
 # Signed with the key in the CI variables FLOE_KEYSTORE_B64 (the .jks file in base64) and FLOE_KEY_PASS.
 # Without them it still builds, with a throwaway key, for installable test artifacts.

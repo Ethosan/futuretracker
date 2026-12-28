@@ -25,7 +25,7 @@
   .scene { --scene: image-set(url(/landing/fjord-1920.webp) 1x, url(/landing/fjord-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
-  <meta name="app-version" content="0.22.1">
+  <meta name="app-version" content="0.22.2">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -113,12 +113,17 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
 
       <section class="group" id="trades">
         <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 9 11l4 4 7-8"/><path d="M15 7h5v5"/></svg>Getting trades in</h2>
+        <details class="qa" id="missing-trades" data-keywords="missing trade trades not showing recorder sync logging closed lost capture failed pending queue"><summary>Why is a closed trade missing from my journal?</summary><div class="a prose">
+          <p>Open Recorder on TradeSystem. Check the account and last capture time. Keep one account visible in Trade Explorer until Recorder reads the closed row. Calendar totals alone cannot sync.</p>
+          <p>If trades are pending, open Floe in the same browser profile. In Settings, enable <b>Take trades from the extension</b>. Check for a delivery time before importing again. For a CSV, preview the fills and queue the selected pairs first.</p>
+          <p>Still missing? <a href="?area=recorder#contact">Report a Recorder bug</a> with the status you see. Omit account numbers.</p>
+        </div></details>
         <details class="qa" id="extension"><summary>How do I set up the browser extension?</summary><div class="a prose">
           <p>The extension saves closed trades from TradeSystem into Floe while Floe is open.</p>
           <ol class="steps">
             <li><a href="/extension">Get Floe Recorder and check installation</a> or <a href="/floe-extension.zip" download>download the ZIP directly</a>.</li>
             <li>In <code>chrome://extensions</code> or <code>edge://extensions</code>, turn on Developer mode and choose <b>Load unpacked</b>, then pick the extracted folder.</li>
-            <li>In Floe, open Settings and turn on <b>Trades in automatically</b>.</li>
+            <li>In Floe, open Settings and turn on <b>Take trades from the extension</b>.</li>
             <li>In TradeSystem, open one account in Trade Explorer and choose <b>Start automatic capture</b> in the extension. Leave the list open.</li>
           </ol>
           <p>To update it later, replace the files in the same folder and click <b>Reload</b> on the extensions page.</p>
@@ -239,13 +244,16 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
             <textarea id="message" required maxlength="1200" rows="4" aria-describedby="privacy report-status" placeholder="What did you try? What did you expect to happen?"></textarea>
             <div id="privacy">Leave out account IDs, balances and passwords. <span id="length">0 / 1200</span></div>
           </div>
+          <label class="report-label" for="reply">Reply email (optional)</label>
+          <input type="email" id="reply" autocomplete="email" maxlength="254" placeholder="Add an address if you want a reply">
           <label class="include"><input type="checkbox" id="include">Include browser details</label>
           <dl class="diag" data-diag hidden></dl>
           <div class="row-btns">
-            <button type="submit" class="btn btn-solid">Open email draft &nearr;</button>
+            <button type="submit" class="btn btn-solid" id="send-report">Send to support</button>
+            <button type="button" class="btn btn-glass" id="email-report">Open email draft &nearr;</button>
             <button type="button" class="btn btn-glass" data-copy>Copy message</button>
           </div>
-          <p class="report-note">Review and send in your email app. Nothing is sent automatically.</p>
+          <p class="report-note">Send directly for a ticket number, or use your email app. <a href="/privacy#support">How we handle reports</a></p>
           <div id="report-status" role="status"></div>
           <textarea id="manual-copy" aria-label="Message to copy" rows="5" readonly hidden></textarea>
           <noscript><a href="mailto:contact@floejournal.com">Email Floe support</a></noscript>

@@ -3,8 +3,58 @@ import { reviewPairs, pairKey } from "./performance.js";
 const el = id => document.getElementById(id);
 const form = el("settings"), table = document.querySelector("tbody");
 const money = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD" });
-for (const zone of new Set([Intl.DateTimeFormat().resolvedOptions().timeZone, "America/Chicago", "America/New_York", "UTC", ...Intl.supportedValuesOf("timeZone")]))
-  el("zone").add(new Option(zone.replaceAll("_"," "), zone));
+const dialog = el("chooser");
+const search = el("filter");
+const options = el("options");
+const zones = [...new Set([Intl.DateTimeFormat().resolvedOptions().timeZone, "America/Chicago", "America/New_York", "UTC", ...Intl.supportedValuesOf("timeZone")])];
+function picker(id, title, items) {
+  const field = el(id);
+  const trigger = el(id + "-pick");
+  trigger.onclick = () => {
+    el("choice-title").textContent = title;
+    search.hidden = items.length < 10;
+    search.value = "";
+    const render = () => {
+      options.replaceChildren();
+      for (const [key, label] of items) {
+        if (!label.toLowerCase().includes(search.value.trim().toLowerCase().replaceAll("_"," "))) continue;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-pressed", String(field.value === key));
+        button.onclick = () => {
+          field.value = key;
+          trigger.firstElementChild.textContent = label;
+          reset();
+          dialog.close();
+        };
+        options.append(button);
+      }
+      if (!options.childElementCount) options.textContent = "No matches. Try a city or region.";
+    };
+    search.oninput = render;
+    render();
+    dialog.showModal();
+    if (search.hidden) options.querySelector('[aria-pressed=true]')?.focus();
+    else search.focus();
+  };
+}
+picker("source","Report type",[["Tradovate","Tradovate"],["CSV","Other paired CSV"]]);
+picker("zone","Report time zone",zones.map(zone => [zone,zone.replaceAll("_"," ")]));
+el("cancel").onclick = () => dialog.close();
+dialog.onkeydown = event => {
+  const list = [...options.children];
+  if (!list.length) return;
+  if (event.target === search && event.key === "Enter") {
+    event.preventDefault();
+    list[0].click();
+    return;
+  }
+  if (!["ArrowDown","ArrowUp"].includes(event.key)) return;
+  event.preventDefault();
+  const index = list.indexOf(document.activeElement);
+  list[index < 0 ? 0 : (index + (event.key === "ArrowDown" ? 1 : -1) + list.length) % list.length].focus();
+};
 
 let pairs = [], boxes = [], revision = 0;
 function reset() {
@@ -36,6 +86,10 @@ form.onsubmit = async event => {
   reset();
   const request = revision;
   try {
+    if (!el("zone").value) {
+      el("zone-pick").focus();
+      throw Error("Choose the time zone printed on the report.");
+    }
     const file = el("file").files[0];
     if (file.size > 4000000) throw Error("Choose a CSV under 4 MB.");
     const text = await file.text();

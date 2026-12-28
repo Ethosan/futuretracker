@@ -200,3 +200,24 @@ mark { background: rgba(11, 111, 232, .14); color: inherit; border-radius: 4px; 
   .choices span { font-size: 13px; }
   #report .diag { grid-template-columns: minmax(0,1fr); gap: 4px; }
 }
+
+#reply { appearance:none; display:block; padding:12px 16px; width:100%; border-radius:14px; border:1px solid #b9cada; background:var(--glass-hi); color:var(--ink); font:inherit; font-size:16px }
+#reply:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+#report .composer { margin-bottom:16px }
+#report :disabled { cursor:default; opacity:.72 }
+@media (prefers-color-scheme:dark) {
+  :root { color-scheme:dark; --ink:#eff5ff; --ink2:#cad8ed; --ink3:#aabbd2; --blue:#8dc1ff; --line:#334663; --glass:#18263bea; --glass-hi:#21324c }
+  body { background:#0c1421; color:var(--ink) }
+  body .scene::after { background:linear-gradient(#081524aa,#0c1421) }
+  .top.solid, .top .pill, .panel, .toc, .topics a, .search input, .btn-glass, .foot-risk, .diag, .foot-cols a:hover, .top .pill a:hover, .btn-glass:hover, .choices input:hover + span { background:var(--glass); color:var(--ink); border-color:var(--line) }
+  .top .pill a[aria-current=page], .choices input:checked + span { background:#243f60; color:#badbff }
+  .lede, .report-note, #privacy, #reply::placeholder, .composer textarea::placeholder, .prose code, .prose b, .prose strong { color:var(--ink2) }
+  .eyebrow { color:#acd6ff }
+  .chips a, .chips a:hover, .foot-cols a, .foot-risk, .toc a:hover { background:var(--glass); color:var(--ink); border-color:var(--line) }
+  .include input:checked, .btn-solid { background:#0b63c9 }
+  .choices, .prose code { background:#101c2f }
+  .composer, #reply, #manual-copy { border-color:#516782 }
+  #report-status { color:#a9d2ff }
+  #report:has([aria-invalid]) #report-status { color:#ffb4ad }
+  .foot { background:transparent }
+}
