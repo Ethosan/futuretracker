@@ -15,6 +15,7 @@ export function extensionArchive() {
     "performance.js",
     "reports.js",
     "brokers.js",
+    "folder.js",
     "review.html",
     "review.js",
     "draft.js",

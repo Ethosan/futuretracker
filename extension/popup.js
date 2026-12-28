@@ -327,3 +327,22 @@ init().catch(
     (document.querySelector("#status").textContent =
       "Unable to access this tab. Reload it and try again."),
 );
+
+// A saved connection can be resumed directly from the popup. Focus the
+// existing watcher when it is already open instead of starting a second one.
+floeFolder.read().then(record=>{
+  if(!record)return;
+  const button=document.getElementById("resume-imports");
+  button.hidden=false;
+  button.textContent="Resume imports · "+record.options.name;
+  button.onclick=async()=>{
+    const tabs=await chrome.runtime.getContexts?.({contextTypes:["TAB"]})||[];
+    const existing=tabs.find(t=>t.documentUrl?.startsWith(chrome.runtime.getURL("review.html")) && t.tabId>=0);
+    if(existing){
+      await chrome.tabs.update(existing.tabId,{active:true,url:chrome.runtime.getURL("review.html#resume")});
+      await chrome.windows.update(existing.windowId,{focused:true});
+      return;
+    }
+    await chrome.tabs.create({url:chrome.runtime.getURL("review.html#resume")});
+  };
+}).catch(()=>{});

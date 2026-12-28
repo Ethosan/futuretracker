@@ -97,3 +97,28 @@ test("stopping while reading a report cancels the pending import",async()=>{
   await session.poll();
   await session.poll();
 });
+import {detectReport} from "../extension/reports.js";
+test("detect report fields without guessing account or local timezone",()=>{
+  assert.deepEqual(detectReport(report),{source:"Tradovate",name:"",utc:false});
+  assert.equal(detectReport(paper).source,"TradingView");
+  assert.deepEqual(detectReport("Id,Account,ContractName,Type,EnteredAt,ExitedAt\n1,Sim199,MNQH7,Long,2026-12-23T02:00:00Z,2026-12-23T02:30:00Z"),{source:"ProjectX",name:"Sim199",utc:true});
+  assert.equal(detectReport("Instrument,Market position,Entry price,Exit price,Profit").source,"NinjaTrader");
+  assert.equal(detectReport("Side;Fill Price;Closing Time").source,"FIFO");
+  assert.equal(detectReport("Side\tEntryPrice\tExitPrice").source,"Closed");
+  assert.throws(()=>detectReport("Account,Symbol\nOne,MNQ\nTwo,ES"),/several/);
+});
+test("saved folder resumes with changed reports only",async()=>{
+  const files=[];
+  const dir={values:()=>files.values()};
+  const add=name=>files.push({kind:"file",name,getFile:async()=>({size:report.length,lastModified:1,text:async()=>report})});
+  add("old.csv");
+  const previous=folderSession(dir,config,()=>assert.fail("old file"));
+  const state=await previous.poll();
+  previous.stop();
+  add("new.csv");
+  let count=0;
+  const next=folderSession(dir,config,async rows=>count+=rows.length,state.files);
+  await next.poll();await next.poll();
+  assert.equal(count,1);
+  assert.equal((await next.poll()).files.length,2);
+});
