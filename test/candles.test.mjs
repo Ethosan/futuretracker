@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barKey, chartFor, fillWindow, readBars } from "../src/app/candles.js";
+import { barKey, chartFor, fillWindow, readBars, drawChart, reviewWindow } from "../src/app/candles.js";
 import { historyQuery } from "../src/app/sheets/card-chart.js";
 
 const trade = { instrument:"MNQ", entryAt:"2026-09-18T23:59:15-04:00",
@@ -68,4 +68,19 @@ test("explicit contract files reject wrong expiries, mixed providers and fractio
 test("DST fold preserves distinct UTC fill minutes", () => {
   const [a,b] = fillWindow({entryAt:"2026-11-01T01:15:10-05:00",exitAt:"2026-11-01T01:15:30-06:00"});
   assert.equal(b-a,3600000);
+});
+
+test("journal pan limits keep exact executions offscreen instead of pinning them to an edge", () => {
+  assert.deepEqual(reviewWindow(20,2,-10), {first:0,count:10});
+  assert.deepEqual(reviewWindow(20,2,30), {first:10,count:10});
+  assert.deepEqual(reviewWindow(3,4,0), {first:0,count:3});
+  const marks = [];
+  const ctx = new Proxy({ arc:x=>marks.push(x) },{get:(t,k)=>t[k] ?? (()=>{})});
+  const chart = { bars:Array(20).fill({h:130,l:110,o:115,c:117}),entry:1,entryOffset:.25,exit:18,exitOffset:-.25 };
+  drawChart(ctx,chart,trade,0,0,100,100,{first:10,count:10});
+  assert.deepEqual(marks,[82.5]);
+  drawChart(ctx,chart,trade,0,0,100,100,{first:0,count:10,marks:false,levels:[115,130]});
+  assert.deepEqual(marks,[82.5]);
+  drawChart(ctx,chart,trade,0,0,100,100);
+  assert.deepEqual(marks,[82.5,8.75,91.25]);
 });

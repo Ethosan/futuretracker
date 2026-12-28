@@ -1389,6 +1389,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .trade-entry:has([inputmode]:focus) .pnl-preview { position:sticky; top:-8px; z-index:2; background:var(--bg); padding:8px 0; }
 .trade-entry [inputmode] { scroll-margin-block:100px 14px; }
 .trade-entry input[inputmode] { font-variant-numeric:tabular-nums; font-size:16px; caret-color:var(--accent); }
+[data-view-tools] .row { flex-wrap:wrap; gap:8px; margin-top:8px; }
+[data-view-tools] label { font-size:14px; padding:8px 0; }
+[data-view-tools] input { accent-color:var(--accent); }
+[data-view-tools] .form-note, [data-bars] .form-note:not([hidden]) { display:block; line-height:1.4; }
 .trade-share { width:100%; margin:12px 0; }
 dialog.card-studio { max-width:1030px; }
 .studio { display:grid; align-items:start; gap:18px; padding-top:10px; }

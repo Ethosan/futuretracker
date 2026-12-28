@@ -55,7 +55,7 @@ async function handle(message, sender) {
   }
   if (
     message.chartPlan &&
-    /^https:\/\/(?:[\w-]+\.)*tradingview\.com\//i.test(sender.url)
+    /^https:\/\/(?:[\w-]+\.)*(?:tradingview|tradovate)\.com\//i.test(sender.url)
   ) {
     const key = crypto.randomUUID();
     const now = Date.now();

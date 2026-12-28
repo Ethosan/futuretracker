@@ -214,6 +214,7 @@ test("extension download is reproducible, unpackable and scoped to the journal",
       manifest.action.default_popup,
       "popup.js",
       "panel.js",
+      "overlay.js",
       "csv.js",
       "symbols.js",
       "performance.js",
@@ -354,7 +355,10 @@ test("chart plans are scoped to the journal link, short lived and single use", a
   const chart = "https://www.tradingview.com/chart/";
   await send(plan, "https://tradingview.com.example.org/");
   assert.equal(url, undefined);
-  await send(plan, chart);
+  await send(plan, "https://trader.tradovate.com.example.org/");
+  assert.equal(url, undefined);
+  await send(plan, "https://trader.tradovate.com/");
+  assert.ok(new URL(url).searchParams.get("draft"));
   const read = () => ({ readPlan: new URL(url).searchParams.get("draft") });
   assert.equal(await send(read(), chart), undefined);
   assert.equal(await send({ readPlan: "other" }, url), null);
