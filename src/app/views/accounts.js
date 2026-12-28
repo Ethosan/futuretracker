@@ -1,3 +1,4 @@
+import { captureBanner, cycleJournal,mountBoard } from "./briefing.js";
 import { shareResults } from "../sheets/results.js";
 import { accountSources } from "../ruleSources.js";
 // Accounts list and the account page.
@@ -65,6 +66,7 @@ export function renderAccounts(root) {
       <a class="icon-btn" href="#insights/compare" aria-label="Compare accounts">${icon("compare")}</a>
       <a class="icon-btn solid" href="#accounts/new" aria-label="Add an account">${icon("plus")}</a></div>
     ${banners(syncStatus())}
+    ${captureBanner()}
     ${cash.in || cash.out ? `<a class="money-strip" href="#money">
       <span><i>Spent</i><b class="num">${money(cash.out)}</b></span>
       <span><i>Paid out</i><b class="num pos">${money(cash.in)}</b></span>
@@ -73,6 +75,7 @@ export function renderAccounts(root) {
       <label class="search">${icon("search")}<span class="sr">Search accounts</span><input type="search" data-q placeholder="Firm, size or number" value="${esc(query)}" autocomplete="off"></label>
       <div class="f-seg" role="group" aria-label="Show" style="--n:3;--i:${FILTERS.indexOf(filter)}"><i class="thumb" aria-hidden="true"></i>${[["all", "All"], ["eval", "Evaluation"], ["funded", "Funded"]].map(([v, l]) => `<button type="button" data-filter="${v}" aria-pressed="${v === filter}">${l} ${n[v]}</button>`).join("")}</div>
     </div>
+    <div data-board-host></div>
     <div data-acc-list></div>
     ${done.length ? `<section class="panel folder closed-folder" data-folder="__done"><button type="button" class="fd-head" data-fold="__done" aria-expanded="false"><span class="fd-name">Closed <span class="f-tag">${done.length}</span></span>${icon("down", 'class="t-chev"')}</button>
       <div class="collapse"><div class="collapse-in"><div class="f-list">${metricsFor(done).map(({ a, m }) => folderRow(a, m, { line: a.breachedAt ? "Breached " + niceDate(a.breachedAt) : a.closedAt ? "Closed " + niceDate(a.closedAt) : STATUS[a.status].label, tone: "" }, { mark: true })).join("")}</div></div></div></section>` : ""}
@@ -89,6 +92,7 @@ export function renderAccounts(root) {
       const hay = [accountName(a), firmOf(a), a.firmName, a.label, a.nickname, a.size ? shortSize(a.size) : "", phaseWord(a), accountTag(a)].join(" ").toLowerCase();
       return q.split(/\s+/).every((w) => hay.includes(w));
     });
+    mountBoard(root.querySelector("[data-board-host]"),shown,app.hideMoney);
     const pinned = !q && filter === "all" ? all.filter(({ a }) => a.pinned) : [];
     const groups = new Map();
     for (const x of shown) {
@@ -101,7 +105,7 @@ export function renderAccounts(root) {
         rows.sort((x, y) => RANK[x.s.group] - RANK[y.s.group] || (y.a.size || 0) - (x.a.size || 0));
         const care = rows.filter((x) => x.s.group === "care").length;
         const pay = rows.filter((x) => x.s.group === "payout").length;
-        const note = care ? `${care} at risk` : pay ? `${pay} payout ready` : "On track";
+        const note = care ? `${care} to review` : pay ? `${pay} payout ready` : "On track";
         const tone = care ? "warn" : pay ? "pos" : "";
         const open = q ? true : !closedFolders.has(firm);
         return { firm, rows, note, tone, open, worst: care ? 0 : pay ? 1 : 2 };
@@ -229,7 +233,9 @@ export function renderAccount(root, id) {
       const why = `One full stop is about ${money(z.risk)} a contract, from your ${z.from === "stops" ? "logged stops" : "usual losses"} on ${z.instrument}. Today's room is ${money(z.budget)}${z.capped ? `, and the firm allows ${z.cap}` : ""}.`;
       return `<div class="size-line"><b>${z.n ? `Up to ${z.n} ${esc(z.instrument)} today` : "No room left today"}</b>${info(why)}</div>`;
     })()}
+    ${captureBanner()}
     ${guardPanel(a,m,app.hideMoney)}
+    ${cycleJournal(a,m,txns,app.hideMoney,app.trades)}
     ${!app.hideMoney && m.history.length>1 && (m.floor==null || ["personal","paper"].includes(a.firm) || a.status==="pending") ? `<div class="card chart-card"><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
     ${accountSources(a)}
     ${ringItems.length ? `<div class="ring-row">${ringItems.map((x) => `<div class="rr">${rings([{ v: x.v, tone: x.tone }], 64)}<b class="num">${esc(x.text)}</b><span>${esc(x.label)}${info(x.note)}</span></div>`).join("")}</div>` : a.firm !== "personal" ? `<div class="banner" style="margin-top:12px"><div class="grow">No rules yet</div><button class="btn small" data-edit>Add rules</button></div>` : ""}
@@ -293,6 +299,12 @@ export function renderAccount(root, id) {
   function clickMore(e) {
     const add = e.target.closest("[data-add-txn]")?.dataset.addTxn;
     if (add) openTxnSheet(a, null, add);
+    const approval=e.target.closest("[data-approval]")?.dataset.approval;
+    if(approval){
+      const request=txns.find(t=>t.id===approval && t.pending && t.type==="Payout");
+      if(request)openTxnSheet(a,{...request,pending:false,requestedAt:request.date,date:isoDate()});
+      return;
+    }
     const tx = e.target.closest("[data-txn]")?.dataset.txn;
     if (tx) openTxnSheet(a, app.txns.find((t) => t.id === tx));
     if (e.target.closest("[data-move]")) openMoveSheet(a, allTrades);

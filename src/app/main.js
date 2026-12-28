@@ -1,3 +1,5 @@
+import {captureNotice,onCaptureChange} from "./capture-health.js";
+import { tradingToday } from "./market.js";
 /* global __APP_VERSION__ */
 // Floe: start-up, navigation and the shell around each screen.
 import "./app.css";
@@ -91,6 +93,12 @@ function shell() {
 }
 
 let stillRender = false;
+function refreshNotice(){
+  const link=document.querySelector("[data-capture-notice]");
+  if(!link)return;
+  link.hidden=!captureNotice();
+  link.textContent=captureNotice();
+}
 function route() {
   const hash = location.hash.slice(1) || "today";
   let [name, arg] = hash.split("/");
@@ -287,6 +295,23 @@ async function start() {
   if (!app.demo && /^#?(today|home)?$/.test(location.hash)) setTimeout(() => !document.querySelector("dialog[open]") && maybeCheckin(), 900);
   checkAlerts();
   onChange(checkAlerts);
+  onCaptureChange(()=>{refreshNotice();checkAlerts()});
+  // Roll the session forward even when a trader leaves the dashboard open.
+  let session=tradingToday();
+  function refreshSession(){
+    if(document.hidden || !app.loaded)return;
+    const day=tradingToday();
+    if(day!==session && !document.querySelector("dialog[open]")){
+      if(["","#home","#today","#accounts"].includes(location.hash) || location.hash.startsWith("#account/")){
+        if(document.activeElement?.matches("input,textarea,select") || document.querySelector("[data-sim]:not([hidden])")){checkAlerts();return}
+        route();
+      }
+      session=day;
+    }
+    checkAlerts();
+  }
+  document.addEventListener("visibilitychange",refreshSession);
+  setInterval(refreshSession,60000);
   if (!app.demo) startWidgetLink(() => app, onChange);
 }
 

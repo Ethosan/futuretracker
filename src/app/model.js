@@ -257,7 +257,7 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
   for (const t of trades) days.set(t.date, (days.get(t.date) || 0) + (t.netPnl || 0));
   const dayList = [...days].sort(([x], [y]) => x.localeCompare(y));
 
-  const equity = equityHistory(r,start,trades,payments,today);
+  const equity = equityHistory(r,start,trades,payments,today,from);
   const {balance,floor,lowestRoom,dll}=equity;
   const dd=Number(r.dd)||0;
   const pnl = trades.reduce((s, t) => s + (t.netPnl || 0), 0);
@@ -303,6 +303,7 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
     daily: dayList,
     hints: [],
   };
+  if (trades.some(t=>t.netPnl==null || t.netPnl==="" || !Number.isFinite(Number(t.netPnl)))) m.missingPnl=true;
   if (phase === "funded") m.guard = assess(m,trades,payments,today);
   if (ACTIVE.has(a.status) && m.room != null && m.room <= 0 && (m.tradingDays || m.trades))
     m.hints.push({ kind: "breach", text: "Balance is at or below the drawdown floor." });

@@ -22,14 +22,18 @@ export const ratio = (best, profit) => profit > 0 && best > 0 ? best / profit * 
 
 // A payout date ends a cycle, including the trades filed on that date.
 // Only the full debit changes the trading balance. Cash received can differ after the split.
-export function equityHistory(r, start, trades, payments, today) {
+export function equityHistory(r, start, trades, payments, today, from='') {
   const events = new Map();
   function day(date) {
     if (!events.has(date)) events.set(date,{date, trades:[], payments:[]});
     return events.get(date);
   }
   for (const trade of trades) day(trade.date).trades.push(trade);
-  for (const pay of payments) day(pay.date).payments.push(pay);
+  for (const pay of payments) {
+    if(r.lockOnRequest && pay.requestedAt && pay.requestedAt>=from && pay.requestedAt<pay.date && !pay.pending)
+      day(pay.requestedAt).payments.push({...pay,pending:true});
+    day(pay.date).payments.push(pay);
+  }
   const dd = Number(r.dd) || 0;
   const lock = r.lockFloor == null || r.lockFloor === "" ? null : Number(r.lockFloor);
   let balance=start, peak=start, floor=dd ? start-dd : null, lowestRoom=dd || null;
@@ -75,7 +79,7 @@ export function equityHistory(r, start, trades, payments, today) {
     }
     balance=round(balance-debit);
     inspect(date);
-    history.push({date,balance,floor,peak,hit,dll,debit,pnl,open,projected:trail(Math.max(peak,balance))});
+    history.push({date,hasTrades:event.trades.length>0,balance,floor,peak,hit,dll,debit,pnl,open,projected:trail(Math.max(peak,balance))});
   }
   dll=Number(raised ? r.raisedDll : r.dll)||null;
   return {history,balance,peak,floor,lowestRoom,projected:trail(Math.max(peak,balance)),
@@ -156,7 +160,7 @@ export function assess(m, trades, payments, today) {
   const holdBlocked=duration && (duration.tradesOk===false || duration.profitOk===false);
   const blocked=!!(pending || exhausted || s.remaining>0 || capHit || m.cyclePnl<=0 ||
     (r.minDays && m.winDays<r.minDays) || (nextDate && today<nextDate) || holdBlocked || !m.consistencyOk);
-  const incomplete=!!(r.intervalDays && !last) || !(r.minDays || r.minBalance || r.minPayout) || ambiguous || !!r.reviewPayout || !!(duration && (duration.tradesOk==null || duration.profitOk==null))
+  const incomplete=!!m.missingPnl || !!(r.intervalDays && !last) || !(r.minDays || r.minBalance || r.minPayout) || ambiguous || !!r.reviewPayout || !!(duration && (duration.tradesOk==null || duration.profitOk==null))
     || !cycle.length || cycle.some(t=>t.netPnl==null || !Number.isFinite(Number(t.netPnl)));
   const bestDate=m.bestDay>0 ? m.daily.find(([date,p])=>(r.consistencyWindow==="phase" || !last || date>last) && round(p)===m.bestDay)?.[0] : null;
   return {...s,bestDate,pending,ambiguous,duration,capHit,exhausted,nextDate,last,blocked,incomplete,
