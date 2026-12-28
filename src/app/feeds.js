@@ -41,7 +41,7 @@ export function projectRows(legs,contracts,account) {
     const fee=t=>Number(t.fees||0)+Number(t.commissions||0);
     const cost=fee(leg)+fee(entry)*leg.size/entry.size;
     const row={kind:"pair",provider:"ProjectX",name:account.name,symbol:symbol.contract,instrument:symbol.instrument,
-      qty:leg.size,buyId:"e."+leg.id,sellId:"x."+leg.id,
+      qty:leg.size,buyId:(long?"e.":"x.")+leg.id,sellId:(long?"x.":"e.")+leg.id,
       buy:long?entry.price:leg.price,sell:long?leg.price:entry.price,
       bought:long?entry.at:at,sold:long?at:entry.at,side:long?"Long":"Short",observed:at,
       pnl:leg.profitAndLoss,reportedFee:Math.round(cost*100)/100,time:new Date(at).toISOString()};
@@ -111,7 +111,7 @@ export function reconcile(rows,existing){
     const old=known.get(trade.id), match=signatures.get(fingerprint(trade));
     if(old){
       if(old.contract!==trade.contract || old.dir!==trade.dir || +old.netPnl!==trade.netPnl || +old.contracts!==trade.contracts || +old.entry!==trade.entry ||
-         +old.exit!==trade.exit || (old.exitAt && Date.parse(old.exitAt)!==Date.parse(trade.exitAt)))
+         +old.exit!==trade.exit || (old.entryAt && Date.parse(old.entryAt)!==Date.parse(trade.entryAt)) || (old.exitAt && Date.parse(old.exitAt)!==Date.parse(trade.exitAt)))
         conflicts.push(trade);
       else duplicate++;
     }else if(match && match.account!==trade.account)conflicts.push(trade);

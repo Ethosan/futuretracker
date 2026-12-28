@@ -56,3 +56,14 @@ test("Tradovate gate, callback binding, account scope and session confidentialit
   assert.deepEqual((await status.json()).accounts,[account]);
   assert.equal((await broker({env,request:request("snapshot",cookie)},send)).status,502);
 });
+
+import {reportFor} from "../extension/reports.js";
+test("a short close keeps the same identity in TopstepX API and export",()=>{
+  const header="Id,ContractName,EnteredAt,ExitedAt,EntryPrice,ExitPrice,Fees,PnL,Size,Type";
+  const row="8,MNQH7,12/24/2026 10:00:00 +00:00,12/24/2026 10:02:00 +00:00,20100,20110,0,-40,2,Short";
+  const file=reportFor(header+"\n"+row,{name:account.name,source:"ProjectX",zone:"UTC"});
+  const api=projectRows([{...entry,side:1},{...close,side:0,profitAndLoss:-40}],contracts,account);
+  const [{trade}]=reconcile(file.pairs,[]).fresh;
+  assert.equal(reconcile(api.pairs,[trade]).duplicate,1);
+  assert.equal(reconcile(api.pairs,[{...trade,entryAt:trade.exitAt}]).conflicts.length,1);
+});
