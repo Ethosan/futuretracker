@@ -8,6 +8,7 @@ export function extensionArchive() {
     "popup.js",
     "panel.js",
     "overlay.js",
+    "disclosures.css",
     "csv.js",
     "symbols.js",
     "performance.js",

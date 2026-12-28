@@ -137,11 +137,24 @@ b { font-weight: 600; color: var(--ink); }
 #state::before { content: ""; width: 7px; height: 7px; background: #768ca6; box-shadow: 0 0 0 4px #768ca619; border-radius: 50%; }
 #state[data-ready] { color: var(--ok); }
 #state[data-ready]::before { background: var(--ok); box-shadow: 0 0 0 4px #0f7a551a; }
-footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px 32px; font-size: 14px; padding: 20px 0 38px; border-top: 1px solid var(--line); }
-footer a { color: #0754a8; margin-left: auto; font-weight: 550; }
-summary { cursor: pointer; font-weight: 550; }
-details[open] { flex-basis: 100%; }
-details p { max-width: 65ch; }
+footer { padding: 8px 0 60px; }
+.recorder-faq { display: grid; gap: 10px; }
+.faq-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.faq-heading a { font-size: 14px; font-weight: 550; color: #0754a8; }
+.recorder-faq .qa {
+  padding-inline: clamp(16px, 2vw, 24px);
+  background: #ffffffbf;
+  border: 1px solid #fff;
+  box-shadow: 0 6px 18px -14px #16355055;
+  border-radius: 20px;
+  backdrop-filter: blur(15px);
+}
+.recorder-faq .qa[open], .recorder-faq .qa:hover { background: #fffffff0; }
+.recorder-faq .qa summary { min-height: 62px; font-weight: 600; line-height: 1.4; }
+.recorder-faq .qa[open] summary { color: #0857b5; }
+.recorder-faq .qa .a { padding-bottom: 20px; }
+.recorder-faq .qa p { max-width: 74ch; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .recorder-faq summary::after { transition: none; } }
 @media (max-width: 930px) {
   main { grid-template-columns: 1fr; max-width: 580px; padding: 46px 0 32px; gap: 36px; }
   footer { max-width: 580px; }
@@ -167,8 +180,8 @@ details p { max-width: 65ch; }
   .picker, .actions .btn, #share { width: 100%; }
   .actions { gap: 8px; }
   .privacy-note { margin-top: 12px; }
-  footer { flex-direction: column; }
-  footer a { margin: 0; }
+  .faq-heading h2 { font-size: 21px; }
+  .recorder-faq .qa summary { font-size: 16px; }
 }
 #copy[data-copied] { color: var(--ok); }
 #copy[data-copied] svg { display: none; }
