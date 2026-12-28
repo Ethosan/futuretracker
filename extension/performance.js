@@ -32,18 +32,22 @@ export function amount(text) {
 
 const id = value => typeof value === "string" && /^[\w.-]{1,80}$/.test(value);
 export function pairKey(r) {
-  return JSON.stringify([r.provider, r.name, r.buyId, r.sellId]);
+  const key=[r.provider,r.name,r.buyId,r.sellId];
+  // Some execution exports number fills separately per contract.
+  if(r.provider==="FIFO")key.push(r.symbol);
+  return JSON.stringify(key);
 }
 
 // Validate at both the extension preview and journal boundary.
 export function validPair(r) {
-  return r?.kind === "pair" && ["Tradovate","CSV","NinjaTrader"].includes(r.provider)
+  return r?.kind === "pair" && ["Tradovate","CSV","NinjaTrader","ProjectX","Closed","FIFO"].includes(r.provider)
     && typeof r.name === "string" && /^[\w][\w .-]{0,63}$/.test(r.name)
     && id(r.buyId) && id(r.sellId) && r.buyId !== r.sellId
     && typeof r.symbol === "string" && executionSymbol(r.symbol)?.contract === r.symbol && !!r.symbol
     && Number.isSafeInteger(r.qty) && r.qty > 0 && Number.isFinite(r.pnl)
     && [r.buy,r.sell].every(x => Number.isFinite(x) && x > 0)
     && [r.bought,r.sold].every(x => Number.isSafeInteger(x) && x >= Date.UTC(2000,0) && x < Date.UTC(2101,0))
+    && (r.reportedFee===undefined || Number.isFinite(r.reportedFee))
     && r.bought !== r.sold;
 }
 

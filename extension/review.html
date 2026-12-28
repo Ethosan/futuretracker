@@ -50,12 +50,13 @@ summary{font-weight:600;color:#cfd8e4}
 <label>Report<input type="hidden" id="source" value="Tradovate"><button type="button" class="picker" id="source-pick" aria-haspopup="dialog"><span>Tradovate</span></button></label>
 <label>Account label<input id="account" maxlength="64" placeholder="e.g. Sim 01" required autocomplete="off"></label>
 <label>Report time zone<input type="hidden" id="zone"><button type="button" class="picker" id="zone-pick" aria-haspopup="dialog"><span>Choose a time zone</span></button></label>
-<label class="file">Trade CSV<input type="file" id="file" accept=".csv,text/csv" required></label>
+<label class="file">Trade CSV<input type="file" id="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" required></label>
 <button id="preview">Preview fills</button>
+<small id="report-help" style="grid-column:1/-1">Use one account per report and the same label for repeat imports.</small>
 </form>
 <section id="auto-import">
 <div class="bar"><strong>Automatic CSV imports</strong><button hidden type="button" id="folder">Watch folder</button></div>
-<p>Keep this tab open. New or changed CSVs queue all closes in the file. Choose a separate folder for each account.</p>
+<p>Keep this tab open. New or changed reports queue all closes in the file. Choose a separate folder for each account.</p>
 <small id="folder-info" role="status">Reports are read after export. Existing files are ignored until updated.</small>
 </section>
 <div id="error" role="alert"></div>
@@ -63,11 +64,15 @@ summary{font-weight:600;color:#cfd8e4}
 <div id="issues"></div>
 <section hidden id="result">
 <div class="bar"><label><input type="checkbox" id="all"> Select all</label><strong id="amount"></strong></div>
-<div class="scroll"><table><thead><tr><th>Include</th><th>Symbol</th><th>Side × qty</th><th>Entry</th><th>Exit</th><th>Reported P&amp;L</th></tr></thead><tbody></tbody></table></div>
-<div class="bar"><small>Each row is one matched pair. P&amp;L may exclude fees.</small><button id="send">Queue selected</button></div>
+<div class="scroll"><table><thead><tr><th>Include</th><th>Symbol</th><th>Side × qty</th><th>Entry</th><th>Exit</th><th>P&amp;L (USD)</th></tr></thead><tbody></tbody></table></div>
+<div class="bar"><small>Each row is a realized close. P&amp;L may exclude fees.</small><button id="send">Queue selected</button></div>
 <p>Delivery starts when a Floe journal is receiving in this browser. Use the same label for repeat imports.</p>
 </section>
 <details><summary>Which CSVs work?</summary>
+<p>TopstepX and ProjectX use Trades with contract, ID, type, size, entry and exit prices and timestamps, and USD P&amp;L. Choose UTC if all times have explicit offsets.</p>
+<p>Other closed trades and executions accept comma, tab or semicolon separators, US or ISO dates, and USD amounts with a decimal point. For executions, export one complete period from flat to flat. Each file is matched independently. Include a unique Fill ID to distinguish identical fills. Never combine these with matched reports from the same trades.</p>
+<code>Trade ID,Symbol,Side,Qty,Entry Price,Exit Price,Entry Time,Exit Time,PnL</code>
+<code>Symbol,Side,Qty,Fill Price,Closing Time,Status,Fill ID</code>
 <p>TradingView Paper Trading uses English Balance History with USD realized P&amp;L and device-local times. NinjaTrader uses the English Trades grid in USD, with the exact account name, contract, quantity, profit and distinct entry and exit times. Use US dates.</p>
 <p>Export Performance for one account in Tradovate. Other USD reports can use the same comma-separated columns in any order. Use exact symbols like MNQH7 and distinct buy and sell fill IDs.</p>
 <code>symbol,buyFillId,sellFillId,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp</code>
