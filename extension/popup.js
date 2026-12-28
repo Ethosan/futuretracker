@@ -212,9 +212,7 @@ async function init() {
   }
   const allowed = /^https:\/\/(?:[\w-]+\.)*tradesystem\.io\//i.test(tab.url);
   if (!allowed) {
-    status.textContent = /^https:\/\/(?:floejournal\.com|futuretracker\.ethantam\.dev)\//.test(
-      tab.url,
-    )
+    status.textContent = tab.url?.startsWith("https://floejournal.com/")
       ? await chrome.tabs
           .sendMessage(tab.id, "journalStatus")
           .catch(() => "Refresh the journal to connect.")

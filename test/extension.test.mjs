@@ -203,9 +203,8 @@ test("extension download is reproducible, unpackable and scoped to the journal",
   assert.deepEqual(manifest.optional_host_permissions, [
     "https://*.tradesystem.io/*",
   ]);
-  assert.deepEqual(manifest.content_scripts[0].matches, [
+  assert.deepEqual(manifest.content_scripts.flatMap(script => script.matches), [
     "https://floejournal.com/*",
-    "https://futuretracker.ethantam.dev/*",
   ]);
   assert.deepEqual(
     Object.keys(files).sort(),
@@ -398,6 +397,7 @@ test("chart plans are scoped to the journal link, short lived and single use", a
   assert.ok(new URL(url).searchParams.get("draft"));
   const read = () => ({ readPlan: new URL(url).searchParams.get("draft") });
   assert.equal(await send(read(), chart), undefined);
+  assert.equal(await send(read(), url.replace("floejournal.com", "floejournal.com.example.org")), undefined);
   assert.equal(await send({ readPlan: "other" }, url), null);
   assert.equal(await send(read(), url), plan.chartPlan);
   assert.equal(await send(read(), url), null);

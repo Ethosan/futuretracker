@@ -1,9 +1,5 @@
 const journal = "https://floejournal.com/";
-// The older address runs the same app, so a journal open there still counts.
-const isJournal = (url) =>
-  [journal, "https://futuretracker.ethantam.dev/"].some((base) =>
-    url?.startsWith(base),
-  );
+const isJournal = (url) => url?.startsWith(journal);
 const session = chrome.storage.session;
 // Activity indicators live only for the browser session, never in the trade queue.
 chrome.storage.onChanged?.addListener((changes, area) => {

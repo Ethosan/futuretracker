@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Floe Recorder | Trading Journal",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "optional_host_permissions": ["https://*.tradesystem.io/*"],
   "description": "Review Tradovate Performance exports, annotate TradingView and Tradovate charts and record authorized TradeSystem trades in Floe.",
   "permissions": [
@@ -20,8 +20,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://floejournal.com/*",
-        "https://futuretracker.ethantam.dev/*"
+        "https://floejournal.com/*"
       ],
       "js": [
         "bridge.js"

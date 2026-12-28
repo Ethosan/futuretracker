@@ -5,9 +5,12 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# This Netlify site is the older address, futuretracker.ethantam.dev. The main address is
-# floejournal.com, on Cloudflare Pages. Once the custom domain is the primary
-# domain in Netlify, the .netlify.app address redirects to it automatically.
+# Retired host only. Keep Netlify previews independent of the production redirect.
+[[redirects]]
+  from = "https://futuretracker.ethantam.dev/*"
+  to = "https://floejournal.com/:splat"
+  status = 301
+  force = true
 
 [[headers]]
   for = "/*"
