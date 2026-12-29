@@ -114,7 +114,7 @@ Check results against the platform. Only supported instruments are imported. Ide
 
 Open Floe with receiving enabled. In TradeSystem, open Recorder and select **Show recording guide**. Choose the destination account. Copy one Trades page and paste it into the guide. Check the results before saving. The guide compares pasted rows with the open journal, lists missing times, prices, MFE and MAE, and suggests the next trade to review. Use **Review** or **Open trade**, copy from Execution intelligence through the replay times, then paste into the guide. Confirm **Add missing details** and use **Back to page** to check progress. Ambiguous matches require review. Closing the guide or reloading TradeSystem clears the checklist. Paste the same page to rebuild it from saved records.
 
-The guide uses text you paste. It needs no AI service or clipboard permission. Automatic table capture is a separate opt-in feature.
+For an incomplete trade, **Show on page** points to a matching Review button as you scroll. Use the directional button to bring an off-screen match into view. If the page layout has changed or several rows match, use the written instructions. The guide locates controls on the current page and only sends the text you paste to Floe. It needs no AI service or clipboard permission. Automatic table capture is a separate opt-in feature.
 
 ### Paste TradeSystem trades
 

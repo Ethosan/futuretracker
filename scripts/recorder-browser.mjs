@@ -229,6 +229,21 @@ try {
   await review.locator("#resume").waitFor({state:"hidden"});
   assert.equal(await review.evaluate(()=>floeFolder.read()),undefined);
   await trade.bringToFront();
+  await trade.evaluate(()=>{
+    const table=document.createElement("div");
+    table.id="history";
+    table.style.cssText="height:340px;overflow:auto;width:650px;font:15px system-ui;margin:60px 20px";
+    table.innerHTML=`<div style="height:450px"></div><table><tbody>
+      <tr><td>Exit Oct 21, 2025, 9:31 AM EDT</td><td>MNQ 2 qty</td><td>long</td><td><button>Review</button></td></tr>
+      <tr><td>Exit Oct 21, 2025, 9:32 AM EDT</td><td>MNQ 2 qty</td><td>long</td><td><button style="padding:8px 14px" id="review-row">Review</button></td></tr>
+      </tbody></table><div style="height:400px"></div>`;
+    document.body.append(table);
+    document.querySelector("#review-row").onclick=()=>{
+      const heading=document.createElement("h2");
+      heading.textContent="Execution intelligence";
+      document.body.append(heading);
+    };
+  });
   const tabId=await worker.evaluate(async origin=>{
     const [tab]=await chrome.tabs.query({url:origin+"/*"});
     await chrome.scripting.executeScript({target:{tabId:tab.id},files:["guide.js"]});
@@ -242,14 +257,18 @@ try {
         for(let i=0;i<200 && el("#paste").disabled;i++)await new Promise(r=>setTimeout(r,50));
       };
       await wait();
+      if(value==="jump"){el("#jump").click();value=null}
       if(value){
         el("#account").selectedIndex=el("#account").options.length>1?1:0;
         el("#paste").value=value;
         el("#paste").dispatchEvent(new Event("input"));
         await wait();
       }
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const box=el("#save").getBoundingClientRect();
       return {step:el("#step").textContent,progress:el("#progress").textContent,
+        jump:el("#jump").hidden?"":el("#jump").textContent,tip:el("#tip").hidden?"":el("#tip").textContent,
+        ring:el("#ring").getBoundingClientRect().top,
         x:box.left+box.width/2,y:box.top+box.height/2,hidden:el("#save").hidden};
     }});
     return response.result;
@@ -260,7 +279,15 @@ try {
   await trade.mouse.click(guide.x,guide.y);
   await app.waitForFunction(()=>JSON.parse(localStorage.tj_trades||"[]").length===3);
   assert.match((await inspect(null)).progress,/1 of 1 recorded/);
+  assert.match((await inspect(null)).jump,/Show Review/);
+  const pointed=await inspect("jump");
+  assert.equal(pointed.tip,"Click Review");
+  assert.ok(Math.abs(pointed.ring+4-(await trade.locator("#review-row").boundingBox()).y)<1);
+  await trade.locator("#history").evaluate(el=>el.scrollTop+=50);
+  assert.ok(Math.abs((await inspect(null)).ring-pointed.ring+50)<1);
   await trade.screenshot({path:resolve(output,"guide.png")});
+  await trade.click("#review-row");
+  assert.equal((await inspect(null)).tip,"Copy from here");
   const execution="Entry Oct 21, 2025, 9:30:12 AM EDT\nSymbol\nMNQ\nDirection\nLONG\nQuantity\n2\nEntry\n21000.125\nExit\n21002.25\nP&L\n$7.50\n09:30:12 → 09:32:10 ET";
   const add=await inspect(execution);
   assert.match(add.step,/Add missing details/);
