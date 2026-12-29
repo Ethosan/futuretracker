@@ -111,15 +111,15 @@ export function openTradeSheet(existing = null, preset = {}) {
 
   const body = document.createElement("form");
   body.noValidate = true;
+  body.onsubmit = event => event.preventDefault();
   body.className = "trade-entry";
   body.innerHTML = `
-    <div class="pnl-preview"><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
+    <div class="pnl-preview"><div class="pnl-label">Net P&amp;L</div><div class="v num" data-pnl>$0</div><div class="s" data-pnl-sub></div></div>
     ${fill ? `<p class="scan-note">${fill.picture ? `<img src="${esc(fill.picture)}" alt="">` : ""}<span>${esc(fill.note || "Filled in from your screenshot. Check each number before you save.")}</span></p>` : ""}
     ${t ? "" : '<button type="button" class="cx-btn block" data-paste-trade>Paste TradeSystem trades</button>'}
     <div class="seg kind-seg" data-seg="kind"><button type="button" data-v="live" aria-pressed="${!isBt}">Live</button><button type="button" data-v="bt" aria-pressed="${isBt}">Backtest</button></div>
     ${accountPicker(pickAccounts, account)}
     ${t ? '<p class="form-note" data-account-change role="status" hidden></p>' : ""}
-    <div class="row sheet-links"><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>
     <div class="scan-progress" data-scan-progress hidden><span></span><b>Reading the screenshot</b></div>
     <div class="trade-side"><select aria-label="Instrument" name="instrument">${instruments.map(v=>'<option'+(v===instrument?" selected":"")+'>'+esc(v)+'</option>').join("")}</select>
     <div class="seg big" data-seg="dir"><button type="button" data-v="Long" class="long" aria-pressed="${t?.dir === "Long"}">▲ Long</button><button type="button" data-v="Short" class="short" aria-pressed="${t?.dir === "Short"}">▼ Short</button></div></div>
@@ -133,8 +133,12 @@ export function openTradeSheet(existing = null, preset = {}) {
       <div class="field"><label for="tf-pnl">Net P&amp;L</label><input id="tf-pnl" name="netPnl" inputmode="decimal" placeholder="−125" value="${esc(pnlOnly && t ? t.netPnl : "")}"></div>
       <div class="field"><label for="tf-qty2">Contracts</label><input id="tf-qty2" name="contracts2" inputmode="numeric" value="${esc(t?.contracts || "")}"></div>
     </div>
-      <button type="button" class="link small" data-toggle-pnl style="margin:8px 4px 0">${pnlOnly ? "Use prices" : "Enter net amount"}</button>
-    <details class="fold"><summary>Fill times &amp; expiry</summary>
+    <div class="row sheet-links"><button type="button" class="link small" data-toggle-pnl>${pnlOnly ? "Use prices" : "Enter net amount"}</button><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>
+    <details class="fold"><summary>Times, expiry, target &amp; fees</summary>
+      <div class="form-group" data-prices2 ${pnlOnly ? "hidden" : ""}>
+        <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" value="${esc(t?.target || "")}"></div>
+        <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
+      </div>
       <div class="field"><label for="tf-contract">Contract</label><input id="tf-contract" name="contract" autocomplete="off" autocapitalize="characters" placeholder="MNQH7" value="${esc(t?.contract || fill?.contract || "")}"></div>
       <div class="form-group">
         <div class="field"><label for="tf-date">Date</label><input id="tf-date" name="date" type="date" value="${esc(t?.date || preset.date || tradingToday())}"></div>
@@ -144,6 +148,17 @@ export function openTradeSheet(existing = null, preset = {}) {
       </div>
       <p class="form-note">Use device time. An earlier exit rolls to the next day.</p>
     </details>
+    <details class="fold"><summary>Notes &amp; chart</summary>
+      <div class="form-group">
+        <div class="field stack"><label for="tf-thesis">Why</label><textarea id="tf-thesis" name="thesis" rows="2">${esc(t?.thesis || "")}</textarea></div>
+        <div class="field stack"><label for="tf-lesson">Lesson</label><textarea id="tf-lesson" name="lesson" rows="2">${esc(t?.lesson || "")}</textarea></div>
+        <div class="field stack"><label for="tf-notes">Notes</label><textarea id="tf-notes" name="notes" rows="2">${esc(t?.notes || "")}</textarea></div>
+        <div class="field"><label for="tf-ct">Copy trader</label><input id="tf-ct" name="ct" placeholder="None" value="${esc(t?.ct || "")}"></div>
+        <div class="field"><label for="tf-chart">Chart link</label><input id="tf-chart" name="chart" type="url" placeholder="https://" value="${esc(t?.chart || "")}"></div>
+        ${t?.emo && !EMOTIONS.some((e) => t.emo.toLowerCase() === e.toLowerCase()) ? `<div class="field"><label for="tf-emo">Feeling note</label><input id="tf-emo" name="emoText" value="${esc(t.emo)}"></div>` : ""}
+      </div>
+    </details>
+    <details class="fold"><summary>Setup, grade &amp; signals</summary>
     <label class="toggle-row">
       <span class="grow">Exclude from trade stats<small class="stats-explanation">Keep the gain or loss in your account. Skip trade counts, win rate, streaks and strategy stats.</small></span>
       <input type="checkbox" class="toggle" name="excludeFromStats" ${t && !countsAsTrade(t) ? "checked" : ""}>
@@ -160,12 +175,8 @@ export function openTradeSheet(existing = null, preset = {}) {
       <button type="button" class="link small sig-new" data-sig-new>+ Your own signal</button>
       <div class="row sig-add" data-sig-add hidden><input name="newSignal" class="text-input grow" placeholder="Signal name, e.g. VWAP reclaim" maxlength="40" enterkeyhint="done"><button type="button" class="btn small" data-sig-save>Add</button></div>
     </div>
-    <details class="fold" data-more><summary><span>More</span></summary>
-      <div class="form-group" data-prices2 ${pnlOnly ? "hidden" : ""}>
-        <div class="field"><label for="tf-target">Target</label><input id="tf-target" name="target" inputmode="decimal" value="${esc(t?.target || "")}"></div>
-        <div class="field"><label for="tf-fees">Fees</label><input id="tf-fees" name="commission" inputmode="decimal" placeholder="0" value="${esc(t?.commission || "")}"></div>
-      </div>
-
+    </details>
+    <details class="fold" data-more><summary>Location, conditions &amp; mistakes</summary>
       <div class="group-label">Place</div>
       ${chips("location", [...new Set([...locations, ...(loc && !locations.includes(loc) ? [loc] : [])])], loc ? [loc] : [])}
       <div class="row" style="margin:6px 2px 0"><input name="newLocation" class="text-input grow" placeholder="Add a place"><button type="button" class="btn small" data-add-loc>Add</button></div>
@@ -180,14 +191,6 @@ export function openTradeSheet(existing = null, preset = {}) {
       ${sigRest.length ? `<div class="group-label">More signals</div>${chips("signal", sigRest, sigs, { multi: true })}` : ""}
       <div class="group-label">Mistakes</div>
       ${chips("mistake", MISTAKES.filter((m) => m !== "None"), mistakes, { multi: true })}
-      <div class="form-group">
-        <div class="field stack"><label for="tf-thesis">Why</label><textarea id="tf-thesis" name="thesis" rows="2">${esc(t?.thesis || "")}</textarea></div>
-        <div class="field stack"><label for="tf-lesson">Lesson</label><textarea id="tf-lesson" name="lesson" rows="2">${esc(t?.lesson || "")}</textarea></div>
-        <div class="field stack"><label for="tf-notes">Notes</label><textarea id="tf-notes" name="notes" rows="2">${esc(t?.notes || "")}</textarea></div>
-        <div class="field"><label for="tf-ct">Copy trader</label><input id="tf-ct" name="ct" placeholder="None" value="${esc(t?.ct || "")}"></div>
-        <div class="field"><label for="tf-chart">Chart link</label><input id="tf-chart" name="chart" type="url" placeholder="https://" value="${esc(t?.chart || "")}"></div>
-        ${t?.emo && !EMOTIONS.some((e) => t.emo.toLowerCase() === e.toLowerCase()) ? `<div class="field"><label for="tf-emo">Feeling note</label><input id="tf-emo" name="emoText" value="${esc(t.emo)}"></div>` : ""}
-      </div>
     </details>
     <p class="form-error" data-error role="alert" hidden></p>
     ${t ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete trade</button>` : ""}
@@ -249,11 +252,13 @@ export function openTradeSheet(existing = null, preset = {}) {
     $("[data-error]", body).hidden = true;
     const c = calc();
     const el = $("[data-pnl]", body);
-    el.textContent = c.net == null ? "$0" : usd(c.net);
-    el.className = "v num " + cls(c.net);
+    el.textContent = c.net == null || (!pnlMode && !segValue(body,"dir")) ? "—" : usd(c.net);
+    el.className = "v num " + (el.textContent === "—" ? "" : cls(c.net));
     const sub = [];
     if (c.r != null && isFinite(c.r)) sub.push((c.r >= 0 ? "+" : "") + c.r.toFixed(2) + "R");
     if (c.maxRisk) sub.push("Risk " + usd(c.maxRisk, { sign: false, cents: false }));
+    if (!pnlMode && !segValue(body,"dir")) sub.splice(0,sub.length,"Choose Long or Short");
+    else if (c.net == null) sub.push(pnlMode ? "Enter the net result" : "Enter entry and exit prices");
     $("[data-pnl-sub]", body).textContent = sub.join(" · ");
     // Save waits for a side and prices, or a P&L.
     const done = sheet?.querySelector('[data-x="done"]');
@@ -280,7 +285,6 @@ export function openTradeSheet(existing = null, preset = {}) {
       addSignal();
     }
   });
-  // Keep the decimal keyboard open while moving through a fill.
   f("instrument").addEventListener("change", () => {
     if (f("contract").value && !f("contract").value.toUpperCase().startsWith(f("instrument").value)) f("contract").value = "";
   });
