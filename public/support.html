@@ -25,7 +25,7 @@
   .scene { --scene: image-set(url(/landing/fjord-1920.webp) 1x, url(/landing/fjord-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
-  <meta name="app-version" content="0.35.6">
+  <meta name="app-version" content="0.35.7">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -119,14 +119,14 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
           <p>Still missing? <a href="?area=recorder#contact">Report a Recorder bug</a> with the status you see. Omit account numbers.</p>
         </div></details>
         <details class="qa" id="extension"><summary>How do I set up the browser extension?</summary><div class="a prose">
-          <p>For Tradovate Performance, TradingView Paper Trading Balance History NinjaTrader Trades, TopstepX / ProjectX or compatible broker exports, open Recorder and choose Review CSV or watch a folder. Select your report and account, then choose Watch folder. Export into a dedicated folder for that account with the tab open. This imports new or changed reports after export. For automatic capture from TradeSystem, follow these steps.</p>
           <ol class="steps">
-            <li><a href="/extension">Get Floe Recorder and check installation</a> or <a href="/floe-extension.zip" download>download the ZIP directly</a>.</li>
-            <li>In <code>chrome://extensions</code> or <code>edge://extensions</code>, turn on Developer mode and choose <b>Load unpacked</b>, then pick the extracted folder.</li>
-            <li>In Floe, open Settings and turn on <b>Take trades from the extension</b>.</li>
-            <li>In TradeSystem, open one account in Trade Explorer and choose <b>Start automatic capture</b> in the extension. Leave the list open.</li>
+            <li>Install <a href="https://chromewebstore.google.com/detail/floe-recorder-trading-jou/cjbkgacljfcpincgbaflipghafoiadkm" target="_blank" rel="noopener">Floe Recorder from the Chrome Web Store</a> in your desktop browser. Confirm the permissions. Chrome updates Recorder automatically.</li>
+            <li><a href="/extension">Check the connection</a> in the same profile. Refresh any journal tabs you already had open.</li>
+            <li>In Floe Settings, enable <b>Take trades from the extension</b>. Keep the journal open.</li>
           </ol>
-          <p>To update it later, replace the files in the same folder and click <b>Reload</b> on the extensions page.</p>
+          <p>For TradeSystem, open one authorized account in Trade Explorer, choose <b>Start automatic capture</b> and leave the list open. For exports, choose <b>Review CSV or watch a folder</b>, select your report and account, then choose <b>Watch folder</b>. Keep that tab open while exporting to a dedicated folder.</p>
+          <p>Switching from a ZIP? Deliver queued trades before disabling the old copy. Install the store version, then reconnect your folder or authorize capture again.</p>
+          <p>If Recorder is missing, check that it is enabled and has site access to this journal. <a href="?area=recorder#contact">Contact Recorder support</a> with your browser, Recorder version and connection status. Leave out account details and trade data.</p>
         </div></details>
         <details class="qa" id="tradingview"><summary>How do I bring in TradingView paper trades?</summary><div class="a prose">
           <p>Export the Balance History from TradingView in English, in USD and local time, and add the file in the classic view, one file per account. Each close counts as its own trade, and separate fees aren't included.</p>

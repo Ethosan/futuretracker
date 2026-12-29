@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Install Floe Recorder · Floe</title>
-<meta name="description" content="Download Floe Recorder for your desktop browser. Mark up TradingView and Tradovate charts and bring selected trades into your Floe journal.">
+<meta name="description" content="Install Floe Recorder from the Chrome Web Store for your desktop browser. Mark up TradingView and Tradovate charts and bring selected trades into your Floe journal.">
 <link rel="canonical" href="https://floejournal.com/extension">
 <meta name="theme-color" content="#eef3f9">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/pages/pages.css">
 <link rel="stylesheet" href="/pages/recorder.css">
-  <meta name="app-version" content="0.35.6">
+  <meta name="app-version" content="0.35.7">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -46,26 +46,21 @@
         </button>
         <div id="browsers" popover="auto" role="listbox" aria-label="Desktop browser" hidden></div>
       </div>
-      <a class="btn btn-solid" href="/floe-extension.zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download ZIP</a>
+      <a class="btn btn-solid" id="store" href="https://chromewebstore.google.com/detail/floe-recorder-trading-jou/cjbkgacljfcpincgbaflipghafoiadkm" target="_blank" rel="noopener">Chrome Web Store &nearr;</a>
     </div>
     <p class="privacy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></svg>No broker login required</p>
   </div>
   <section class="setup reveal d1" aria-labelledby="setup-title">
     <h2 id="setup-title">Install in <span id="chosen">Google Chrome</span></h2>
     <ol>
-      <li><h3>Extract the ZIP</h3><p>Unzip the download into a folder you’ll keep. Leave the files together.</p></li>
-      <li><h3>Load the extension</h3><p>Paste this address into a new browser tab.</p>
-        <div class="address-bar">
-          <code id="address">chrome://extensions</code>
-          <button id="copy" aria-label="Copy extension manager address"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg><span id="copy-text" role="status">Copy</span></button>
-        </div>
-        <p>Turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and select the folder containing <b>manifest.json</b>.</p>
-      </li>
-      <li><h3>Check the connection</h3><p>Refresh this page and your journal in the same browser profile. The check sends no trades.</p>
+      <li><h3>Open the Chrome Web Store</h3><p id="install-tip">Choose <b>Add to Chrome</b>, review the permissions and confirm.</p></li>
+      <li><h3>Pin Floe Recorder</h3><p>Open the Extensions menu in your browser toolbar and pin Recorder for quick access.</p></li>
+      <li><h3>Return here to connect</h3><p>Floe checks this browser profile automatically. The check sends no trades.</p>
         <div class="connection">
           <span id="state" role="status">Checking this browser…</span>
           <button class="btn btn-glass btn-sm" id="check">Check again</button>
         </div>
+        <p id="trouble" hidden>Already installed? Make sure Recorder is enabled in this profile and can access floejournal.com. <a href="/support#extension">Get help</a> or <a href="/support?area=recorder#contact">report a problem</a>.</p>
         <p id="next-step" hidden>Next, <a href="/app#settings" target="_blank" rel="noopener">open Settings</a> and check <b>Take trades from the extension</b>. In Trade Explorer, show one account and open Recorder to confirm access.</p>
       </li>
     </ol>
@@ -76,7 +71,7 @@
     <div class="faq-heading"><h2 id="faq-heading">Common questions</h2><a href="/support?area=recorder#contact">Report a bug ↗</a></div>
     <details class="qa">
       <summary>How do I update Recorder?</summary>
-      <div class="a"><p>Download the latest ZIP and extract it into your existing Recorder folder. Open your browser’s extensions page and click <b>Reload</b> on Floe. Refresh your journal and chart tabs.</p></div>
+      <div class="a"><p>Chrome updates store installations automatically. Refresh your journal and chart tabs after an update.</p><p>Moving from a ZIP? Deliver pending trades first, then disable the old copy before installing from the store. Reconnect your export folder and grant capture access again if needed.</p></div>
     </details>
     <details class="qa">
       <summary>How do I watch trade exports?</summary>
