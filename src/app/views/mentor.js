@@ -1,8 +1,7 @@
 import { app, saveRecords } from "../store.js";
 import { accountMetrics, tradesForAccount, ACTIVE } from "../model.js";
-import { choices, preferences, profile, prompts, reply, topicFor, mentorSummary } from "../mentor.js";
-import { storageMode } from "../../state.js";
-import { getToken } from "../../google/auth.js";
+import { choices, preferences, profile, prompts, reply, topicFor } from "../mentor.js";
+import { privacyControls, bindPrivacy, renderCoaching } from "./pip-privacy.js";
 import { esc, toast } from "../ui.js";
 import "./mentor.css";
 
@@ -78,17 +77,6 @@ async function classify(question) {
   } finally { model.destroy(); }
 }
 
-async function remote(payload) {
-  const token = await getToken({interactive:false});
-  if (!token) return null;
-  const res = await fetch("/api/mentor", {
-    method:"POST", redirect:"error", signal:AbortSignal.timeout(20000),
-    headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-    body:JSON.stringify(payload),
-  });
-  return res.ok ? res.json() : null;
-}
-
 export function mentorChat() {
   const state = session(), prefs = preferences(app.settings.mentor);
   const accounts = app.accounts.filter(a => ACTIVE.has(a.status) && a.firm !== "paper");
@@ -103,27 +91,19 @@ export function mentorChat() {
     ${identity(true)}
     <div class="mentor-log" role="log" aria-label="Mentor conversation" tabindex="0"><p>${esc(answer(prefs.focus))}</p></div>
     <div class="mentor-prompts">${Object.entries(prompts).map(([id,title]) => `<button data-ask="${id}">${title}</button>`).join("")}</div>
-    <div data-remote hidden>
-      <label><input type="checkbox"> Ask with DeepSeek</label>
-      <p class="caption">Shares your question, last AI exchange, coaching preferences and summary stats including losses, R, drawdown and payout progress. Leave out personal details. AI can make mistakes.</p>
-    </div>
+    ${privacyControls(account)}
     <form><input class="text-input" aria-label="Ask Pip" maxlength="250" required placeholder="Ask about your journal…"><button class="btn primary">Ask</button></form>
-    <footer>On-device by default · Recorded trades only · Questions clear when you leave.</footer>
+    <footer><button class="link" data-clear-chat>Clear chat</button> &middot; On-device by default · Recorded trades only · Questions clear when you leave.</footer>
   </div>`,
   after(root) {
     bindIdentity(root,true);
     const box = root.querySelector(".mentor"), log = box.querySelector(".mentor-log");
-    const select = box.querySelector("select"), form = box.querySelector("form");
-    const disclosure = box.querySelector("[data-remote]"), optIn = disclosure.querySelector("input");
-    let previous;
-    if (storageMode() === "cloud" && !app.demo) {
-      remote({action:"status"}).then(result => {
-        if (result?.available) disclosure.hidden = false;
-      }).catch(() => {});
-    }
-    optIn.onchange = () => {
-      if (!optIn.checked) previous = undefined;
-      form.querySelector("button").textContent = optIn.checked ? "Ask AI" : "Ask";
+    const select = box.querySelector("[aria-label=\"Mentor account\"]"), form = box.querySelector("form");
+    const privacy = bindPrivacy(box, account, prefs, !app.demo);
+    box.querySelector("[data-clear-chat]").onclick=()=>{
+      privacy.reset();
+      log.replaceChildren();
+      form.reset();
     };
     if (select) select.onchange = () => {
       state.account = select.value;
@@ -137,21 +117,18 @@ export function mentorChat() {
       bot.textContent = "Let me check…";
       log.append(user,bot);
       log.scrollTop = log.scrollHeight;
-      let fallback = "";
-      if (!disclosure.hidden && optIn.checked) {
-        optIn.disabled = true;
-        box.querySelectorAll("form button,[data-ask]").forEach(b => b.disabled = true);
-        const result = await remote({action:"ask",question,previous,...prefs,stage:m?.phase || "none",stats:mentorSummary(p,m)}).catch(()=>null);
-        optIn.disabled = false;
-        box.querySelectorAll("form button,[data-ask]").forEach(b => b.disabled = false);
-        if (result?.answer) {
-          previous = {question,answer:result.answer};
-          bot.textContent = "Pip · DeepSeek — " + result.answer;
-          log.scrollTop = log.scrollHeight;
-          return;
-        }
-        fallback = "DeepSeek is unavailable. Here’s my local check. ";
+      const result = await privacy.send(question);
+      if (result?.refusal) {
+        bot.textContent=result.refusal;
+        log.scrollTop=log.scrollHeight;
+        return;
       }
+      if (result?.insight) {
+        renderCoaching(bot,result);
+        log.scrollTop=log.scrollHeight;
+        return;
+      }
+      const fallback = result?.error ? result.error + " On device: " : "";
       if (!topic) topic = await classify(question).catch(() => null);
       bot.textContent = fallback + answer(topic);
       log.scrollTop = log.scrollHeight;

@@ -25,7 +25,7 @@
   .scene { --scene: image-set(url(/landing/noon-1920.webp) 1x, url(/landing/noon-3840.webp) 2x); }
 html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 </style>
-  <meta name="app-version" content="0.35.2">
+  <meta name="app-version" content="0.35.3">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><canvas data-snow></canvas></div>
@@ -97,7 +97,8 @@ html, body { scrollbar-width: none; } html::-webkit-scrollbar, body::-webkit-scr
   <h2 id="sharing">Who receives information</h2>
   <p>Floe shares information only with the services needed to run the features you use:</p>
   <ul>
-    <li><b>DeepSeek</b> is optional for invited Floe cloud users. When you enable it and ask Pip a question, Floe forwards your question, the preceding AI exchange if available, your coaching choices, stage and aggregate journal figures to DeepSeek. These may include trade counts, R, average loss, drawdown room and payout progress. Floe does not attach account labels, individual trades, notes, screenshots or Google credentials. Avoid personal information in questions. Turn off DeepSeek to return to on-device answers. See <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html">DeepSeek’s privacy policy</a>.</li>
+    <li id="pip"><b>Pip and DeepSeek.</b> On-device coaching is the default. For optional AI coaching, signed-in Floe cloud users can agree to send their question and coaching choices to DeepSeek. The previous AI question is optional. Choose an account or the whole journal to include a summary of synced trades, risk, stage, results and payouts. Journal summaries also include counts of plans, habits and reviews. Floe does not attach account labels, raw notes, screenshots or Google credentials. Avoid personal details. DeepSeek may process information outside Singapore, including in China. Review <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html">DeepSeek's privacy policy</a> before enabling it.</li>
+    <li><b>Control and retention.</b> In AI privacy, uncheck sharing or clear chat to stop future transfers. This does not recall information already sent. Floe keeps the conversation in the open view only and does not train a model on it. For abuse prevention we store a pseudonymous usage identifier and timestamps for a rolling 24 hours, purged at the next AI request. Provider retention and use depend on the provider's terms. To request access, correction or deletion, contact <a href="mailto:contact@floejournal.com">Floe support</a>.</li>
     <li><b>Cloudflare</b> hosts the website and the Floe cloud database, and counts visits with Cloudflare Web Analytics. The visit counter sets no cookies, does not follow you to other sites and does not see your journal.</li>
     <li><b>Google</b> provides sign-in, Drive storage and the website's fonts. Loading fonts sends Google your IP address and browser details.</li>
     <li><b>Supabase</b> stores support reports sent through the support page.</li>
