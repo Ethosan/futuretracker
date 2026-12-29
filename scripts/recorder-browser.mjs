@@ -217,9 +217,11 @@ try {
   assert.ok(await popup.evaluate(origin => chrome.runtime.sendMessage({capture:{origin,name:"demo123"}}),site));
   await trade.reload();
   const saved = () => JSON.parse(localStorage.tj_trades || "[]");
-  await app.waitForFunction(() => JSON.parse(localStorage.tj_trades || "[]").length === 1);
-  assert.equal(Number((await app.evaluate(saved))[0].netPnl),-6.25);
-  await app.locator("[data-recorder] li.done").nth(2).waitFor();
+  // Wait for the journal's acknowledgement even when background timers are throttled.
+  await app.locator("[data-recorder] li.done").nth(2).waitFor({timeout:180000});
+  const firstDelivery=await app.evaluate(saved);
+  assert.equal(firstDelivery.length,1);
+  assert.equal(Number(firstDelivery[0].netPnl),-6.25);
   assert.ok(!(await app.locator("[data-delivery]").innerText()).includes("None this session"));
   await popup.locator("#delivery[data-ready=true]").waitFor();
   await popup.waitForFunction(() => !document.querySelector("#activity").textContent.includes("None"));

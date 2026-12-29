@@ -75,18 +75,18 @@ function recorderStatus(){
   if(!box)return;
   const {installed,on,wanted,pending,last,note}=receiver;
   const connected=Boolean(installed);
-  const status=connected ? (on ? "Connected" : "Paused") : "Not detected";
+  const status=connected ? (on ? "Connected" : "Paused") : receiver.delayed ? "No response" : "Not detected";
   const time=last ? new Date(last).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "None this session";
   box.querySelector("[data-state]").textContent=status+(recorderUpdate(installed) ? " · Update available" : "");
   box.querySelector("[data-delivery]").textContent=connected
     ? "Version "+installed+" · "+pending+" waiting · Last delivery: "+time
-    : "Already installed? Refresh this tab after saving any edits.";
+    : (receiver.delayed ? "Recorder has not replied. Check again or refresh after saving edits." : "Already installed? Refresh this tab after saving any edits.")+" Last delivery: "+time;
   box.querySelector("[data-note]").textContent=note;
-  box.querySelector("[data-install]").hidden=connected;
+  box.querySelector("[data-install]").hidden=connected || receiver.delayed;
   box.querySelector("[data-update]").hidden=!recorderUpdate(installed);
   box.querySelector('[data-do="enable"]').hidden=wanted;
   const steps=box.querySelectorAll("li");
-  [connected,connected && on,Boolean(last)].forEach((done,i)=>{
+  [connected || receiver.delayed,connected && on,Boolean(last)].forEach((done,i)=>{
     steps[i].classList.toggle("done",done);
     steps[i].querySelector("span").textContent=done ? "Done" : String(i+1);
   });

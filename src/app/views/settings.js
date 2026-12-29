@@ -56,6 +56,7 @@ function receiverText() {
   if (app.demo) return "Off in the demo";
   if (!receiver.wanted) return "Off";
   if (receiver.note) return receiver.note;
+  if (receiver.delayed) return "Recorder has not replied. Check again in Connections.";
   if (!receiver.installed) return "Extension not found in this browser";
   const parts = ["Extension " + receiver.installed, receiver.on ? "on" : "waiting"];
   if (receiver.pending) parts.push(receiver.pending + " waiting to come in");

@@ -12,7 +12,7 @@ import { guessSession } from "./sheets/trade.js";
 
 const OFF_KEY = "tj2_receive";
 const root = document.documentElement;
-export const receiver = { wanted: true, on: false, installed: "", pending: 0, last: "", note: "" };
+export const receiver = { wanted: true, on: false, delayed: false, installed: "", pending: 0, last: "", note: "" };
 const listeners = new Set();
 export const onReceiver = (fn) => listeners.add(fn);
 const tell = () => listeners.forEach((fn) => fn());
@@ -72,7 +72,8 @@ export function checkExtension() {
   clearTimeout(timer);
   window.postMessage({ journalPing: ping }, location.origin);
   timer = setTimeout(() => {
-    ping = null;
+    // Keep accepting a late reply until the next probe replaces its token.
+    receiver.delayed = receiver.delayed || !!receiver.installed;
     receiver.installed = "";
     receiver.pending = 0;
     tell();
@@ -199,6 +200,7 @@ export function startReceiver({ toast } = {}) {
     if (ping && data.journalPong === ping && typeof data.version === "string") {
       clearTimeout(timer);
       ping = null;
+      receiver.delayed = false;
       receiver.installed = data.version;
       receiver.pending = Number.isSafeInteger(data.pending) ? data.pending : 0;
       claim();
