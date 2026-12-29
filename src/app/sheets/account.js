@@ -1,3 +1,4 @@
+import { ruleSummary } from "../rule-summary.js";
 import { fundedGuide, ruleLinks, accountSources } from "../ruleSources.js";
 import { stepRow } from "../side-scroll.js";
 // Add or edit a prop firm account: firm and plan presets fill the rules, which stay editable.
@@ -73,6 +74,7 @@ export function openAccountSheet(existing = null, onSaved) {
   if(existing && a.rules?.funded) a.rules.funded=rulesFor(a,"funded");
   const body = document.createElement("form");
   body.noValidate = true;
+  body.classList.add("account-editor");
   // A new account is three short steps: the firm, then a swipe through its account types, then the few details
   // that are yours. Editing an account opens straight on the details.
   let step = existing ? 3 : 1;
@@ -101,37 +103,9 @@ export function openAccountSheet(existing = null, onSaved) {
   }
   const date = (k, label, cls = "") =>
     `<div class="field ${cls}"><label for="ac-${k}">${label}</label><input id="ac-${k}" name="${k}" type="date" value="${esc(a[k] || "")}"></div>`;
-  const money0 = (v) => (v == null || v === "" ? "None" : "$" + Number(v).toLocaleString("en-US"));
-  function summary() {
-    const e = a.rules?.eval || {}, f = a.rules?.funded || {};
-    const dd = { eod: "end of day", intraday: "intraday", static: "static" };
-    const rows = [
-      ["Size", a.size ? shortSize(a.size) : "—", "ac-size"],
-      ["Profit target", money0(e.target), "eval-target"],
-      ["Drawdown", e.dd ? `${money0(e.dd)}, ${dd[e.ddType] || "trailing"}` : "None", "eval-dd"],
-      ["Daily loss", money0(e.dll), "eval-dll"],
-      ["Consistency", e.consistency ? e.consistency + "%" : "None", "eval-consistency"],
-      ["Min days", e.minDays ?? "None", "eval-minDays"],
-      ["Funded drawdown", f.dd ? `${money0(f.dd)}, ${dd[f.ddType] || "trailing"}` : "None", "funded-dd"],
-      ["Funded consistency", f.consistency ? f.consistency + "%" : "None", "funded-consistency"],
-      ["Payout cap", money0(f.payoutCap), "funded-payoutCap"],
-      ["Split", f.split || "None", "funded-split"],
-    ];
-    return `<div class="rules-sum">${rows.map(([k, v, id]) => `<button type="button" class="rs" data-jump="${id}"><span>${esc(k)}</span><b class="num">${esc(String(v))}</b></button>`).join("")}</div>`;
-  }
+  const summary = () => ruleSummary(a,{edit:true});
   const source = () =>
     a.planTemplate ? "From the plan you saved last time." : a.plan ? "From the plan library. Check them against your firm's dashboard once." : "Type the rules once and they're saved as your plan.";
-  function picker() {
-    if (a.firm === "personal") return "";
-    const f = firmById(a.firm);
-    const saved = mine(a.firm);
-    const cards = [
-      ...saved.map((t) => ({ v: "saved:" + t.id, l: planLabel(t), sub: "Saved by you", on: a.planTemplate === t.id })),
-      ...(f ? f.plans.map((p) => ({ v: p.id, l: p.name, sub: p.type === "instant" ? "Instant funding" : `${p.sizes.length} sizes`, on: a.plan === p.id && !a.planTemplate })) : []),
-      { v: "", l: "Custom", sub: "Type the rules yourself", on: !a.plan && !a.planTemplate },
-    ];
-    return `<div class="group-label">Plan</div><div class="plan-cards">${cards.map((c) => `<button type="button" class="plan-card" data-plan-pick="${esc(c.v)}" aria-pressed="${c.on}"><b>${esc(c.l)}</b><span class="${c.sub === "Saved by you" ? "saved" : ""}">${esc(c.sub)}</span></button>`).join("")}</div>`;
-  }
   const hiddenPickers = () => `<div hidden><select name="firm">${firmOpts.map(([v]) => `<option value="${v}" ${a.firm === v ? "selected" : ""}>${v}</option>`).join("")}</select><select name="plan">${planOptions(a.firm, a.plan)}</select><select name="size">${sizeOptions(a.firm, a.plan, a.size)}</select></div>`;
   const firmLabel = (v, l) => (v === "paper" ? "Backtest or sim" : v === "personal" ? "Personal" : v === "other" ? "Another firm" : l);
   function stepFirm() {
@@ -190,22 +164,20 @@ export function openAccountSheet(existing = null, onSaved) {
     }
     body.innerHTML = `
     ${existing ? "" : `<button type="button" class="wiz-back" data-wiz-back>${markTile(firmMark(a.firm === "other" ? "n-other" : a.firm, app.logos), 22)}<span>${esc([firmById(a.firm)?.name || firmLabel(a.firm, a.firmName), a.planTemplate ? planLabel(savedPlans().find((t) => t.id === a.planTemplate) || {}) : a.plan ? (planById(a.firm, a.plan)?.name || "").replace(/\s*\(.*\)$/, "") + " " + shortSize(a.size) : ""].filter(Boolean).join(" · "))}</span><i>Change</i></button>`}
-    <div ${existing ? "" : "hidden"}><div class="group-label" style="margin-top:16px">Firm</div>
-    <div class="firm-grid">${firmOpts.map(([v, l]) => `<button type="button" class="firm-tile" data-firm-pick="${v}" aria-pressed="${a.firm === v}">${markTile(firmMark(v === "other" ? "n-other" : v, app.logos), 40)}<b>${esc(l.replace(" broker", "").replace("Paper / sim", "Backtest or sim"))}</b><span>${esc(firmSub(v))}</span></button>`).join("")}</div>
-    ${picker()}</div>
-    ${a.firm === "personal" || !existing ? "" : `<div class="group-label">Rules <span class="faint">Tap any rule to change it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>`}
+    ${existing ? `<p class="account-ref">Account <b>${esc([existing.nickname,existing.label.split("|").at(-1).trim()].filter(Boolean).join(" · "))}</b></p>` : ""}
     <div class="form-group" style="margin-top:16px">
-      <div class="field" hidden><label for="ac-firm">Firm</label><select id="ac-firm" name="firm">${firmOpts
+      <div class="field wide" ${existing ? "" : "hidden"}><label for="ac-firm">Firm</label><select id="ac-firm" name="firm">${firmOpts
         .map(([v, l]) => `<option value="${v}" ${a.firm === v ? "selected" : ""}>${esc(l)}</option>`)
         .join("")}</select></div>
       ${a.firm === "other" ? `<div class="field"><label for="ac-firmName">Firm name</label><input id="ac-firmName" name="firmName" value="${esc(a.firmName)}"></div>` : ""}
-      ${a.firm === "personal" ? "" : `<div class="field" hidden><label for="ac-plan">Plan</label><select id="ac-plan" name="plan">${planOptions(a.firm, a.plan)}</select></div>`}
+      ${a.firm === "personal" ? "" : `<div class="field wide" ${existing ? "" : "hidden"}><label for="ac-plan">Plan</label><select id="ac-plan" name="plan">${planOptions(a.firm, a.plan)}</select></div>`}
       ${(!isPreset(a.firm) || !a.plan) && a.firm !== "personal" ? `<div class="field"><label for="ac-planName">Plan name</label><input id="ac-planName" name="planName" value="${esc(a.planName)}"></div>` : ""}
       ${a.firm === "personal" ? "" : `<div class="field"><label for="ac-size">Size</label><select id="ac-size" name="size">${sizeOptions(a.firm, a.plan, a.size)}</select></div>`}
       <div class="field"><label for="ac-status">Status</label><select id="ac-status" name="status">${STATUSES.map(
         (s) => `<option value="${s.id}" ${a.status === s.id ? "selected" : ""}>${s.label}</option>`,
       ).join("")}</select></div>
     </div>
+    ${existing && !["personal","paper"].includes(a.firm) ? `<div class="group-label">Rules <span class="faint">Select a limit to edit it</span></div>${summary()}<p class="plan-note">${esc(source())}</p>` : ""}
     ${accountSources(a)}
     <p class="form-note">${planById(a.firm, a.plan)?.checked ? "Check your saved limits and funded path against the firm dashboard. " + esc(planById(a.firm, a.plan).notes) : isPreset(a.firm) && a.plan ? "Rules below come from the firm's site, checked " + PRESETS_CHECKED + ". Edit anything that differs on your account." : "Pick a plan to fill in the rules, or enter them yourself."}</p>
     <div class="form-group">
@@ -213,7 +185,7 @@ export function openAccountSheet(existing = null, onSaved) {
       <div class="field"><label for="ac-nick">Nickname</label><input id="ac-nick" name="nickname" placeholder="Optional" value="${esc(a.nickname)}"></div>
       <div class="field"><label for="ac-platform">Platform</label><input id="ac-platform" name="platform" placeholder="e.g. Tradovate" list="ac-platforms" value="${esc(a.platform)}"><datalist id="ac-platforms">${["Tradovate", "Rithmic", "ProjectX", "NinjaTrader", "TradingView", "Quantower", "DXtrade", "Volumetrica", "TradeSystem"].map((v) => `<option value="${v}">`).join("")}</datalist></div>
     </div>
-    <p class="form-note">Trades are matched to this account by its Account ID. Use the same ID the extension and imports use.</p>
+    <p class="form-note">Keep the account number to retain its trade history. To transfer trades to an existing account, use Move trades on the account page.</p>
     ${existing ? "" : `<details class="fold more-details"><summary><span>More details</span></summary>`}
     <div class="group-label">Purchase</div>
     <div class="form-group three">
@@ -261,10 +233,15 @@ export function openAccountSheet(existing = null, onSaved) {
   render();
   body.addEventListener("change", (e) => {
     const n = e.target.name;
+    if (n === "firm" && step === 3 && e.target.value === a.firm) return;
     if (n && n.includes(".")) {
       readForm();
       const sum = body.querySelector(".rules-sum");
-      if (sum) sum.outerHTML = summary();
+      if (sum) {
+        const expanded=sum.querySelector("details")?.open;
+        sum.outerHTML = summary();
+        if(expanded)body.querySelector(".rules-sum details").open=true;
+      }
     }
     if (n === "firm" || n === "plan" || n === "size") {
       readForm();
@@ -309,6 +286,9 @@ export function openAccountSheet(existing = null, onSaved) {
       const k = map[e.target.value];
       if (k && body.elements[k] && !body.elements[k].value) body.elements[k].value = today;
       markDates(body);
+      readForm();
+      const sum = body.querySelector(".rules-sum");
+      if(sum)sum.outerHTML=summary();
     }
   });
   const pick = (name, value) => {
@@ -351,8 +331,6 @@ export function openAccountSheet(existing = null, onSaved) {
       body.closest(".sheet-body")?.scrollTo?.({ top: 0 });
       return;
     }
-    const pp = e.target.closest("[data-plan-pick]");
-    if (pp) return pick("plan", pp.dataset.planPick);
     const j = e.target.closest("[data-jump]")?.dataset.jump;
     if (j) {
       const d = body.querySelector("[data-allrules]");
@@ -395,7 +373,11 @@ export function openAccountSheet(existing = null, onSaved) {
         a.label = [a.firmName || "Account", shortSize(a.size), String(n).padStart(2, "0")].join("-").replace(/\s+/g, "");
       }
       if (app.accounts.some((x) => x.label === a.label && x.id !== a.id)) {
-        toast("Another account already uses that Account ID.", true);
+        const input = body.elements.label;
+        input.setCustomValidity("That account exists. Use Move trades to transfer trades to it.");
+        input.focus();
+        input.reportValidity();
+        input.oninput=()=>input.setCustomValidity("");
         return false;
       }
       a.checked = true;
