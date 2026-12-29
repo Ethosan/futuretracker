@@ -228,6 +228,47 @@ try {
   await review.locator("#forget").click();
   await review.locator("#resume").waitFor({state:"hidden"});
   assert.equal(await review.evaluate(()=>floeFolder.read()),undefined);
+  await trade.bringToFront();
+  const tabId=await worker.evaluate(async origin=>{
+    const [tab]=await chrome.tabs.query({url:origin+"/*"});
+    await chrome.scripting.executeScript({target:{tabId:tab.id},files:["guide.js"]});
+    return tab.id;
+  },site);
+  const inspect=async text=>worker.evaluate(async ({tabId,text})=>{
+    const [response]=await chrome.scripting.executeScript({target:{tabId},args:[text],func:async value=>{
+      const root=chrome.dom.openOrClosedShadowRoot(globalThis.floeGuide);
+      const el=s=>root.querySelector(s);
+      const wait=async()=>{
+        for(let i=0;i<200 && el("#paste").disabled;i++)await new Promise(r=>setTimeout(r,50));
+      };
+      await wait();
+      if(value){
+        el("#account").selectedIndex=el("#account").options.length>1?1:0;
+        el("#paste").value=value;
+        el("#paste").dispatchEvent(new Event("input"));
+        await wait();
+      }
+      const box=el("#save").getBoundingClientRect();
+      return {step:el("#step").textContent,progress:el("#progress").textContent,
+        x:box.left+box.width/2,y:box.top+box.height/2,hidden:el("#save").hidden};
+    }});
+    return response.result;
+  },{tabId,text});
+  const history="Exit Oct 21, 2025, 9:32 AM EDT MNQ 2 qty long win $7.50";
+  const guide=await inspect(history);
+  assert.equal(guide.hidden,false,guide.step);
+  await trade.mouse.click(guide.x,guide.y);
+  await app.waitForFunction(()=>JSON.parse(localStorage.tj_trades||"[]").length===3);
+  assert.match((await inspect(null)).progress,/1 of 1 recorded/);
+  await trade.screenshot({path:resolve(output,"guide.png")});
+  const execution="Entry Oct 21, 2025, 9:30:12 AM EDT\nSymbol\nMNQ\nDirection\nLONG\nQuantity\n2\nEntry\n21000.125\nExit\n21002.25\nP&L\n$7.50\n09:30:12 → 09:32:10 ET";
+  const add=await inspect(execution);
+  assert.match(add.step,/Add missing details/);
+  await trade.mouse.click(add.x,add.y);
+  await app.waitForFunction(()=>JSON.parse(localStorage.tj_trades||"[]").some(t=>Number(t.entry)===21000.125));
+  assert.equal((await inspect(execution)).hidden,true);
+  assert.equal((await inspect(history)).hidden,true);
+  assert.equal((await app.evaluate(saved)).length,3);
   assert.deepEqual(errors,[]);
   console.log("Browser checks passed");
 } finally {

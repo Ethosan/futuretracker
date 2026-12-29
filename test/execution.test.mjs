@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { guidePlan } from "../src/app/guide.js";
 import { parseExecution, sameExecution, parseTradePaste, newExecutions } from "../src/app/execution.js";
 
 const sample = `Execution intelligence
@@ -37,6 +38,24 @@ test("Execution preserves averages and reported results across time zones",()=>{
 test("Execution rejects mixed trades, invalid time zones and missing prices",()=>{
   for(const text of [sample+"\n"+sample,sample.replace("EDT","EST"),sample.replace("21002.25","—"),sample+"\n09:31:12 → 09:32:10 ET"])
     assert.throws(()=>parseExecution(text,"Test"));
+});
+
+test("Recorder supplements a single close, preserves manual edits and never repeats a reviewed trade",()=>{
+  const page="Exit Oct 21, 2025, 9:32 AM EDT MNQ 2 qty short loss -$10.00";
+  const copy=sample+"\nAdverse excursion · MAE\n1.50 pts\n09:30:12 → 09:32:10 ET";
+  const first=guidePlan(page,"Test",[]);
+  const old={...first.create[0],notes:"My notes",strat:"Breakout"};
+  const plan=guidePlan(copy,"Test",[old]);
+  assert.equal(plan.create.length,0);
+  const [updated]=plan.update;
+  assert.equal(updated.id,old.id);
+  assert.equal(updated.strat,old.strat);
+  assert.match(updated.notes,/My notes/);
+  assert.equal(updated.entry,"21000.125");
+  assert.deepEqual(guidePlan(page,"Test",[updated]).rows[0].missing,[]);
+  assert.equal(guidePlan(copy,"Test",[updated]).update.length,0);
+  assert.equal(guidePlan(copy,"Test",[old,{...old,id:"copy"}]).rows[0].state,"Check match");
+  assert.equal(guidePlan(copy,"Test",[{...old,entry:999}]).update.length,0);
 });
 
 test("Trades page counts parent positions once, keeps reported net and leaves entry unknown",()=>{

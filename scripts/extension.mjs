@@ -25,6 +25,7 @@ export function extensionArchive() {
     "icon128.png",
     "explorer.js",
     "watch.js",
+    "guide.js",
     "bridge.js",
   ];
   const files = Object.fromEntries(

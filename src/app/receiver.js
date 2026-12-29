@@ -1,3 +1,5 @@
+import { guidePlan } from "./guide.js";
+import { writeHistory } from "../import-history.js";
 // Takes closed trades from the Floe extension while this tab is open, so trades log themselves.
 // Same message protocol as the classic page (extension/bridge.js): a batch, then an ack or a partial ack.
 import { fromRecorder } from "../closed-trades.js";
@@ -137,6 +139,55 @@ export async function receive(batch) {
   return { count, skipped: batch.length - items.length, indices, accounts: fresh.size };
 }
 
+// Short-lived preview, scoped to this receiving journal. No writes from a paste alone.
+let pendingGuide;
+async function guideRequest(request){
+  const store=getStore();
+  const active=()=>receiver.on && ready() && store===getStore();
+  const accounts=app.accounts.map(a=>a.label);
+  if(!request.text && !request.confirm)return {accounts};
+  const account=request.account;
+  if(!accounts.includes(account))throw Error("Select a current Floe account.");
+  if(request.confirm){
+    const job=pendingGuide;
+    if(!job || job.id!==request.confirm || store!==job.store || job.account!==account || Date.now()>job.expires)
+      throw Error("Preview expired. Check again before saving.");
+    pendingGuide=null;
+    const save=async()=>{
+      const saved=await store.loadTrades();
+      const plan=guidePlan(job.text,account,saved,job.at);
+      if(!active() || store.stale || JSON.stringify(plan)!==job.snapshot)
+        throw Error("Your journal changed. Check again.");
+      await ensureHeaders();
+      if(!active())throw Error("Reconnect Floe.");
+      let queued=0;
+      if(plan.create.length){
+        const result=await writeHistory(store,plan.create.map(t=>tradeToRow(details(t))),active,()=>{});
+        if(result.saved!==result.total)throw Error("Save interrupted. Check again.");
+        queued=result.queued;
+      }
+      for(const t of plan.update){
+        if(!active())throw Error("Reconnect Floe.");
+        if((await store.update(tradeToRow(t)))?.status==="queued")queued++;
+      }
+      await refreshTrades();
+      if(!active())throw Error("Reconnect Floe.");
+      return {queued,checked:true};
+    };
+    return navigator.locks ? navigator.locks.request("floe-import",save) : save();
+  }
+  if(typeof request.text!=="string" || request.text.length>100000)throw Error("Paste one page at a time.");
+  const saved=await store.loadTrades();
+  if(!active() || store.stale)throw Error("Reconnect Floe to check saved trades.");
+  const at=Date.now();
+  const plan=guidePlan(request.text,account,saved,at);
+  const id=crypto.randomUUID();
+  const count=plan.create.length+plan.update.length;
+  if(count)pendingGuide={id,store,at,account,text:request.text,expires:at+120000,snapshot:JSON.stringify(plan)};
+  return {rows:plan.rows.map(r=>app.hideMoney?{...r,pnl:null}:r),source:plan.source,range:plan.range,
+    page:plan.page,count,confirm:count?id:null};
+}
+
 export function startReceiver({ toast } = {}) {
   if (started || app.demo) return;
   started = true;
@@ -153,6 +204,12 @@ export function startReceiver({ toast } = {}) {
       return tell();
     }
     if (!receiver.on || root.dataset.tradeReceiver !== "on" || !root.dataset.tradeBridge) return;
+    if(data.floeGuide && event.ports?.[0]){
+      const port=event.ports[0];
+      try{port.postMessage(await guideRequest(data.floeGuide))}
+      catch(error){port.postMessage({error:error.message || "Check your journal before retrying."})}
+      return;
+    }
     const { token, tradeBatch } = data;
     if (typeof token !== "string" || !Array.isArray(tradeBatch) || tradeBatch.length > 100) return;
     try {

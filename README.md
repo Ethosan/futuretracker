@@ -110,6 +110,12 @@ Open **Connect trades** outside demo mode. The account filter applies to the log
 
 Check results against the platform. Only supported instruments are imported. Identical rows without execution IDs can be ambiguous across pages. Avoid mixing overlapping sources or importing the same activity under different labels.
 
+### Recorder guide
+
+Open Floe with receiving enabled. In TradeSystem, open Recorder and select **Show recording guide**. Choose the destination account. Copy one Trades page and paste it into the guide. Check the results before saving. The guide compares pasted rows with the open journal, lists missing times, prices, MFE and MAE, and suggests the next trade to review. Use **Review** or **Open trade**, copy from Execution intelligence through the replay times, then paste into the guide. Confirm **Add missing details** and use **Back to page** to check progress. Ambiguous matches require review. Closing the guide or reloading TradeSystem clears the checklist. Paste the same page to rebuild it from saved records.
+
+The guide uses text you paste. It needs no AI service or clipboard permission. Automatic table capture is a separate opt-in feature.
+
 ### Paste TradeSystem trades
 
 In New trade, choose **Paste TradeSystem trades**. Paste a whole Trades page, check the destination and page total, then save. Repeat for the next page. Expanded legs are already included in each trade total. The list only provides exits and results, so entry times and fill prices stay blank.

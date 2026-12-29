@@ -225,6 +225,12 @@ async function init() {
     files: ["explorer.js", "watch.js"],
   });
   get("controls").hidden = false;
+  get("showGuide").onclick=async()=>{
+    try{
+      await chrome.scripting.executeScript({target:{tabId:tab.id},files:["guide.js"]});
+      window.close();
+    }catch{status.textContent="Reopen Recorder on the TradeSystem tab."}
+  };
   let current,
     saved,
     busy = false;
