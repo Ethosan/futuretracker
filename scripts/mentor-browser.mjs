@@ -48,20 +48,48 @@ try{
   assert.match(await log.innerText(),/10 recorded losing/);
   await page.locator(".mentor select").selectOption("South");
   assert.doesNotMatch(await log.innerText(),/10 recorded losing/);
-  await page.fill(".mentor input","How am I doing?");
-  await page.press(".mentor input","Enter");
+  await page.fill(".mentor form input","How am I doing?");
+  await page.press(".mentor form input","Enter");
   assert.match(await log.innerText(),/first logged session/);
   await page.evaluate(() => Object.defineProperty(window, "LanguageModel", {value:{
     availability:async()=>"available", create:async()=>({prompt:async()=>"reward", destroy(){}})
   }}));
-  await page.fill(".mentor input","How much did I earn per unit at stake?");
-  await page.press(".mentor input","Enter");
+  await page.fill(".mentor form input","How much did I earn per unit at stake?");
+  await page.press(".mentor form input","Enter");
   await log.getByText(/Leave the stop blank/).waitFor();
   await page.click(".mentor-prefs summary");
   await page.click('[data-pref][value=warm]');
   await page.waitForSelector('[value=warm][aria-pressed=true]');
   assert.match(await log.innerText(),/Leave the stop blank/);
+  assert.equal(await page.locator("[data-remote]").isVisible(),false);
   await page.goto(site+"/app#settings");
   await page.waitForSelector('[value=risk][aria-pressed=true]',{state:"attached"});
+  await page.goto(site+"/app#insights/mentor");
+  const requests=[];
+  await page.route("**/api/sync",route=>route.fulfill({json:{now:1000,items:[]}}));
+  await page.route("**/api/mentor",route=>{
+    const body=route.request().postDataJSON();
+    if(body.action==="status") return route.fulfill({json:{available:true}});
+    requests.push(body);
+    return requests.length===1 ? route.fulfill({json:{answer:"<b>Reflect</b>"}}) : route.fulfill({status:503,json:{}});
+  });
+  await page.evaluate(()=>{
+    localStorage.tj_config=JSON.stringify({mode:"cloud"});
+    localStorage.tj_gtoken=JSON.stringify({value:"example",expires:Date.now()+3600000});
+  });
+  await page.reload();
+  const optIn=page.getByLabel("Ask with DeepSeek");
+  await optIn.waitFor();
+  await page.click("[data-ask=growth]");
+  assert.equal(requests.length,0);
+  await optIn.check();
+  await page.click("[data-ask=growth]");
+  await log.getByText("<b>Reflect</b>").waitFor();
+  await page.click("[data-ask=risk]");
+  await log.getByText(/DeepSeek is unavailable/).waitFor();
+  assert.equal(requests[1].previous.answer,"<b>Reflect</b>");
+  await optIn.uncheck();
+  await page.click("[data-ask=days]");
+  assert.equal(requests.length,2);
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

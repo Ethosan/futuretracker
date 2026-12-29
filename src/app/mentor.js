@@ -34,6 +34,23 @@ export function profile(trades) {
   return { count, multiples, losses, frequency };
 }
 
+export function mentorSummary(p, m) {
+  const {frequency, multiples, losses} = p;
+  const mean = values => values.length ? Number(average(values).toFixed(2)) : undefined;
+  const funded = m?.phase === "funded" && !m.missingPnl;
+  return {
+    trades:p.count, sessions:frequency.length,
+    lastFiveTradesPerSession:frequency.length >= 5 ? mean(frequency.slice(-5)) : undefined,
+    priorFiveTradesPerSession:frequency.length >= 10 ? mean(frequency.slice(-10,-5)) : undefined,
+    tradesWithR:multiples.length, meanR:mean(multiples),
+    losingTrades:losses.length, meanLossUSD:mean(losses),
+    estimatedFloorRoomUSD:m?.missingPnl ? undefined : m?.room,
+    recordedWinningDays:funded && m.minDays ? m.winDays : undefined,
+    requiredWinningDays:funded ? m.minDays : undefined,
+    cycleNetUSD:funded ? m.cyclePnl : undefined,
+  };
+}
+
 export function topicFor(text) {
   const q = text.toLowerCase();
   if (/buffer|drawdown|floor|risk|loss limit/.test(q)) return "risk";

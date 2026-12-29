@@ -26,5 +26,8 @@
 .mentor-log p { width:fit-content; max-width:92%; padding:12px 16px; font-size:16px; line-height:1.5; background:var(--accent-bg); border-radius:4px 17px 17px; margin:0 0 10px; overflow-wrap:anywhere; }
 .mentor-log p.mentor-user { margin-left:auto; border-radius:17px 4px 17px 17px; }
 .mentor form { margin:10px 0; }
-.mentor input { min-width:0; flex:1; font-size:16px; }
+.mentor form input { min-width:0; flex:1; font-size:16px; }
+.mentor [data-remote] label { justify-content:flex-start; color:var(--text); cursor:pointer; min-height:42px; font-weight:600; }
+.mentor [data-remote] input { accent-color:var(--accent); width:20px; height:20px; }
+.mentor button:disabled { opacity:.6; }
 .mentor footer { line-height:1.45; }
