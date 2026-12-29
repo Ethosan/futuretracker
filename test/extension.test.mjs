@@ -229,6 +229,7 @@ test("extension download is reproducible, unpackable and scoped to the journal",
       ...Object.values(manifest.icons),
       "explorer.js",
       "watch.js",
+    "guide.js",
       ...manifest.content_scripts[0].js,
     ].sort(),
   );

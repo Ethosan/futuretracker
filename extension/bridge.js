@@ -37,6 +37,13 @@ window.addEventListener("message", async (event) => {
   }
 });
 chrome.runtime.onMessage.addListener((action, _sender, reply) => {
+  if(action?.floeGuide && root.dataset.tradeReceiver==="on"){
+    const {port1,port2}=new MessageChannel();
+    const timer=setTimeout(()=>{port1.close();reply({error:"Refresh Floe, then check again."})},30000);
+    port1.onmessage=e=>{clearTimeout(timer);port1.close();reply(e.data)};
+    window.postMessage(action,location.origin,[port2]);
+    return true;
+  }
   if (action === "journalStatus") {
     // Marketing and support pages also load the bridge for installation checks.
     if (!root.dataset.tradeReceiver) return reply(null);
