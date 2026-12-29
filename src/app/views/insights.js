@@ -16,9 +16,11 @@ import { lineChart, barChart, multiLine, inOutChart, rLine } from "./charts.js";
 import { openQuickTag, openSignalTag } from "../sheets/quicktag.js";
 import { signalStats, signalMin, SIGNAL_MINS } from "../signals.js";
 import { openTxnSheet } from "../sheets/account.js";
+import { mentorChat } from "./mentor.js";
 
 export const TABS = [
   ["overview", "Overview"],
+  ["mentor", "Mentor"],
   ["time", "Time"],
   ["setups", "Setups"],
   ["signals", "Signals"],
@@ -35,12 +37,12 @@ export function renderInsights(root, tab) {
   const ledger = applyFilters(app.enriched, app.filters);
   const list = ["overview", "weekly"].includes(ui.tab) ? ledger : ledger.filter(countsAsTrade);
   const k = kpis(list);
-  const body = { overview, time, setups, signals: signalsTab, behavior, weekly, compare, money: moneyTab }[ui.tab](list, k);
+  const body = { overview, mentor: mentorChat, time, setups, signals: signalsTab, behavior, weekly, compare, money: moneyTab }[ui.tab](list, k);
 
   root.innerHTML = `
     ${HIDDEN[ui.tab] ? `<a class="back" href="${ui.tab === "compare" ? "#accounts" : "#today"}">${icon("back", 'style="width:18px;height:18px"')} ${ui.tab === "compare" ? "Accounts" : "Home"}</a><div class="topbar"><div><h1>${HIDDEN[ui.tab]}</h1></div></div>` : `<div class="topbar"><div><h1>Insights</h1></div></div>
     <nav class="tabs" aria-label="Insights">${TABS.map(([id, l]) => `<button data-tab="${id}" aria-pressed="${ui.tab === id}">${l}</button>`).join("")}</nav>`}
-    ${ui.tab === "money" || ui.tab === "compare" ? "" : filterBar()}
+    ${["money","compare","mentor"].includes(ui.tab) ? "" : filterBar()}
     ${ledger.some(t => !countsAsTrade(t)) && ui.tab === "overview" ? '<p class="muted small">Net and drawdown include P&amp;L-only entries. Trade stats exclude them.</p>' : ""}
     ${body.html}`;
   body.after?.(root, list);

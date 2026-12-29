@@ -68,7 +68,8 @@ function readMeta(records) {
   app.habitRecs = records.filter((r) => r.kind === "habit" && !r.deleted);
   app.logos = records.filter((r) => r.kind === "logo" && !r.deleted);
   const s = records.find((r) => r.kind === "settings" && !r.deleted);
-  if (s) app.settings = { ...app.settings, ...s };
+  // A different journal may have no mentor preferences of its own.
+  app.settings = { ...app.settings, ...s, mentor: s?.mentor };
   setDayMode(app.settings.dayMode);
   splitTrades(enrich(app.trades, app.accounts, app.days, habitState()));
 }
