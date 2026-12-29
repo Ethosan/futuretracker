@@ -571,7 +571,7 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 .dial-key .s-brk { background: repeating-linear-gradient(90deg, #8a97a8 0 3px, transparent 3px 5px); }
 .dial-hour { margin: 0; font-weight: 600; font-size: 14px; color: var(--ink); text-align: center; }
 
-/* Five ways in: the last one spans the row on wide screens. */
+/* Keep a final unpaired method full width. */
 .ways .way:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* Opening screen: the iceberg rises, the bar fills, then it lifts away. Fades on its own if scripts never run. */
@@ -750,3 +750,17 @@ input[type="range"] { width: 100%; margin: 6px 0 0; accent-color: var(--blue); h
 .sample-review .fine { display:block; line-height:1.6; }
 .sample-review .fine a { white-space:nowrap; }
 @media(max-width:365px){.hero .chip-live{font-size:10px}.hero h1{font-size:30px}}
+
+.recorder-tour {scroll-margin-top:72px}
+.recorder-tour ul {padding:0;list-style:none;margin:24px 0;color:var(--ink2)}
+.recorder-tour li {margin:14px 0;line-height:1.55}
+.recorder-tour strong {color:var(--ink)}
+.recorder-tour figure {margin:0;min-width:0}
+.recorder-tour img {display:block;width:100%;height:auto;aspect-ratio:830/470;object-fit:cover;object-position:center 62%;border-radius:var(--r);box-shadow:0 16px 44px -24px #14385866}
+.recorder-tour figcaption {margin-top:16px;color:var(--ink2);font-size:14px;line-height:1.5}
+.recorder-tour .cta {margin-bottom:0}
+@media(max-width:540px){
+  .recorder-tour .btn {width:100%;padding-inline:12px;font-size:15px}
+  .recorder-tour .btn-solid {display:none}
+  .recorder-tour .btn-glass {color:var(--blue2)}
+}

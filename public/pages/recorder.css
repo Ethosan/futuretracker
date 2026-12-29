@@ -29,7 +29,7 @@ h1 span {
   -webkit-text-fill-color: transparent;
 }
 .lead { max-width: 41ch; font-size: clamp(17px, 1.55vw, 20px); line-height: 1.55; margin: 20px 0 28px; color: #283f57; }
-.eyebrow, .picker, .privacy-note, .actions, .connection, .address-bar, #copy { display: flex; align-items: center; gap: 10px; }
+.eyebrow, .picker, .privacy-note, .actions, .connection { display: flex; align-items: center; gap: 10px; }
 .eyebrow { letter-spacing: .1em; }
 .actions { flex-wrap: wrap; gap: 12px; }
 .actions .btn, #share { font-size: 15px; min-height: 50px; padding-inline: 22px; }
@@ -128,10 +128,6 @@ li:not(:last-child)::after { content: ""; position: absolute; top: 34px; bottom:
 h3 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; line-height: 1.5; }
 .setup p, details p { margin-top: 4px; font-size: 15px; color: var(--ink2); line-height: 1.52; }
 b { font-weight: 600; color: var(--ink); }
-.address-bar { margin: 12px 0; padding-left: 14px; background: #ffffffcb; box-shadow: 0 1px 4px #1434500b, inset 0 0 0 1px var(--line); border-radius: 13px; justify-content: space-between; }
-.address-bar code { color: #17466e; padding: 0; border: none; background: transparent; }
-#copy { font: 600 14px Geist, system-ui, sans-serif; padding: 0 14px; min-height: 46px; gap: 5px; color: #075dc6; cursor: pointer; border: 0; background: transparent; }
-#copy:hover { color: var(--ink); }
 .connection { margin-top: 13px; justify-content: space-between; flex-wrap: wrap; }
 #state { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--ink2); }
 #state::before { content: ""; width: 7px; height: 7px; background: #768ca6; box-shadow: 0 0 0 4px #768ca619; border-radius: 50%; }
@@ -173,19 +169,12 @@ footer { padding: 8px 0 60px; }
   li { padding-left: 34px; }
   li::before { width: 24px; height: 24px; top: 1px; font-size: 13px; }
   li:not(:last-child)::after { left: 12px; top: 30px; }
-  .address-bar { padding-left: 9px; gap: 2px; }
-  .address-bar code { font-size: 12px; }
-  #copy { padding: 0 10px; }
-  #copy svg { width: 16px; }
   .picker, .actions .btn, #share { width: 100%; }
   .actions { gap: 8px; }
   .privacy-note { margin-top: 12px; }
   .faq-heading h2 { font-size: 21px; }
   .recorder-faq .qa summary { font-size: 16px; }
 }
-#copy[data-copied] { color: var(--ok); }
-#copy[data-copied] svg { display: none; }
-#copy[data-copied]::before { content: "✓"; font-size: 18px; }
 #share:not([hidden]) + .actions .btn {
   color: #0a58b5; background: #ffffffce; border-color: #fff;
   box-shadow: 0 8px 24px -15px #10346078;
@@ -198,23 +187,21 @@ footer { padding: 8px 0 60px; }
   #share:not([hidden]) + .actions #browser-name { display: none; }
   #share:not([hidden]) + .actions #short-name { display: inline; }
   #browsers { width: calc(100vw - 2 * var(--edge)); }
-  #copy { min-width: 44px; justify-content: center; }
 }
 @media (max-width: 359px) {
   #share:not([hidden]) + .actions .btn svg { display: none; }
   #choose, .picker select { font-size: 13px; padding: 0 8px; gap: 5px; }
 }
-@media (max-width: 380px) { #copy-text { position: absolute; clip-path: inset(50%); } }
 @media (forced-colors: active) { h1 span { -webkit-text-fill-color: currentColor; } }
 
 @media (prefers-color-scheme:dark) {
   .recorder-faq .qa, .recorder-faq .qa[open], .recorder-faq .qa:hover { background:var(--glass); border-color:var(--line) }
   .recorder-faq .qa[open] summary { color:var(--blue) }
-  .setup, #choose, #choose:hover, #choose[aria-expanded=true], #browsers, .address-bar {
+  .setup, #choose, #choose:hover, #choose[aria-expanded=true], #browsers {
     background:var(--glass); border-color:var(--line); color:var(--ink);
   }
-  #choose svg, .lead, .privacy-note, .privacy-note svg, .address-bar code, #browsers button { color:var(--ink2) }
-  .faq-heading a, #copy, #state[data-ready], #state[data-ready]::before { color:var(--blue) }
+  #choose svg, .lead, .privacy-note, .privacy-note svg, #browsers button { color:var(--ink2) }
+  .faq-heading a, #state[data-ready], #state[data-ready]::before { color:var(--blue) }
   #browsers button:hover, #browsers [aria-selected=true] { background:#274561; color:white }
   h1 span { background-image:linear-gradient(90deg,#82b9ff,#6fe2e2) }
 }

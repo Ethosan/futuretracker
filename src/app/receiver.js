@@ -12,7 +12,7 @@ import { guessSession } from "./sheets/trade.js";
 
 const OFF_KEY = "tj2_receive";
 const root = document.documentElement;
-export const receiver = { wanted: true, on: false, installed: "", pending: 0, last: "", note: "" };
+export const receiver = { wanted: true, on: false, delayed: false, installed: "", pending: 0, last: "", note: "" };
 const listeners = new Set();
 export const onReceiver = (fn) => listeners.add(fn);
 const tell = () => listeners.forEach((fn) => fn());
@@ -49,11 +49,12 @@ function claim() {
   }
   navigator.locks
     .request("floe-receiver", { ifAvailable: true }, (lock) => {
+      // A focus ping can race the initial claim before its callback runs.
+      if (receiver.on || !receiver.wanted || !ready()) return;
       if (!lock) {
         receiver.note = "Another Floe tab is taking trades.";
         return tell();
       }
-      if (!receiver.wanted || !ready()) return;
       receiver.note = "";
       receiver.on = true;
       root.dataset.tradeReceiver = "on";
@@ -71,8 +72,10 @@ export function checkExtension() {
   clearTimeout(timer);
   window.postMessage({ journalPing: ping }, location.origin);
   timer = setTimeout(() => {
-    ping = null;
+    // Keep accepting a late reply until the next probe replaces its token.
+    receiver.delayed = receiver.delayed || !!receiver.installed;
     receiver.installed = "";
+    receiver.pending = 0;
     tell();
   }, 4000);
 }
@@ -135,7 +138,6 @@ export async function receive(batch) {
   if (navigator.locks) await navigator.locks.request("floe-import", run);
   else await run();
   if (count) await refreshTrades();
-  receiver.last = new Date().toISOString();
   return { count, skipped: batch.length - items.length, indices, accounts: fresh.size };
 }
 
@@ -198,6 +200,7 @@ export function startReceiver({ toast } = {}) {
     if (ping && data.journalPong === ping && typeof data.version === "string") {
       clearTimeout(timer);
       ping = null;
+      receiver.delayed = false;
       receiver.installed = data.version;
       receiver.pending = Number.isSafeInteger(data.pending) ? data.pending : 0;
       claim();
@@ -214,6 +217,7 @@ export function startReceiver({ toast } = {}) {
     if (typeof token !== "string" || !Array.isArray(tradeBatch) || tradeBatch.length > 100) return;
     try {
       const r = await receive(tradeBatch);
+      if (r.indices.length) receiver.last = new Date().toISOString();
       if (r.count) toast?.(r.count === 1 ? "1 trade came in" : r.count + " trades came in");
       if (r.accounts) toast?.(r.accounts === 1 ? "Added 1 account from its name" : `Added ${r.accounts} accounts from their names`);
       receiver.note = r.skipped ? r.skipped + " rows weren't futures closes and stay in the extension." : "";
@@ -229,6 +233,10 @@ export function startReceiver({ toast } = {}) {
     if (e.key === "tj_config" || e.key === null) stop();
   });
   window.addEventListener("pagehide", stop);
+  window.addEventListener("focus", checkExtension);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkExtension();
+  });
   claim();
   checkExtension();
   setInterval(() => {

@@ -113,10 +113,28 @@ try {
   await p.goto(journal + "/extension");
   await p.locator("#state[data-ready]").waitFor();
   assert.ok(await p.locator("#next-step").isVisible());
+  const store = "https://chromewebstore.google.com/detail/floe-recorder-trading-jou/cjbkgacljfcpincgbaflipghafoiadkm";
+  assert.equal(await p.locator("#store").getAttribute("href"),store);
+  assert.equal(await p.locator("#trouble").isVisible(),false);
+  await p.locator("#browser").evaluate(select => {
+    select.value="edge";
+    select.dispatchEvent(new Event("change"));
+  });
+  assert.match(await p.locator("#install-tip").innerText(),/other stores/);
+  await p.evaluate(() => {
+    document.querySelector("#store").addEventListener("click",e=>e.preventDefault());
+    document.querySelector("#store").click();
+    window.dispatchEvent(new Event("focus"));
+  });
+  await p.waitForFunction(()=>performance.getEntriesByType("navigation")[0]?.type==="reload");
+  await p.locator("#state[data-ready]").waitFor();
   await snapshot(p,"install","main",false);
   await p.emulateMedia({colorScheme:"dark"});
   await snapshot(p,"install-dark","main",true);
-  await p.goto(journal + "/support?area=recorder#contact");
+  await p.goto(journal + "/support#extension");
+  await p.locator("#extension[open]").waitFor();
+  assert.equal(await p.locator("#extension a").first().getAttribute("href"),store);
+  await p.locator("#extension a[href*=recorder]").last().click();
   await p.locator("[data-search]").fill("missing trade");
   assert.ok(await p.locator("#missing-trades[open]").isVisible());
   await p.locator("[data-search]").fill("zzzznoresults");
@@ -177,13 +195,34 @@ try {
   await app.emulateMedia({colorScheme:"light"});
   await app.locator("html[data-look=frost]").waitFor();
   await app.locator("html[data-trade-receiver=on]").waitFor();
+  await app.evaluate(()=>location.hash="connections/TradeSystem");
+  await app.locator("[data-recorder] [data-state]").getByText("Connected",{exact:true}).waitFor();
+  assert.equal(await app.locator("[data-install]").isVisible(),false);
+  assert.equal(await app.locator("[data-recorder] li.done").count(),2);
+  assert.equal(await app.locator("[data-update]").isVisible(),false);
+  await app.evaluate(()=>new Promise(resolve=>{
+    function listen(e){
+      if(e.source===window && e.data?.journalPing){
+        window.removeEventListener("message",listen);
+        resolve();
+      }
+    }
+    window.addEventListener("message",listen);
+    window.dispatchEvent(new Event("focus"));
+  }));
+  assert.equal(await app.locator("[data-recorder] [data-note]").textContent(),"");
+  await app.screenshot({path:output+"/recorder-setup.png"});
   const trade = await ctx.newPage();
   await trade.goto(site);
   assert.ok(await popup.evaluate(origin => chrome.runtime.sendMessage({capture:{origin,name:"demo123"}}),site));
   await trade.reload();
   const saved = () => JSON.parse(localStorage.tj_trades || "[]");
-  await app.waitForFunction(() => JSON.parse(localStorage.tj_trades || "[]").length === 1);
-  assert.equal(Number((await app.evaluate(saved))[0].netPnl),-6.25);
+  // Wait for the journal's acknowledgement even when background timers are throttled.
+  await app.locator("[data-recorder] li.done").nth(2).waitFor({timeout:180000});
+  const firstDelivery=await app.evaluate(saved);
+  assert.equal(firstDelivery.length,1);
+  assert.equal(Number(firstDelivery[0].netPnl),-6.25);
+  assert.ok(!(await app.locator("[data-delivery]").innerText()).includes("None this session"));
   await popup.locator("#delivery[data-ready=true]").waitFor();
   await popup.waitForFunction(() => !document.querySelector("#activity").textContent.includes("None"));
   await popup.emulateMedia({colorScheme:"dark"});
