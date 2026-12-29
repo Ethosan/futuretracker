@@ -27,7 +27,13 @@
 .mentor-log p.mentor-user { margin-left:auto; border-radius:17px 4px 17px 17px; }
 .mentor form { margin:10px 0; }
 .mentor form input { min-width:0; flex:1; font-size:16px; }
-.mentor [data-remote] label { justify-content:flex-start; color:var(--text); cursor:pointer; min-height:42px; font-weight:600; }
-.mentor [data-remote] input { accent-color:var(--accent); width:20px; height:20px; }
+.pip-privacy { margin:12px 0; font-size:14px; line-height:1.5; }
+.pip-privacy summary { cursor:pointer; padding:10px 0; font-weight:650; }
+.pip-privacy p { margin:6px 0; color:var(--text2); }
+.pip-privacy a { text-decoration:underline; }
+.mentor .pip-privacy label { justify-content:flex-start; color:var(--text); cursor:pointer; min-height:44px; font-weight:600; }
+.mentor .pip-privacy input { flex:none; accent-color:var(--accent); width:20px; height:20px; }
+.mentor-log strong { display:block; margin-top:10px; font-size:14px; }
+.mentor-log strong:first-child { margin-top:0; }
 .mentor button:disabled { opacity:.6; }
 .mentor footer { line-height:1.45; }
