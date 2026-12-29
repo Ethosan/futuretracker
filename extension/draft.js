@@ -9,6 +9,17 @@ chrome.storage.onChanged?.addListener((changes, area) => {
   }
 });
 async function handle(message, sender) {
+  if(message?.floeGuide && sender.tab && sender.frameId===0 &&
+      /^https:\/\/(?:[\w-]+\.)*tradesystem\.io\//i.test(sender.url)){
+    const journals=Object.entries(await session.get(null)).filter(([key])=>key.startsWith("journal:"));
+    const ready=await Promise.all(journals.map(async ([,item])=>{
+      const status=await chrome.tabs.sendMessage(item.tab,"journalStatus").catch(()=>null);
+      return status==="Journal ready to receive"?item.tab:null;
+    }));
+    const tabs=ready.filter(Boolean);
+    if(tabs.length!==1)return {error:"Open one Floe journal with receiving enabled, then retry."};
+    return chrome.tabs.sendMessage(tabs[0],{floeGuide:message.floeGuide});
+  }
   if (message === "delivered" && isJournal(sender.url) && sender.tab) {
     await session.set({ lastDelivery: Date.now() });
     return true;

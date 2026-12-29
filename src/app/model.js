@@ -203,7 +203,9 @@ export function phaseOn(account, date) {
 
 export function currentPhase(a) {
   if (a.firm === "personal" || a.status === "live") return "live";
-  if (a.status === "funded" || a.fundedAt) return a.liveAt ? "live" : "funded";
+  // The chosen stage takes precedence over dates retained from an earlier stage.
+  if (a.status === "funded") return "funded";
+  if (!ACTIVE.has(a.status) && a.fundedAt) return a.liveAt ? "live" : "funded";
   return "eval";
 }
 

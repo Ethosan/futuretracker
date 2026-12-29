@@ -964,10 +964,25 @@ dialog.sheet { z-index: 40; }
 .plan-card span { font-size: 13px; color: var(--text2); }
 .plan-card span.saved { color: var(--accent); font-weight: 500; }
 .plan-card[aria-pressed="true"] { border-color: var(--accent); background: rgba(232, 241, 252, 0.95); }
-.rules-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.rs { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.85); color: var(--text); text-align: left; }
-.rs span { font-size: 12px; color: var(--text2); }
-.rs b { font-size: 15px; font-weight: 600; }
+.rule-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 10px; }
+.rule-head h2 { margin:0; font-size:18px; }
+.rule-head small,.account-ref { color:var(--text2); overflow-wrap:anywhere; font-size:13px; }
+.rule-head button { flex:none; min-height:44px; }
+.rules-sum { border:1px solid var(--line); border-radius:16px; background:var(--panel-solid); margin:8px 0 16px; overflow:hidden; }
+.limit-group { padding:0 16px; }
+.limit-group h4 { margin:0 -16px; padding:12px 16px; background:var(--fill); font-size:14px; font-weight:650; }
+.limit-line { border:0; background:transparent; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:center; gap:14px; padding:11px 0; color:var(--text); width:100%; font:inherit; font-size:14px; text-align:left; min-height:44px; overflow-wrap:anywhere; }
+.limit-line + .limit-line { border-top:1px solid var(--line); }
+.limit-line small { display:block; margin-top:3px; color:var(--text2); }
+.limit-line b { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+button.limit-line:hover { background:var(--accent-bg); }
+button.limit-line b,.rules-sum summary { color:var(--accent); }
+.rules-sum summary { padding:14px 16px; border-top:1px solid var(--line); cursor:pointer; font-size:14px; font-weight:600; }
+.limit-group .form-note, .rule-period, .account-move .form-note, [data-account-change]:not([hidden]), .account-editor .form-note { display:block; line-height:1.45; }
+.rule-period .link { padding:6px 0; }
+@media(max-width:380px){ .topbar.acc-top { gap:6px; } .topbar.acc-top h1 { font-size:22px; } }
+.limit-group .form-note { margin:0; padding:10px 0; }
+.rules-sum button:focus-visible { outline-offset:-2px; }
 .all-rules { margin-top: 12px; }
 .hero-v[data-len="m"] { font-size: 38px; }
 .hero-v[data-len="l"] { font-size: 32px; }
@@ -1348,7 +1363,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .ap-now { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--fill); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .ap-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ap-firm { font-size: 13px; color: var(--text2); }
-.ap-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-name { font-size: 16px; font-weight: 600; overflow-wrap:anywhere; }
+.ap-rt small,.ap-main small { color:var(--text2); overflow-wrap:anywhere; }
+.ap-rt { min-width:0; }
 .ap-change { font-size: 14px; font-weight: 600; color: var(--link, var(--accent)); }
 .ap-now[aria-expanded="true"] .ap-change { visibility: hidden; }
 .ap-steps { margin-top: 10px; padding: 12px 14px 6px; border-radius: 16px; border: 1px solid var(--line); background: var(--fill); }

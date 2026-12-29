@@ -1,0 +1,33 @@
+.mentor.card { max-width: 720px; margin: 16px auto 90px; padding: clamp(14px, 3vw, 26px); }
+.mentor header, .mentor form, .mentor label { display:flex; gap:12px; align-items:center; }
+.mentor header { margin-bottom:14px; }
+.mentor h2 { font-size:23px; letter-spacing:-.03em; margin:0; }
+.mentor header p, .mentor footer, .mentor label, .mentor-prefs summary span { font-size:13px; color:var(--text2); margin:4px 0; font-weight:500; }
+.mentor label { justify-content:space-between; }
+.mentor select { max-width:64%; padding:9px; border-radius:10px; background:var(--panel-2); color:var(--text); border:1px solid var(--line); }
+.mentor .seal { width:74px; flex:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .mentor .seal { animation:pip-hello .65s ease-out; transform-origin:50% 85%; }
+  @keyframes pip-hello { 30% { transform:rotate(-9deg); } 65% { transform:rotate(5deg); } }
+}
+.mentor-prefs { background:var(--panel); border-radius:14px; padding:0 16px; }
+.mentor .mentor-prefs { background:transparent; border-block:1px solid var(--line); border-radius:0; margin:12px 0; padding:0; }
+.mentor-prefs summary { padding:14px 0; font-size:15px; font-weight:650; cursor:pointer; }
+.mentor-prefs summary span { display:inline-block; margin-left:6px; }
+.mentor-prefs fieldset { border:0; margin:0; padding:0 0 12px; min-width:0; }
+.mentor-prefs legend { font-size:14px; font-weight:600; margin-bottom:6px; }
+.mentor-prefs button, .mentor-prompts button { background:var(--panel-solid); color:var(--text); border:1px solid var(--fill2); border-radius:14px; padding:9px 12px; min-height:42px; font-size:14px; font-weight:600; margin:0 4px 6px 0; }
+.mentor-prefs button:hover, .mentor-prompts button:hover { border-color:var(--accent); }
+.mentor-prefs button[aria-pressed=true], .mentor-log p.mentor-user { background:var(--button); color:white; }
+.mentor-prefs button[aria-pressed=true]::before { content:"✓ "; }
+.mentor-prefs button:disabled { opacity:.7; }
+.mentor-prefs .link { display:inline-block; margin-bottom:16px; }
+.mentor-log { max-height: min(33vh,320px); overflow:auto; margin:16px 0; }
+.mentor-log p { width:fit-content; max-width:92%; padding:12px 16px; font-size:16px; line-height:1.5; background:var(--accent-bg); border-radius:4px 17px 17px; margin:0 0 10px; overflow-wrap:anywhere; }
+.mentor-log p.mentor-user { margin-left:auto; border-radius:17px 4px 17px 17px; }
+.mentor form { margin:10px 0; }
+.mentor form input { min-width:0; flex:1; font-size:16px; }
+.mentor [data-remote] label { justify-content:flex-start; color:var(--text); cursor:pointer; min-height:42px; font-weight:600; }
+.mentor [data-remote] input { accent-color:var(--accent); width:20px; height:20px; }
+.mentor button:disabled { opacity:.6; }
+.mentor footer { line-height:1.45; }

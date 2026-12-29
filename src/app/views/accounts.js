@@ -1,10 +1,11 @@
+import { ruleSummary } from "../rule-summary.js";
 import { captureBanner, cycleJournal,mountBoard } from "./briefing.js";
 import { shareResults } from "../sheets/results.js";
 import { accountSources } from "../ruleSources.js";
 // Accounts list and the account page.
 import { app, accountById, txnsFor, saveRecords, saveTrades, syncStatus } from "../store.js";
 import { smartConfig, sizeLimit } from "../smart.js";
-import { accountMetrics, accountName, nameParts, STATUS, ACTIVE, cashSummary, INCOME, currentPhase, shortSize, moneyByFirm, ruleWarnings } from "../model.js";
+import { accountMetrics, accountName, nameParts, STATUS, ACTIVE, cashSummary, INCOME, phaseStart, shortSize, moneyByFirm, ruleWarnings } from "../model.js";
 import { isoDate } from "../../format.js";
 import { esc, usd0, cls, icon, niceDate, pct, openSheet, toast, seg, bindSeg, segValue, money, rings, info } from "../ui.js";
 import { tradeRow, banners } from "./journal.js";
@@ -51,7 +52,7 @@ function rowDetail(a, m, s) {
   } else lines.push(["Today", money(m.todayPnl, { sign: true })]);
   const main = s.group === "payout" ? `<button type="button" class="btn good" data-payout="${esc(a.id)}">Request payout</button>` : `<button type="button" class="btn primary" data-log="${esc(a.label)}">Log a trade</button>`;
   return `<dl class="rd">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd>`).join("")}</dl>
-    <div class="rd-act">${main}<a class="btn" href="#account/${esc(a.id)}">See rules</a></div>`;
+    <div class="rd-act">${main}<a class="btn" href="#account/${esc(a.id)}">See rules</a><button type="button" class="btn" data-edit-account="${esc(a.id)}">Edit account</button></div>`;
 }
 
 export function renderAccounts(root) {
@@ -89,7 +90,7 @@ export function renderAccounts(root) {
       if (filter === "eval" && !isEval(a)) return false;
       if (filter === "funded" && !isFunded(a)) return false;
       if (!q) return true;
-      const hay = [accountName(a), firmOf(a), a.firmName, a.label, a.nickname, a.size ? shortSize(a.size) : "", phaseWord(a), accountTag(a)].join(" ").toLowerCase();
+      const hay = [accountName(a), firmOf(a), a.firmName, a.planName, a.label, a.nickname, a.size ? shortSize(a.size) : "", phaseWord(a), accountTag(a)].join(" ").toLowerCase();
       return q.split(/\s+/).every((w) => hay.includes(w));
     });
     mountBoard(root.querySelector("[data-board-host]"),shown,app.hideMoney);
@@ -157,6 +158,8 @@ export function renderAccounts(root) {
       });
       return;
     }
+    const edit = e.target.closest("[data-edit-account]")?.dataset.editAccount;
+    if(edit) return openAccountSheet(accountById(edit), () => { location.hash="#account/"+edit; });
     const log = e.target.closest("[data-log]")?.dataset.log;
     if (log != null) return openTradeSheet(null, { account: log });
     const pay = e.target.closest("[data-payout]")?.dataset.payout;
@@ -185,6 +188,8 @@ export function renderAccount(root, id) {
   const r = m.rules;
   const txns = txnsFor(a.id);
   const allTrades = app.allTrades.filter((t) => t.account === a.label).sort((x, y) => (y.date + (y.entryTime || "")).localeCompare(x.date + (x.entryTime || "")));
+  const from = phaseStart(a);
+  const earlier = from ? allTrades.filter(t=>!t._bt && t.date < from).length : 0;
   const cash = cashSummary(app.txns, [a]);
   const rg = accountRings(a, m);
   const ringItems = [];
@@ -233,12 +238,15 @@ export function renderAccount(root, id) {
       const why = `One full stop is about ${money(z.risk)} a contract, from your ${z.from === "stops" ? "logged stops" : "usual losses"} on ${z.instrument}. Today's room is ${money(z.budget)}${z.capped ? `, and the firm allows ${z.cap}` : ""}.`;
       return `<div class="size-line"><b>${z.n ? `Up to ${z.n} ${esc(z.instrument)} today` : "No room left today"}</b>${info(why)}</div>`;
     })()}
+    ${a.firm!=="personal" && a.firm!=="paper" ? `<div class="rule-head"><div><h2>Account rules</h2><small>${esc([a.planName,a.size?shortSize(a.size):"",a.label.split("|").at(-1).trim()].filter(Boolean).join(" · "))}</small></div><button class="link" data-edit-rules>Edit rules</button></div>
+    ${ruleSummary(a,{activeRules:r,hideMoney:app.hideMoney})}`:""}
+    ${earlier ? `<p class="form-note rule-period">This balance starts ${esc(niceDate(from))}. ${earlier} earlier ${earlier===1?"trade is":"trades are"} outside this period. <button class="link" data-check-dates>Check dates</button></p>` : ""}
     ${captureBanner()}
     ${guardPanel(a,m,app.hideMoney)}
     ${cycleJournal(a,m,txns,app.hideMoney,app.trades)}
     ${!app.hideMoney && m.history.length>1 && (m.floor==null || ["personal","paper"].includes(a.firm) || a.status==="pending") ? `<div class="card chart-card"><div class="chart-box"><canvas data-chart></canvas></div></div>` : ""}
     ${accountSources(a)}
-    ${ringItems.length ? `<div class="ring-row">${ringItems.map((x) => `<div class="rr">${rings([{ v: x.v, tone: x.tone }], 64)}<b class="num">${esc(x.text)}</b><span>${esc(x.label)}${info(x.note)}</span></div>`).join("")}</div>` : a.firm !== "personal" ? `<div class="banner" style="margin-top:12px"><div class="grow">No rules yet</div><button class="btn small" data-edit>Add rules</button></div>` : ""}
+    ${ringItems.length ? `<div class="ring-row">${ringItems.map((x) => `<div class="rr">${rings([{ v: x.v, tone: x.tone }], 64)}<b class="num">${esc(x.text)}</b><span>${esc(x.label)}${info(x.note)}</span></div>`).join("")}</div>` : ""}
     <details class="fold"><summary><span>Money</span><span class="num">In ${money(cash.received)} · Out ${money(cash.spent)} · <b class="${cls(cash.net)}">${money(cash.net, { sign: true })}</b></span></summary>
       <div class="row" style="gap:8px;margin:4px 2px 10px"><button class="btn small" data-add-txn="Payout">Add payout</button><button class="btn small" data-add-txn="Reset fee">Add fee</button></div>
       ${txns.length ? `<div class="list">${txns
@@ -251,15 +259,9 @@ export function renderAccount(root, id) {
         <dt>Price paid</dt><dd>${a.cost != null ? usd0(a.cost) : "—"}${a.fundedBy ? ` · ${esc(a.fundedBy)}` : ""}</dd>
         ${dates.map(([k, d]) => `<dt>${esc(k)}</dt><dd>${esc(niceDate(d))}</dd>`).join("")}${lifeDays != null ? `<dt>Duration</dt><dd>${lifeDays} days</dd>` : ""}
       </dl></div>
-      ${a.firm !== "personal" ? `<div class="card"><dl class="kv">
-        <dt>Stage</dt><dd>${{ eval: "Evaluation", funded: "Funded", live: "Live" }[currentPhase(a)]}</dd>
-        ${row("Start balance", r.start != null && usd0(r.start))}${row("Profit target", r.target && usd0(r.target))}${row("Max drawdown", r.dd && `${usd0(r.dd)} ${labelDd(r.ddType).toLowerCase()}`)}
-        ${row("Stops trailing at", r.lockFloor && usd0(r.lockFloor))}${row("Daily loss limit", r.dll && usd0(r.dll))}${row("Consistency", r.consistency && r.consistency + "%")}
-        ${row("Minimum days", r.minDays)}${row("Max size", r.maxContracts)}${row("Profit split", r.split)}${row("Min payout", r.minPayout && usd0(r.minPayout))}${row("Payout cap", r.payoutCap && usd0(r.payoutCap))}
-      </dl></div>` : ""}
       ${a.notes ? `<div class="card" style="white-space:pre-wrap">${esc(a.notes)}</div>` : ""}
     </details>
-    <div class="h-head"><h2>Trades</h2><span class="row" style="gap:14px">${allTrades.length > 1 ? `<button class="link" data-move>Move</button>` : ""}${allTrades.length > 5 ? `<button class="link" data-all-trades>All ${allTrades.length}</button>` : ""}</span></div>
+    <div class="h-head"><h2>Trades</h2><span class="row" style="gap:14px">${allTrades.length ? `<button class="link" data-move>Move trades</button>` : ""}${allTrades.length > 5 ? `<button class="link" data-all-trades>All ${allTrades.length}</button>` : ""}</span></div>
     ${allTrades.length ? `<div class="list" data-trade-list>${allTrades.slice(0, 5).map(tradeRow).join("")}</div>` : `<div class="empty"><p>No trades yet</p></div>`}
   `;
   bindGuard(root,m);
@@ -267,7 +269,13 @@ export function renderAccount(root, id) {
   if(chart) lineChart(chart,m.history.map(d=>d.date),m.history.map(d=>d.balance),null);
   root.onclick = async (e) => {
     if (e.target.closest("[data-results]")) shareResults({ account: a.label, backtest: a.firm === "paper" });
-    if (e.target.closest("[data-edit]")) openAccountSheet(a, () => {});
+    if (e.target.closest("[data-edit],[data-edit-rules]")) openAccountSheet(a, () => {});
+    if (e.target.closest("[data-check-dates]")) {
+      const editor=openAccountSheet(a,()=>{});
+      const field=editor.querySelector("#ac-"+({funded:"fundedAt",live:"liveAt"}[m.phase] || "activatedAt"));
+      field?.focus();
+      field?.scrollIntoView({block:"center"});
+    }
     if (e.target.closest("[data-mark]")) openMarkSheet(a);
     if (e.target.closest("[data-pin]")) {
       await saveRecords([{ ...a, pinned: !a.pinned }]);
@@ -326,7 +334,7 @@ export function renderAccount(root, id) {
   };
 }
 
-const row = (k, v) => (v ? `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>` : "");
+
 const labelDd = (t) => ({ eod: "End of day trailing", intraday: "Intraday trailing", static: "Static" })[t] || "Trailing";
 const meter = (label, value, frac, tone, note = "") =>
   `<div class="meter"><div class="row between"><span>${esc(label)}</span><span class="num muted">${esc(value)}</span></div><div class="bar ${tone}"><i style="width:${(Math.max(0, Math.min(1, frac)) * 100).toFixed(1)}%"></i></div>${note ? `<div class="tiny faint">${esc(note)}</div>` : ""}</div>`;
@@ -336,10 +344,11 @@ function openMoveSheet(a, trades) {
   const dates = trades.map((t) => t.date).sort();
   const others = app.accounts.filter((x) => x.id !== a.id);
   const body = document.createElement("form");
+  body.className="account-move";
   body.innerHTML = `
-    <p class="form-note" style="margin-top:14px">Moves trades from ${esc(accountName(a))} to another account. Useful when old trades were all logged as “Prop”.</p>
+    <p class="form-note" style="margin-top:14px">Choose a destination for trades from ${esc(accountName(a))}. The original account, fees and payouts stay in place.</p>
     <div class="form-group">
-      <div class="field"><label for="mv-to">Move to</label><select id="mv-to" name="to">${others.map((x) => `<option value="${esc(x.id)}">${esc(accountName(x))} · ${esc(x.label)}</option>`).join("")}</select></div>
+      <div class="field"><label for="mv-to">Move to</label><select id="mv-to" name="to"><option value="">Choose account</option>${others.map((x) => `<option value="${esc(x.id)}">${esc(accountName(x))} · ${esc(x.label)}</option>`).join("")}</select></div>
       <div class="field"><label for="mv-from">From</label><input id="mv-from" type="date" name="from" value="${dates[0] || ""}"></div>
       <div class="field"><label for="mv-until">Until</label><input id="mv-until" type="date" name="until" value="${dates.at(-1) || ""}"></div>
     </div>
@@ -362,7 +371,11 @@ function openMoveSheet(a, trades) {
     onDone: async () => {
       const to = accountById(body.elements.to.value);
       const list = pick();
-      if (!to || !list.length) return false;
+      if (!to || !list.length) {
+        body.querySelector("[data-count]").textContent=to?"No trades match this selection.":"Choose the destination account.";
+        if(!to)body.elements.to.focus();
+        return false;
+      }
       await saveTrades(list.map((t) => ({ ...t, account: to.label })));
       toast(`${list.length} trades moved to ${accountName(to)}`);
     },

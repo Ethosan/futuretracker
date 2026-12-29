@@ -19,6 +19,7 @@ import { restorableRecords, MAX_BACKUP_BYTES } from "../model.js";
 import { app, saveRecords, removeRecord, syncStatus, loadAll, saveTrades } from "../store.js";
 import { signalNames, cleanSignal, renameOnTrades } from "../signals.js";
 import { smartConfig } from "../smart.js";
+import { identity, bindIdentity } from "./mentor.js";
 import { FIRM_PRESETS, PRESETS_CHECKED } from "../presets.js";
 import { tradesToCsv } from "../../csv.js";
 import { tradeToRow } from "../../trade.js";
@@ -80,6 +81,8 @@ export function renderSettings(root, arg) {
   const sigs = signalNames(app.settings);
   root.innerHTML = `
     <div class="topbar"><div><h1>Settings</h1></div></div>
+    <div class="group-label">Identity</div>
+    ${identity()}
     ${lookPicker()}
     ${backdropPicker()}
     <div data-sandbox-billing hidden></div>
@@ -169,6 +172,7 @@ export function renderSettings(root, arg) {
       <div class="item"><img src="/icon.svg" width="36" height="36" alt="" style="border-radius:9px;flex:none"><div class="grow"><div class="title">Version</div></div><span class="meta">${esc(typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "")}</span></div>
     </div>
   `;
+  bindIdentity(root);
   root.onchange = async (e) => {
     if (e.target.matches?.("[data-bg-photo]")) {
       const file = e.target.files?.[0];
