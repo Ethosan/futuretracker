@@ -1,3 +1,4 @@
+import { recorderStore, publishedRecorder, recorderUpdate } from "../recorder-release.js";
 import { setupExecution } from "./execution.js";
 import {updateCapture} from "../capture-health.js";
 import { getStore } from "../../state.js";
@@ -70,10 +71,46 @@ async function poll(job){
 setInterval(()=>{for(const j of jobs)poll(j)},60000);
 addEventListener("pagehide",()=>{jobs.clear();reportHealth()});
 function recorderStatus(){
-  const el=document.querySelector("[data-recorder]");
-  if(el)el.textContent=receiver.installed?"Recorder "+receiver.installed+" · "+(receiver.on?"Receiving":"Paused")+" · "+receiver.pending+" waiting":"Recorder not detected in this tab.";
+  const box=document.querySelector("[data-recorder]");
+  if(!box)return;
+  const {installed,on,wanted,pending,last,note}=receiver;
+  const connected=Boolean(installed);
+  const status=connected ? (on ? "Connected" : "Paused") : "Not detected";
+  const time=last ? new Date(last).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "None this session";
+  box.querySelector("[data-state]").textContent=status+(recorderUpdate(installed) ? " · Update available" : "");
+  box.querySelector("[data-delivery]").textContent=connected
+    ? "Version "+installed+" · "+pending+" waiting · Last delivery: "+time
+    : "Already installed? Refresh this tab after saving any edits.";
+  box.querySelector("[data-note]").textContent=note;
+  box.querySelector("[data-install]").hidden=connected;
+  box.querySelector("[data-update]").hidden=!recorderUpdate(installed);
+  box.querySelector('[data-do="enable"]').hidden=wanted;
+  const steps=box.querySelectorAll("li");
+  [connected,connected && on,Boolean(last)].forEach((done,i)=>{
+    steps[i].classList.toggle("done",done);
+    steps[i].querySelector("span").textContent=done ? "Done" : String(i+1);
+  });
 }
 onReceiver(recorderStatus);
+
+function recorderPanel(){
+  if(app.demo)return "";
+  return `<details class="cx-recorder" data-recorder>
+    <summary>Floe Recorder <span data-state></span></summary>
+    <p data-delivery role="status"></p><p data-note></p>
+    <p data-update hidden>Version ${publishedRecorder} is available. Chrome updates store installs automatically. <a href="${recorderStore}" target="_blank" rel="noopener">View release</a></p>
+    <ol>
+      <li><span></span>Install Recorder in this desktop browser profile.</li>
+      <li><span></span>Enable receiving and keep this journal open.</li>
+      <li><span></span>Send a trade from Recorder. Review a report or start authorized TradeSystem capture.</li>
+    </ol>
+    <div class="cx-row">
+      <a class="cx-btn primary" data-install href="/extension" target="_blank" rel="noopener">Get Recorder</a>
+      ${button("enable","Receive trades")}${button("check","Check again")}
+    </div>
+    <p><a href="/support#extension" target="_blank" rel="noopener">Troubleshoot Recorder</a> · <a href="/support?area=recorder#contact" target="_blank" rel="noopener">Report a bug</a></p>
+  </details>`;
+}
 
 // Past trades, pasted or from files. The ids (ts-*) are the ones setupHistory works with on both layouts.
 const pastTrades=`<section id="source-ts" class="cx-history"><h2>Past trades</h2>
@@ -98,6 +135,7 @@ export function renderConnections(root,arg){
   const direct=live && !app.demo;
   root.innerHTML=`<div class="connections ${arg?"cx-detail":""}">
     <div class="topbar"><div><h1>Connections</h1></div><a class="chip" href="#trades">Trades</a></div>
+    ${recorderPanel()}
     <div data-activity aria-live="polite"></div>
     <div class="cx-grid"><nav aria-label="Trading platforms"><h2>Choose a platform</h2>
     ${Object.entries(sources).map(([id,[initials,method]])=>`<a href="#connections/${id}" ${id===selected?'aria-current="true"':""}>${platformBadge(id,initials)}<span>${labels[id]}<small>${id==="Closed"?"Closed trades or executions":method}</small></span>${icon("chev")}</a>`).join("")}
@@ -106,7 +144,7 @@ export function renderConnections(root,arg){
     <h2>${labels[selected]}</h2><p>${hint}</p>
     ${selected==="TradingView"?link("Tradovate","I trade through Tradovate"):""}
     <div data-broker></div>
-    ${selected==="TradeSystem"?`<form data-execution></form>${pastTrades}<h2>Automatic capture</h2><p>Use Recorder only with TradeSystem authorization. Keep this journal open.</p><p data-recorder></p><div class="cx-row"><a class="cx-btn primary" href="/extension">Get Recorder</a>${button("check","Check again")}${!receiver.wanted?button("enable","Receive trades"):""}</div>`:`
+    ${selected==="TradeSystem"?`<form data-execution></form>${pastTrades}<h2>Automatic capture</h2><p>Use Recorder only with TradeSystem authorization. Keep this journal open.</p>`:`
     <form data-file>
     <label class="cx-drop">${icon("trades")} <strong data-filename>Choose a report</strong><small>CSV or TSV · One account · Up to 5 MB</small><input type="file" accept=".csv,.tsv,.txt" required></label>
     <div data-format class="cx-row"></div>
@@ -114,7 +152,7 @@ export function renderConnections(root,arg){
     <label>Report time zone<input name="zone" list="cx-zones" required placeholder="Choose a zone" value="${selected==="TradingView"?esc(device):""}" ${selected==="TradingView"?"readonly":""}></label></div>
     <datalist id="cx-zones">${[...new Set([device,"UTC","America/Chicago","America/New_York",...Intl.supportedValuesOf?.("timeZone")||[]])].map(z=>'<option value="'+esc(z)+'"></option>').join("")}</datalist>
     <button class="cx-btn primary">Preview trades</button></form>
-    <p>Files stay in your browser. Only confirmed trades go to your journal. <a href="/extension">Watch a folder with Recorder</a></p>`}
+    <p>Files stay in your browser. Only confirmed trades go to your journal. <a href="/extension" target="_blank" rel="noopener">Watch a folder with Recorder</a></p>`}
     <div data-message role="status"></div><div data-review></div>
     </article></div></div>`;
   const $=s=>root.querySelector(s);
@@ -130,6 +168,7 @@ export function renderConnections(root,arg){
   };
   activity();
   recorderStatus();
+  if(selected==="TradeSystem" && !app.demo) $("[data-recorder]").open=true;
   click("check",()=>checkExtension());
   click("enable",()=>{setReceiving(true);checkExtension()});
   function preview({pairs,skipped=0,duplicates=0,issues=[]},job){

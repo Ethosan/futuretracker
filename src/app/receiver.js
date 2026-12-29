@@ -49,11 +49,12 @@ function claim() {
   }
   navigator.locks
     .request("floe-receiver", { ifAvailable: true }, (lock) => {
+      // A focus ping can race the initial claim before its callback runs.
+      if (receiver.on || !receiver.wanted || !ready()) return;
       if (!lock) {
         receiver.note = "Another Floe tab is taking trades.";
         return tell();
       }
-      if (!receiver.wanted || !ready()) return;
       receiver.note = "";
       receiver.on = true;
       root.dataset.tradeReceiver = "on";
@@ -73,6 +74,7 @@ export function checkExtension() {
   timer = setTimeout(() => {
     ping = null;
     receiver.installed = "";
+    receiver.pending = 0;
     tell();
   }, 4000);
 }
@@ -135,7 +137,6 @@ export async function receive(batch) {
   if (navigator.locks) await navigator.locks.request("floe-import", run);
   else await run();
   if (count) await refreshTrades();
-  receiver.last = new Date().toISOString();
   return { count, skipped: batch.length - items.length, indices, accounts: fresh.size };
 }
 
@@ -214,6 +215,7 @@ export function startReceiver({ toast } = {}) {
     if (typeof token !== "string" || !Array.isArray(tradeBatch) || tradeBatch.length > 100) return;
     try {
       const r = await receive(tradeBatch);
+      if (r.indices.length) receiver.last = new Date().toISOString();
       if (r.count) toast?.(r.count === 1 ? "1 trade came in" : r.count + " trades came in");
       if (r.accounts) toast?.(r.accounts === 1 ? "Added 1 account from its name" : `Added ${r.accounts} accounts from their names`);
       receiver.note = r.skipped ? r.skipped + " rows weren't futures closes and stay in the extension." : "";
@@ -229,6 +231,10 @@ export function startReceiver({ toast } = {}) {
     if (e.key === "tj_config" || e.key === null) stop();
   });
   window.addEventListener("pagehide", stop);
+  window.addEventListener("focus", checkExtension);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkExtension();
+  });
   claim();
   checkExtension();
   setInterval(() => {

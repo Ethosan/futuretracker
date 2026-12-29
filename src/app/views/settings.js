@@ -1,3 +1,4 @@
+import { recorderUpdate, publishedRecorder } from "../recorder-release.js";
 import { fundedGuide, ruleLinks } from "../ruleSources.js";
 // One row per firm you have accounts with: tap to pick its icon design.
 function firmIcons() {
@@ -59,6 +60,7 @@ function receiverText() {
   const parts = ["Extension " + receiver.installed, receiver.on ? "on" : "waiting"];
   if (receiver.pending) parts.push(receiver.pending + " waiting to come in");
   if (receiver.last) parts.push("last at " + new Date(receiver.last).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  if (recorderUpdate(receiver.installed)) parts.push("Update available: " + publishedRecorder);
   return parts.join(" · ");
 }
 let watching = false;
@@ -74,6 +76,8 @@ export function renderSettings(root, arg) {
     onReceiver(() => {
       const el = document.querySelector("[data-receive]")?.closest(".item")?.querySelector(".meta");
       if (el) el.textContent = receiverText();
+      const link = document.querySelector("[data-recorder-link]");
+      if (link) link.textContent = receiver.installed ? "Recorder help and updates" : "Set up Floe Recorder";
     });
   }
   const s = syncStatus();
@@ -138,7 +142,7 @@ export function renderSettings(root, arg) {
     <div class="list">
       <div class="item"><div class="grow"><div class="title">Take trades from the extension</div><div class="meta">${esc(receiverText())}</div></div>
         <input type="checkbox" class="toggle" data-receive aria-label="Take trades from the extension" ${receiver.wanted ? "checked" : ""} ${app.demo ? "disabled" : ""}></div>
-      <a class="item" href="https://floejournal.com/extension" target="_blank" rel="noopener"><div class="grow"><div class="title">Set up Floe Recorder</div><div class="meta">Chrome Web Store, connection check and support</div></div>${icon("chev", 'class="chev"')}</a>
+      <a class="item" href="https://floejournal.com/extension" target="_blank" rel="noopener"><div class="grow"><div class="title" data-recorder-link>${receiver.installed ? "Recorder help and updates" : "Set up Floe Recorder"}</div><div class="meta">Chrome Web Store, connection check and support</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="#connections"><div class="grow"><div class="title">Connections</div></div>${icon("chev", 'class="chev"')}</a>
       <a class="item" href="/classic.html#heatmap"><div class="grow"><div class="title">Classic view</div></div>${icon("chev", 'class="chev"')}</a>
     </div>

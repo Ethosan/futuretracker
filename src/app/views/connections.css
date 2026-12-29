@@ -53,3 +53,13 @@
 .cx-history progress {width:100%}
 .cx-history summary {cursor:pointer;font-size:14px;font-weight:600;padding:12px 0}
 .cx-history pre {overflow-x:auto;font:13px var(--mono);margin:0 0 14px}
+
+.cx-recorder {margin:0 0 20px;padding:0 18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.cx-recorder summary {cursor:pointer;font-weight:600;padding:15px 0}
+.cx-recorder summary span {color:var(--accent);font-size:14px}
+.cx-recorder [hidden],.cx-recorder p:empty {display:none}
+.cx-recorder p a {color:var(--accent);font-weight:600}
+.cx-recorder ol {list-style:none;padding:0;font-size:14px;line-height:1.5}
+.cx-recorder li {display:flex;align-items:baseline;gap:12px;margin:10px 0}
+.cx-recorder li span {flex:0 0 44px;text-align:center;font:600 12px var(--mono);color:var(--text2)}
+.cx-recorder .done span {color:var(--accent)}

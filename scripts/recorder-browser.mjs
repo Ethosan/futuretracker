@@ -195,6 +195,23 @@ try {
   await app.emulateMedia({colorScheme:"light"});
   await app.locator("html[data-look=frost]").waitFor();
   await app.locator("html[data-trade-receiver=on]").waitFor();
+  await app.evaluate(()=>location.hash="connections/TradeSystem");
+  await app.locator("[data-recorder] [data-state]").getByText("Connected",{exact:true}).waitFor();
+  assert.equal(await app.locator("[data-install]").isVisible(),false);
+  assert.equal(await app.locator("[data-recorder] li.done").count(),2);
+  assert.equal(await app.locator("[data-update]").isVisible(),false);
+  await app.evaluate(()=>new Promise(resolve=>{
+    function listen(e){
+      if(e.source===window && e.data?.journalPing){
+        window.removeEventListener("message",listen);
+        resolve();
+      }
+    }
+    window.addEventListener("message",listen);
+    window.dispatchEvent(new Event("focus"));
+  }));
+  assert.equal(await app.locator("[data-recorder] [data-note]").textContent(),"");
+  await app.screenshot({path:output+"/recorder-setup.png"});
   const trade = await ctx.newPage();
   await trade.goto(site);
   assert.ok(await popup.evaluate(origin => chrome.runtime.sendMessage({capture:{origin,name:"demo123"}}),site));
@@ -202,6 +219,8 @@ try {
   const saved = () => JSON.parse(localStorage.tj_trades || "[]");
   await app.waitForFunction(() => JSON.parse(localStorage.tj_trades || "[]").length === 1);
   assert.equal(Number((await app.evaluate(saved))[0].netPnl),-6.25);
+  await app.locator("[data-recorder] li.done").nth(2).waitFor();
+  assert.ok(!(await app.locator("[data-delivery]").innerText()).includes("None this session"));
   await popup.locator("#delivery[data-ready=true]").waitFor();
   await popup.waitForFunction(() => !document.querySelector("#activity").textContent.includes("None"));
   await popup.emulateMedia({colorScheme:"dark"});
