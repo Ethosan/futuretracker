@@ -73,7 +73,7 @@ export function openTradeSheet(existing = null, preset = {}) {
   try {
     recent = JSON.parse(localStorage.getItem("tj2_last") || "{}");
   } catch {}
-  const tradable = app.accounts.filter((a) => ACTIVE.has(a.status) || a.label === t?.account);
+  const tradable = app.accounts.filter((a) => t || ACTIVE.has(a.status));
   const account = t?.account ?? preset.account ?? (tradable.some((a) => a.label === recent.account) ? recent.account : tradable[0]?.label || "Live");
   // A trade read from a screenshot arrives as preset.fill; it fills the form, and you check it before saving.
   const fill = preset.fill || null;
@@ -118,6 +118,7 @@ export function openTradeSheet(existing = null, preset = {}) {
     ${t ? "" : '<button type="button" class="cx-btn block" data-paste-trade>Paste TradeSystem trades</button>'}
     <div class="seg kind-seg" data-seg="kind"><button type="button" data-v="live" aria-pressed="${!isBt}">Live</button><button type="button" data-v="bt" aria-pressed="${isBt}">Backtest</button></div>
     ${accountPicker(pickAccounts, account)}
+    ${t ? '<p class="form-note" data-account-change role="status" hidden></p>' : ""}
     <div class="row sheet-links"><button type="button" class="link small" data-new-acct>+ New account</button>${t ? "" : `<label class="link small scan-btn"><input type="file" accept="image/*" data-scan hidden>Read a screenshot</label>`}</div>
     <div class="scan-progress" data-scan-progress hidden><span></span><b>Reading the screenshot</b></div>
     <div class="trade-side"><select aria-label="Instrument" name="instrument">${instruments.map(v=>'<option'+(v===instrument?" selected":"")+'>'+esc(v)+'</option>').join("")}</select>
@@ -192,7 +193,14 @@ export function openTradeSheet(existing = null, preset = {}) {
     ${t ? `<button type="button" class="btn block danger" style="margin-top:20px" data-delete>Delete trade</button>` : ""}
   `;
   bindChips(body);
-  bindAccountPicker(body, pickAccounts, update);
+  bindAccountPicker(body, pickAccounts, value => {
+    if(t){
+      const note=$("[data-account-change]",body);
+      note.hidden=value===t.account;
+      note.textContent="Save to move this trade from "+t.account+" to "+value+".";
+    }
+    update();
+  });
   bindSeg(body, () => update());
   const f = (n) => body.elements[n];
   let pnlMode = pnlOnly;

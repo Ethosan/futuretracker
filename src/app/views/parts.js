@@ -113,7 +113,7 @@ export function stateRow(a, m, s = accountState(a, m)) {
 
 // Accounts row: size, number and phase, status line, balance on the right.
 export function folderRow(a, m, s = accountState(a, m), { button = false, open = false, mark = false } = {}) {
-  const size = a.size ? shortSize(a.size) : shortName(a);
+  const size = [a.nickname, a.size ? shortSize(a.size) : "", a.planName].filter(Boolean).join(" · ") || shortName(a);
   const tag = button ? `button type="button" class="f-row" data-row="${esc(a.id)}" aria-expanded="${open}"` : `a class="f-row" href="#account/${esc(a.id)}"`;
   return `<${tag}>${frostRings(a, m, 40)}${level(m)}
     <span class="f-main"><span class="f-title wraps">${mark || ownMark(a) ? accMark(a, 18) : ""}${esc(size)} <span class="f-tag">${esc([accountTag(a), phaseWord(a)].filter(Boolean).join(", "))}</span></span><span class="f-line ${s.tone}">${esc(s.line)}</span></span>

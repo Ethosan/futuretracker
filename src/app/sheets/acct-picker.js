@@ -7,11 +7,11 @@ import { esc, $, $$ } from "../ui.js";
 
 const nowLine = (firm, row, value) => {
   const mark = row ? markTile(markFor(row.a, app.logos), 32) : markTile(firmMark("other", app.logos), 32);
-  return `${mark}<span class="ap-main"><span class="ap-firm">${esc(firm?.name || "Account")}</span><span class="ap-name">${esc(row ? row.name : value)}</span></span><span class="ap-change">Change</span>`;
+  return `${mark}<span class="ap-main"><span class="ap-firm">${esc(firm?.name || "Account")}</span><span class="ap-name">${esc(row ? row.name : value)}</span>${row && row.name!==value ? `<small>${esc(value)}</small>` : ""}</span><span class="ap-change">Change</span>`;
 };
 
 const rowHtml = (r, value) =>
-  `<button type="button" class="ap-row" data-ap-pick="${esc(r.v)}" aria-pressed="${r.v === value}"><span class="ap-rt"><b>${esc(r.name)}</b>${r.line ? `<small>${esc(r.line)}</small>` : ""}</span></button>`;
+  `<button type="button" class="ap-row" data-ap-pick="${esc(r.v)}" aria-pressed="${r.v === value}"><span class="ap-rt"><b>${esc(r.name)}</b><small>${esc([r.line,r.v].filter(Boolean).join(" · "))}</small></span></button>`;
 
 function accountsStep(f, value, filt = {}) {
   const many = f.rows.length > 3;
@@ -76,7 +76,9 @@ export function bindAccountPicker(root, accounts, onPick = () => {}) {
       firm = firms.find((f) => f.key === fb.dataset.apFirm) || firm;
       filt = {};
       for (const c of $$("[data-ap-firm]", box)) c.setAttribute("aria-pressed", String(c === fb));
-      return drawAccounts();
+      drawAccounts();
+      if (firm?.rows.length === 1) $("[data-ap-pick]", box)?.click();
+      return;
     }
     const tb = e.target.closest("[data-ap-type]");
     if (tb) return (filt.type = tb.dataset.apType), drawAccounts();
@@ -89,6 +91,7 @@ export function bindAccountPicker(root, accounts, onPick = () => {}) {
       setValue(box, v, firm, row);
       drawAccounts();
       setOpen(false);
+      openBtn.focus({preventScroll:true});
       onPick(v);
     }
   });
