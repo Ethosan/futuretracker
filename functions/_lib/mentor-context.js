@@ -1,6 +1,7 @@
 import { accountMetrics, tradesForAccount } from "../../src/app/model.js";
 import { profile, mentorSummary } from "../../src/app/mentor.js";
 import { countsAsTrade } from "../../src/trade.js";
+import { firmGuide } from "../../src/app/firm-guide.js";
 
 // No dynamic query, lookup tool or owner field comes from the model. Never
 // forward raw rows. The selector only narrows a verified owner's journal.
@@ -43,6 +44,7 @@ export async function journalContext(db, user, scope, accountId) {
   const paper = new Set(accounts.filter(a=>a.firm==="paper").map(a=>a.label));
   const live = trades.filter(t=>!paper.has(t.account));
   const metrics = account && accountMetrics(account,live,txns);
+  const guide = account && firmGuide(account,metrics.phase);
   const selected = account ? tradesForAccount(account,live).filter(t=>!metrics.from || t.date>=metrics.from) : live;
   const p = profile(selected);
   const financial = txns.filter(t=>!account || t.accountId===account.id && (!metrics.from || t.date>=metrics.from));
@@ -53,6 +55,16 @@ export async function journalContext(db, user, scope, accountId) {
   return {
     ...mentorSummary(p,metrics),
     scope, stage:metrics?.phase,
+    // Published guidance only, never a user's notes, labels or custom rule strings.
+    ...(guide && scope==="account" ? {ruleContext:{
+      policy:guide.note || undefined,
+      bestDayLimitPct:Number(metrics.consistencyLimit)||undefined,
+      minimumDays:Number(metrics.minDays)||undefined,
+      drawdownUSD:Number(metrics.rules.dd)||undefined,
+      minimumRequestUSD:Number(metrics.rules.minPayout)||undefined,
+      cycleCapUSD:Number(metrics.rules.payoutCap)||undefined,
+      reviewRequired:!!metrics.rules.reviewPayout,
+    }} : {}),
     estimatedDailyLossRoomUSD:metrics?.missingPnl ? undefined : metrics?.dllRoom,
     winningDayMinimumUSD:metrics?.phase==="funded" ? Number(metrics.rules.winningDayMin)||undefined : undefined,
     evaluationTargetUSD:metrics?.phase==="eval" ? metrics.target : undefined,

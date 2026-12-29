@@ -1,6 +1,7 @@
 import { app, saveRecords } from "../store.js";
-import { accountMetrics, tradesForAccount, ACTIVE, payoutFigures } from "../model.js";
-import { paceAnswer } from "../pace.js";
+import { accountMetrics, tradesForAccount, ACTIVE } from "../model.js";
+import { firmGuide, ruleReply } from "../firm-guide.js";
+import { ruleSources } from "../ruleSources.js";
 import { choices, preferences, profile, prompts, reply, topicFor } from "../mentor.js";
 import { privacyControls, bindPrivacy, renderCoaching } from "./pip-privacy.js";
 import { esc, toast } from "../ui.js";
@@ -78,21 +79,45 @@ async function classify(question) {
   } finally { model.destroy(); }
 }
 
+function showRule(bot,guide,answer,account) {
+  const title=document.createElement("strong");
+  title.textContent=guide.name+" · "+(account.size/1000)+"K";
+  bot.replaceChildren(title);
+  for (const [name,value] of answer.lines) {
+    const row=document.createElement("span"), data=document.createElement("b");
+    row.className="pip-fact";
+    data.textContent=value;
+    row.append(name,data);
+    bot.append(row);
+  }
+  bot.append(answer.detail);
+  const links=ruleSources(account.firm,account.plan,account.size);
+  const chosen=links.find(([label])=>answer.topic==="payout" && /payout|reward|withdraw/i.test(label)) || links[0];
+  if(chosen) {
+    const source=document.createElement("a");
+    source.href=chosen[1];
+    source.target="_blank";
+    source.rel="noopener noreferrer";
+    source.textContent=guide.firm+" · "+chosen[0]+" ↗";
+    bot.append(source);
+  }
+}
+
 export function mentorChat() {
   const state = session(), prefs = preferences(app.settings.mentor);
   const accounts = app.accounts.filter(a => ACTIVE.has(a.status) && a.firm !== "paper");
   const account = accounts.find(a => a.id === state.account) || accounts[0];
   const m = account && accountMetrics(account, app.enriched, app.txns);
   const p = profile(account ? tradesForAccount(account, app.enriched).filter(t => !m.from || t.date >= m.from) : app.enriched);
-  const pace = question => account?.firm==="pace" && paceAnswer(account,m,question,payoutFigures);
-  const answer = topic => (topic==="payout" && pace("payout")) || reply(topic, p, m, prefs.tone);
+  const guide=firmGuide(account,m?.phase);
+  const answer = topic => reply(topic, p, m, prefs.tone);
   const n = p.frequency.length;
   return { html: `<div class="mentor card">
     <header>${seal}<div><h2>Hi, I’m Pip!</h2><p>Your Floe mentor · ${n} logged session${n === 1 ? "" : "s"}</p></div></header>
     ${account ? `<label>Account · ${esc(m.phase)} <select aria-label="Mentor account">${accounts.map(a => `<option value="${esc(a.id)}" ${a === account ? "selected" : ""}>${esc(a.label)}</option>`).join("")}</select></label>` : "<p>All journal trades</p>"}
     ${identity(true)}
     <div class="mentor-log" role="log" aria-label="Mentor conversation" tabindex="0"><p>${esc(answer(prefs.focus))}</p></div>
-    <div class="mentor-prompts">${account?.firm==="pace"?'<button data-ask="pace">Pace rules</button>':""}${Object.entries(prompts).map(([id,title]) => `<button data-ask="${id}">${title}</button>`).join("")}</div>
+    <div class="mentor-prompts">${guide?`<button data-ask="rules">Account rules</button>`:""}${Object.entries(prompts).filter(([id])=>!(guide && m.phase==="eval" && id==="payout")).map(([id,title]) => `<button data-ask="${id}">${guide && m.phase==="eval" && id==="days"?"Check minimum days":title}</button>`).join("")}</div>
     ${privacyControls(account)}
     <form><input class="text-input" aria-label="Ask Pip" maxlength="250" required placeholder="Ask about your journal…"><button class="btn primary">Ask</button></form>
     <footer><button class="link" data-clear-chat>Clear chat</button> &middot; On-device by default · Recorded trades only · Questions clear when you leave.</footer>
@@ -102,6 +127,9 @@ export function mentorChat() {
     const box = root.querySelector(".mentor"), log = box.querySelector(".mentor-log");
     const select = box.querySelector("[aria-label=\"Mentor account\"]"), form = box.querySelector("form");
     const privacy = bindPrivacy(box, account, prefs, !app.demo);
+    if (guide && ["days","payout"].includes(prefs.focus)) {
+      showRule(log.firstElementChild,guide,ruleReply(account,m,prefs.focus==="days"?"winning days":"payout"),account);
+    }
     box.querySelector("[data-clear-chat]").onclick=()=>{
       privacy.reset();
       log.replaceChildren();
@@ -119,10 +147,10 @@ export function mentorChat() {
       bot.textContent = "Let me check…";
       log.append(user,bot);
       log.scrollTop = log.scrollHeight;
-      const localRule=pace(question);
+      const localRule=guide && ruleReply(account,m,question);
       if(localRule) {
-        bot.textContent=localRule;
-        log.scrollTop=log.scrollHeight;
+        showRule(bot,guide,localRule,account);
+        log.scrollTop+=bot.getBoundingClientRect().top-log.getBoundingClientRect().top;
         return;
       }
       const result = await privacy.send(question);

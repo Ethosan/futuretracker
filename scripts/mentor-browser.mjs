@@ -69,10 +69,13 @@ try{
     localStorage.tj_meta_local=JSON.stringify([a,...records.filter(r=>r.kind!=="account")]);
   },pace);
   await page.reload();
-  await page.click("[data-ask=pace]");
+  await page.click("[data-ask=rules]");
+  assert.match(await log.locator("a").last().getAttribute("href"),/pacefutures\.com/);
   assert.match(await log.innerText(),/52,100/);
+  await page.locator(".mentor-log").screenshot({path:"browser-results/mentor-rule.png"});
   await page.goto(site+"/app#account/pace");
   await page.waitForSelector("[data-guard]");
+  await page.getByText("Payout estimate and limits",{exact:true}).click();
   assert.match(await page.locator("[data-guard]").innerText(),/52,100/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.goto(site+"/app#settings");

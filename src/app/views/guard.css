@@ -4,6 +4,11 @@
 .fg header span {font-size:13px;font-weight:600;background:var(--accent-bg);color:var(--accent);padding:6px 10px;border-radius:16px}
 .fg h2 {margin:16px 0;font-size:clamp(23px,4.6vw,32px);line-height:1.12;letter-spacing:-.04em}
 .fg h3 {font-size:16px;margin:0 0 14px;letter-spacing:-.025em}
+.fg .fg-focus { font-size:14px; max-width:65ch; margin:0 0 16px; }
+.fg .fg-explain { border-top:1px solid var(--line); margin:10px 0; }
+.fg .fg-explain + .fg-explain { margin-top:-10px; }
+.fg .fg-explain summary { padding:13px 0; font-size:14px; font-weight:600; cursor:pointer; }
+.fg .fg-explain p { max-width:65ch; }
 .fg p,.fg footer,.fg-chart {font-size:13px;line-height:1.55;color:var(--text2)}
 .fg footer,.fg-grid {margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 .fg-stats,.fg-grid,.fg-fields {display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}

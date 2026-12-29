@@ -1,6 +1,7 @@
 import {esc,usd} from "../ui.js";
 import {scenario} from "../guard.js";
 import {paceNotes,pacePolicy} from "../pace.js";
+import {firmGuide} from "../firm-guide.js";
 import {payoutFigures,splitShare} from "../model.js";
 import {tradingToday} from "../market.js";
 import "./guard.css";
@@ -54,19 +55,24 @@ export function guardPanel(a,m,masked){
   if(["personal","paper"].includes(a.firm)||a.status==="pending") return "";
   if(masked)return '<div class="card fg">Show P&amp;L to review Floe Guard.</div>';
   const r=m.rules,g=m.guard;
+  const guide=firmGuide(a,m.phase);
   const state=a.status==="breached"?"Hard breach recorded":a.status==="closed"?"Closed":g?.state ||
     (m.floorHit?"Check drawdown":m.dailyHit?"Daily limit hit":"Session review");
   const header=g?g.exhausted?"No payouts left":g.pending?"Request under review":g.remaining?money(g.remaining)+" to target":g.ready?"Journal checks met":"Review payout checks":m.target?money(Math.max(0,m.target-m.pnl))+" to profit target":"Risk history";
   return `<section class="card fg" data-guard aria-label="Floe Guard">
     <header><strong>Floe Guard</strong><span>${state}</span></header>
     <h2>${header}</h2>
+    ${guide?.note?`<p class="fg-focus">${esc(guide.note)}</p>`:""}
+    ${m.dailyBreach?`<p class="fg-alert">Recorded losses reached the account-ending limit on ${esc(m.dailyBreach)}. Verify your account status.</p>`:""}
     ${g?`<div class="fg-stats">${stat("Cycle profit",money(m.cyclePnl))}${stat("Best day"+(g.bestDate?" · "+esc(g.bestDate):""),g.bestDate?money(m.bestDay):"—")}
       ${stat("Profit target",g.target?money(g.target):"—")}${stat("Balance target",g.target?money(g.requiredBalance):"—")}</div>
       ${g.target>0?`<progress aria-label="Cycle profit progress" value="${Math.min(g.target,Math.max(0,m.cyclePnl))}" max="${g.target}"></progress>`:""}
+      <details class="fg-explain"><summary>How this target is calculated</summary>
       ${m.consistencyLimit && m.bestDay>0?`<p>${r.strictConsistency?"Strict limit · ":""}${money(m.bestDay)} ÷ ${m.consistencyLimit}% requires ${money(g.consistencyTarget)} in ${r.consistencyWindow==="phase"?"funded phase":"cycle"} profit. ${r.gauntlet && !m.consistencyOk?"Exceeding the consistency limit delays a payout without failing the account.":""}</p>`:""}
       ${m.consistencyLimit?`<p>${r.consistencyWindow==="phase"?"Best day and net profit carry across payouts until the funded phase resets.":"Best day resets after payout approval. Pending requests keep this cycle open."} ${r.progressive?"Payout "+(m.payouts+1)+" · 20% / 25% / 30% from the third payout onward.":""}${r.verifySchedule?"Confirm your purchase time and choose the applicable schedule in Edit rules.":""}</p>`:""}
       <p>${g.last?"Cycle after "+esc(g.last):"First recorded cycle"} · Daily profit cap ${r.dailyProfitCap?money(r.dailyProfitCap):r.gauntlet?"none listed":"unconfirmed"}</p>
       ${r.payoutCap?`<p>Per request up to <b>${money(r.payoutCap)}</b>${r.split?" · Your share at the cap "+money(Math.round(Number(r.payoutCap)*splitShare(r.split)*100)/100)+" ("+esc(r.split)+")":""}.</p>`:""}
+      </details>
       <button class="btn small" type="button" data-sim-toggle aria-expanded="false">Simulate a payout</button>
       <div data-sim hidden>
         <div class="fg-fields"><label>Next day net P&amp;L<input data-change type="number" step="0.01" placeholder="0"></label>
@@ -86,11 +92,16 @@ function pacePanel(a,m) {
   const r=m.rules;
   const quote=payoutFigures(r,m.cyclePnl);
   const figures=r.paceCaps || r.buffer;
-  return `${figures ? `<h3>Cycle ${m.payouts+1} · estimate before eligibility checks</h3>
+  const notes=paceNotes(a,m);
+  const discipline=a.plan==="pace-discipline";
+  return `${m.earnedContracts?`<p>Estimated size now · <b>${esc(m.earnedContracts)}</b></p>`:""}
+    ${discipline?`<p>${esc(notes[0])}</p>`:""}
+    <details class="fg-explain"><summary>${figures?"Payout estimate and limits":discipline?"Qualification details":"Size and loss limits"}</summary>
+    ${figures ? `<h3>Cycle ${m.payouts+1} · estimate before eligibility checks</h3>
     <div class="fg-stats">${stat("Gross limit",money(quote.gross))}${stat("Your share",money(quote.net))}
     ${stat("Lifetime gross left",money(r.lifetimeLeft))}${stat("Minimum request",money(r.minPayout))}</div>` : ""}
-    ${paceNotes(a,m).map(line=>"<p>"+esc(line)+"</p>").join("")}
-    ${a.plan==="pace-discipline"?"":`<details><summary>Trading hours, fees and prohibited practices</summary>
+    ${notes.slice(discipline?1:0).map(line=>"<p>"+esc(line)+"</p>").join("")}</details>
+    ${discipline?"":`<details class="fg-explain"><summary>Trading hours, fees and prohibited practices</summary>
       ${Object.values(pacePolicy).map(line=>"<p>"+esc(line)+"</p>").join("")}</details>`}`;
 }
 

@@ -67,33 +67,3 @@ export function paceNotes(a, m) {
   if(r.raiseAt) notes.push("Daily limit permanently increases to $"+r.raisedDll.toLocaleString("en-US")+" the session after a $"+r.raiseAt.toLocaleString("en-US")+" end-of-day balance.");
   return notes;
 }
-
-// Answers about published terms stay on device, even when AI is enabled.
-export function paceAnswer(a,m,question,figures) {
-  const q=question.toLowerCase(), r=m.rules;
-  if(!/pace rules|payout|withdraw|qualif|contract|scal(?:e|ing)|commissions?|daily loss|\bdll\b|hedg|copy trad|prohibited|\bkyc\b|cutoff|trading hours|overnight|weekend|news trad|consistency|discipline score/.test(q)) return "";
-  const notes=paceNotes(a,m);
-  if(a.plan==="pace-discipline") return notes.join(" ");
-  if(/overnight|weekend|trading hours|cutoff/.test(q)) return pacePolicy.hours;
-  if(/hedg|copy trad|prohibited|\bkyc\b/.test(q)) return pacePolicy.hedge+" "+pacePolicy.review;
-  if(/news trad/.test(q)) return pacePolicy.news;
-  if(/commission/.test(q)) return pacePolicy.costs;
-  if(/contract|scal(?:e|ing)/.test(q)) return m.earnedContracts ? notes[0] : r.maxContracts ? "Contract limit · "+r.maxContracts : "Check the contract limit on your Pace dashboard.";
-  const cash=n=>n.toLocaleString("en-US",{style:"currency",currency:"USD"});
-  const details=[];
-  if(m.dll) details.push("Current daily loss limit "+cash(m.dll)+".");
-  if(m.dailyBreach) details.push("Recorded results reached the account-ending daily limit on "+m.dailyBreach+". Verify account status.");
-  if(m.consistencyLimit) details.push("Best day limit "+m.consistencyLimit+"% of net profit including losses.");
-  if(m.phase==="eval") {
-    if(m.target) details.push("Evaluation target "+cash(m.target)+".");
-    details.push(m.minDays ? "Minimum trading days · "+m.minDays+"." : "No minimum trading days.");
-  } else if(m.guard) {
-    if(m.minDays) details.push(m.winDays+" of "+m.minDays+" winning days"+(r.winningDayMin?" at "+cash(r.winningDayMin)+" or more":"")+".");
-    if(!m.missingPnl && (r.paceCaps || r.buffer)) {
-      const quote=figures(r,m.cyclePnl);
-      details.push("Cycle "+(m.payouts+1)+" · "+m.guard.state+". Estimated "+cash(quote.gross)+" gross and "+cash(quote.net)+" after the split, subject to qualification. Minimum gross "+cash(r.minPayout)+".");
-      if(m.guard.remaining) details.push(cash(m.guard.remaining)+" short of the recorded profit threshold.");
-    }
-  }
-  return [...details,...notes,"Verify live limits and eligibility with Pace."].join(" ");
-}

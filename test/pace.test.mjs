@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {accountMetrics, rulesFromPreset, payoutFigures} from "../src/app/model.js";
-import {paceAnswer} from "../src/app/pace.js";
+import {ruleReply} from "../src/app/firm-guide.js";
 import {scenario} from "../src/app/guard.js";
 
 const date=n=>"2026-12-"+String(n).padStart(2,"0");
@@ -41,7 +41,7 @@ test("FLEX Daily keeps the buffer after payout and counts losses against the cyc
   assert.equal(next.guard.remaining,50);
   assert.equal(next.consistencyOk,false);
   assert.equal(next.earnedContracts,"4 minis / 40 micros");
-  assert.match(paceAnswer(a,next,"payout",payoutFigures),/52,100/);
+  assert.match(JSON.stringify(ruleReply(a,next,"payout")),/52,100/);
 });
 
 test("FLEX C40 earns size on finalized balances and keeps the highest tier",()=>{
@@ -62,5 +62,5 @@ test("Labs size is micros only and payout tier requires confirmation",()=>{
   const a=account("labs-drop-002",25000),m=metrics(a,[fill(1,1250)]);
   assert.equal(m.earnedContracts,"7 micros");
   assert.equal(m.guard.ready,false);
-  assert.match(paceAnswer(a,m,"payout",payoutFigures),/12,500/);
+  assert.match(JSON.stringify(ruleReply(a,m,"payout")),/12,500/);
 });

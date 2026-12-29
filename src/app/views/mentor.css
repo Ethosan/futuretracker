@@ -35,5 +35,8 @@
 .mentor .pip-privacy input { flex:none; accent-color:var(--accent); width:20px; height:20px; }
 .mentor-log strong { display:block; margin-top:10px; font-size:14px; }
 .mentor-log strong:first-child { margin-top:0; }
+.mentor-log .pip-fact { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 14px; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.mentor-log .pip-fact:last-of-type { margin-bottom:8px; }
+.mentor-log a { display:block; width:fit-content; padding:10px 0 2px; font-size:14px; color:inherit; text-decoration:underline; }
 .mentor button:disabled { opacity:.6; }
 .mentor footer { line-height:1.45; }
