@@ -33,6 +33,9 @@ data class Rules(
     val minPayout: Double? = null,
     val payoutCap: Double? = null,
     val payoutPct: Double? = null,
+    val balanceOffset: Double = 0.0,
+    val lifetimeLeft: Double? = null,
+    val paceCents: Boolean = false,
     /** False when the record has no payoutPct at all (older accounts), which the engine fills from the plan. */
     val hasPayoutPct: Boolean = true,
     val consistencyWindow: String = "",
@@ -129,11 +132,12 @@ data class Metrics(
     val hints: List<Hint>,
     val floorHit: String = "", val dailyHit: Boolean = false,
     val cycleTarget: Double? = null, val guardLine: String = "",
+    val earnedContracts: String? = null, val dailyBreach: String? = null,
 )
 
 data class Warning(val kind: String, val level: Int, val text: String, val value: Double?)
 
-data class PayoutFigures(val gross: Long, val net: Long, val pct: Double)
+data class PayoutFigures(val gross: Double, val net: Double, val pct: Double)
 
 /** JavaScript truthiness for a number: null, 0 and NaN count as "not set". */
 internal fun Double?.set(): Boolean = this != null && this != 0.0 && !this.isNaN()
@@ -197,6 +201,17 @@ private val NEVER_LOCKS = Regex("^(never locks in eval|no lock in eval)", RegexO
 
 /** The rules an account is bought under, copied from a plan so later library changes never rewrite history. */
 private fun Rules.guardDefaults(plan: String, size: Double) : Rules {
+    val paceIndex = listOf(25000,50000,100000,150000).indexOf(size.toInt())
+    if (paceIndex >= 0) when (plan) {
+        "pace-standard" -> return copy(payoutPct = payoutPct ?: 50.0, softDaily = true,
+            minBalance = minBalance ?: listOf(26500.0,53000.0,104500.0,156500.0)[paceIndex],
+            raiseAt = raiseAt ?: Math.round(size*1.06).toDouble(), raisedDll = raisedDll ?: listOf(1000.0,2000.0,3500.0,5000.0)[paceIndex])
+        "pace-instant" -> return copy(payoutPct = payoutPct ?: 50.0,
+            raiseAt = raiseAt ?: if (paceIndex>0) Math.round(size*1.06).toDouble() else null,
+            raisedDll = raisedDll ?: listOf(null,2000.0,4000.0,5250.0)[paceIndex])
+        "pace-flex-c40","pace-flex-c50" -> return copy(payoutPct = payoutPct ?: 50.0)
+        "pace-flex-daily" -> return copy(softDaily = true)
+    }
     if (hasGuard) return this
     val tiers = listOf(10000,25000,50000,100000,150000)
     val i = tiers.indexOf(size.toInt())
@@ -221,7 +236,7 @@ fun rulesFromPreset(firmId: String, planId: String, size: Double?): AccountRules
     val ddType = s.ddType ?: "eod"
     // Most trailing drawdowns stop at start + $100. Plans whose notes say the evaluation never locks keep trailing.
     val evalLocks = ddType != "static" && !NEVER_LOCKS.containsMatchIn((s.lock ?: "").trim())
-    val fDd = f?.dd ?: s.dd
+    val fDd = if (planId=="pace-discipline") null else f?.dd ?: s.dd
     val fType = f?.ddType?.takeIf { it.isNotEmpty() } ?: s.ddType?.takeIf { it.isNotEmpty() }
     return AccountRules(
         eval = Rules(
@@ -258,9 +273,14 @@ fun splitShare(split: String?): Double {
 /** What a payout comes to from profit since the last one: gross after the firm's percent and cap, net after the split. */
 fun payoutFigures(r: Rules, cyclePnl: Double): PayoutFigures {
     val pct = if (r.payoutPct.orZero() > 0) r.payoutPct!! / 100 else 1.0
-    var gross = max(0.0, cyclePnl) * pct
+    var gross = max(0.0, cyclePnl + r.balanceOffset) * pct
+    r.lifetimeLeft?.let { gross = min(gross,it) }
     if (r.payoutCap.orZero() > 0) gross = min(gross, r.payoutCap!!)
-    return PayoutFigures(Math.round(gross), Math.round(gross * splitShare(r.split)), pct)
+    if (r.paceCents || r.lifetimeLeft != null) {
+        gross = kotlin.math.floor(gross*100+1e-7)/100
+        return PayoutFigures(gross, Math.round(gross * splitShare(r.split)*100)/100.0, pct)
+    }
+    return PayoutFigures(Math.round(gross).toDouble(), Math.round(gross * splitShare(r.split)).toDouble(), pct)
 }
 
 /** Whether a funded account meets its plan's payout rules. Plans with neither minimum days nor a minimum payout aren't judged. */
@@ -302,6 +322,33 @@ fun phaseStart(a: Account): String {
 fun tradesForAccount(a: Account, trades: List<Trade>) = trades.filter { it.account.isNotEmpty() && it.account == a.label }
 
 /** Balance, drawdown floor, daily loss room, target progress and payout readiness, from closed trades. */
+private fun paceSize(a:Account, pnl:Double, peakProfit:Double):String? {
+    val micros = a.plan.startsWith("pace-labs-")
+    val tiers = when(a.plan) {
+        "pace-labs-drop-001" -> listOf(0 to 1,200 to 2,500 to 3,1000 to 4)
+        "pace-labs-drop-002" -> listOf(0 to 2,500 to 5,1250 to 7,2500 to 10)
+        "pace-flex-daily" -> when(a.size.toInt()) {
+            25000 -> listOf(0 to 1,1100 to 2)
+            50000 -> listOf(0 to 1,1050 to 2,2100 to 4)
+            100000 -> listOf(0 to 1,1550 to 3,3100 to 6)
+            150000 -> listOf(0 to 1,2300 to 5,4600 to 10)
+            else -> return null
+        }
+        "pace-flex-c40","pace-flex-c50" -> when(a.size.toInt()) {
+            25000 -> listOf(0 to 1,1500 to 2)
+            50000 -> listOf(0 to 2,1500 to 3,2000 to 4)
+            100000 -> listOf(0 to 3,1500 to 4,2000 to 5,3000 to 8)
+            150000 -> listOf(0 to 3,1500 to 4,2000 to 5,3000 to 8,4500 to 12)
+            else -> return null
+        }
+        else -> return null
+    }
+    val profit = max(0.0,if(micros) pnl else peakProfit)
+    val n = tiers.last { it.first <= profit }.second
+    val unit = if(n==1) "" else "s"
+    return if(micros) "$n micro$unit" else "$n mini$unit / ${n*10} micros"
+}
+
 fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: String): Metrics {
     val phase = currentPhase(a)
     val original = rulesFor(a, phase)
@@ -315,7 +362,7 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
         original.payoutCap == rulesFromPreset(a.firm,a.plan,a.size).funded.payoutCap) {
         original.copy(payoutCap = mapOf(25000 to 850.0,50000 to 1250.0,100000 to 2500.0)[a.size.toInt()] ?: original.payoutCap)
     } else original
-    val r = if (phase == "funded" && a.plan in listOf("pace-instant", "tradeify-lightning")) {
+    val base = if (phase == "funded" && a.plan in listOf("pace-instant", "tradeify-lightning")) {
         val instant = a.plan == "pace-instant"
         val auto = instant || a.purchasedAt > "2025-09-12"
         val uncertain = !instant && a.purchasedAt in listOf("", "2025-09-12") && capped.consistencySchedule in listOf("", "auto")
@@ -332,6 +379,15 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
             consistency = if (tiered) listOf(20.0,25.0,30.0)[min(2,payouts.size)] else capped.consistency,
             cycleGoal = capped.cycleGoal ?: if (auto || progressive) goal else null)
     } else capped
+    val i = listOf(25000,50000,100000,150000).indexOf(a.size.toInt())
+    val caps = if (phase!="funded" || i<0) null else when(a.plan) {
+        "pace-standard" -> listOf(listOf(1000),listOf(1000,1500),listOf(1250,1750,2000),listOf(1500,2000,2500))[i]
+        "pace-flex-c40","pace-flex-c50" -> listOf(listOf(1000),listOf(1000,1250),listOf(1250,1250,1500),listOf(1500,1750))[i]
+        "pace-instant" -> listOf(listOf(1000),listOf(1000),listOf(1250,1250,1500),listOf(1500,1750))[i]
+        else -> null
+    }
+    val r = if(caps != null && base.payoutCap == caps.first().toDouble())
+        base.copy(payoutCap=caps[min(caps.lastIndex,payouts.size)].toDouble()) else base
     val lastPayout = payouts.lastOrNull()?.date ?: ""
 
     val days = LinkedHashMap<String, Double>()
@@ -347,6 +403,7 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     var lowestRoom = dd.takeIf { it > 0 }
     var floorHit = ""
     var dailyHit = false
+    var dailyBreach: String? = null
     var locked = false
     var raised = false
     fun cents(v: Double) = Math.round(v * 100) / 100.0
@@ -370,7 +427,10 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
         for (t in fills[date].orEmpty()) {
             balance = cents(balance + t.netPnl)
             if (r.ddType == "intraday") trail()
-            if (date == today && dayLimit.set() && cents(balance-open) <= -dayLimit!!) dailyHit = true
+            if (dayLimit.set() && cents(balance-open) <= -dayLimit!!) {
+                if (date == today) dailyHit = true
+                if (a.plan=="pace-instant" && phase=="funded" && dailyBreach==null) dailyBreach = date
+            }
             inspect(date)
         }
         if (date < today) {
@@ -391,6 +451,11 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     val todayPnl = days[today] ?: 0.0
     val since = dayList.filter { lastPayout.isEmpty() || it.first > lastPayout }
     val cyclePnl = cents(since.sumOf { it.second })
+    val offset = if (phase=="funded" && a.plan=="pace-flex-daily" && i>=0)
+        balance-cyclePnl-listOf(26100,52100,103100,154600)[i] else 0.0
+    val effective = if (phase!="eval" && a.firm=="pace") r.copy(balanceOffset=offset,
+        paceCents = a.plan in listOf("pace-instant","pace-standard","pace-flex-c40","pace-flex-c50","pace-flex-daily"),
+        lifetimeLeft=if (phase=="funded") r.lifetimeCap?.let { max(0.0,cents(it-payouts.sumOf { p->p.amount })) } else null) else r
     val perCycle = phase == "funded" && r.consistencyWindow != "phase"
     val bestDay = cents((if (perCycle) since else dayList).fold(0.0) { m,d -> max(m,d.second) })
     val basis = if (perCycle) cyclePnl else cents(pnl)
@@ -410,7 +475,7 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     val consistencyGoal = if (r.strictConsistency && raw > 0) (kotlin.math.floor(raw*100+1e-7)+1)/100 else up(raw)
     val goal = cents(maxOf(0.0, r.cycleGoal.orZero(),
         if (consistencyLimit != null && !perCycle && phase == "funded") consistencyGoal - cents(pnl-cyclePnl) else consistencyGoal,
-        up(r.minPayout.orZero() / (if (r.payoutPct.set()) r.payoutPct!!/100 else 1.0)),
+        up(r.minPayout.orZero() / (if (r.payoutPct.set()) r.payoutPct!!/100 else 1.0) - offset),
         if (r.minBalance.set()) r.minBalance!!-balance+cyclePnl else 0.0))
     val remaining = cents(max(0.0,goal-cyclePnl))
     val pending = payments.any { it.pending }
@@ -435,6 +500,7 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
         (lastPayout.isNotEmpty() && days.containsKey(lastPayout))
     val guardState = when {
         phase != "funded" -> ""
+        dailyBreach!=null -> "Check account-ending loss"
         floorHit.isNotEmpty() -> "Check drawdown"
         dailyHit -> if (r.softDaily) "Soft limit hit" else "Daily limit hit"
         exhausted -> "Payout limit reached"
@@ -446,7 +512,8 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     val guardLine = if (guardState.isEmpty() || pending || exhausted || remaining == 0.0) guardState else "${money(remaining)} to payout target"
     val hints = mutableListOf<Hint>()
     val m = Metrics(
-        phase = phase, rules = r, start = start, from = from, trades = trades.count { !it.excluded }, pnl = pnl, balance = balance, floor = floor,
+        dailyBreach=dailyBreach, earnedContracts=if (phase=="funded" && a.firm=="pace") paceSize(a,pnl,peak-start) else null,
+        phase = phase, rules = effective, start = start, from = from, trades = trades.count { !it.excluded }, pnl = pnl, balance = balance, floor = floor,
         room = room,
         roomPct = if (floor != null && dd != 0.0) ((balance - floor) / dd).coerceIn(0.0, 1.0) else null,
         lowestRoom = lowestRoom, todayPnl = todayPnl, dll = dll, dllRoom = dll?.let { if (dailyHit) 0.0 else it + min(0.0, todayPnl) },
@@ -460,7 +527,7 @@ fun accountMetrics(a: Account, allTrades: List<Trade>, txns: List<Txn>, today: S
     if (a.status in ACTIVE && m.room != null && m.room <= 0 && m.tradingDays > 0) hints += Hint("breach", "Balance is at or below the drawdown floor.")
     if (a.status == "eval" && m.target != null && floorHit.isEmpty() && !dailyHit && m.pnl >= m.target && (m.minDays == null || m.tradingDays >= m.minDays) && m.consistencyOk)
         hints += Hint("passed", "Profit target reached with the minimum days.")
-    if (a.status == "funded" && guardLine.isEmpty() && payoutEligible(r, cyclePnl, winDays)) hints += Hint("payout", "Looks eligible for a payout request.")
+    if (a.status == "funded" && guardLine.isEmpty() && payoutEligible(effective, cyclePnl, winDays)) hints += Hint("payout", "Looks eligible for a payout request.")
     if (a.status in ACTIVE && m.dllRoom != null && m.dllRoom <= m.dll!! * 0.25) hints += Hint("dll", "Close to today's daily loss limit.")
     return m
 }

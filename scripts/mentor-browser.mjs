@@ -62,6 +62,22 @@ try{
   await page.waitForSelector('[value=warm][aria-pressed=true]');
   assert.match(await log.innerText(),/Leave the stop blank/);
   assert.equal(await page.locator(".pip-privacy").isVisible(),false);
+  const pace=newAccount({id:"pace",label:"Pace Test",firm:"pace",plan:"pace-flex-daily",
+    size:50000,status:"funded",fundedAt:"2025-01-01",rules:rulesFromPreset("pace","pace-flex-daily",50000)});
+  await page.evaluate(a=>{
+    const records=JSON.parse(localStorage.tj_meta_local);
+    localStorage.tj_meta_local=JSON.stringify([a,...records.filter(r=>r.kind!=="account")]);
+  },pace);
+  await page.reload();
+  await page.click("[data-ask=rules]");
+  assert.match(await log.locator("a").last().getAttribute("href"),/pacefutures\.com/);
+  assert.match(await log.innerText(),/52,100/);
+  await page.locator(".mentor-log").screenshot({path:"browser-results/mentor-rule.png"});
+  await page.goto(site+"/app#account/pace");
+  await page.waitForSelector("[data-guard]");
+  await page.getByText("Payout estimate and limits",{exact:true}).click();
+  assert.match(await page.locator("[data-guard]").innerText(),/52,100/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.goto(site+"/app#settings");
   await page.waitForSelector('[value=risk][aria-pressed=true]',{state:"attached"});
   await page.goto(site+"/app#insights/mentor");

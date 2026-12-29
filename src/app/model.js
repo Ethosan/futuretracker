@@ -1,4 +1,5 @@
 import { apexTiers } from "./fundedTerms.js";
+import { applyPace, paceTerms } from "./pace.js";
 import { countsAsTrade } from "../trade.js";
 import { applyPayoutTier, guardDefaults, equityHistory, ratio, assess } from "./guard.js";
 import { PRESETS_CHECKED } from "./presets.js";
@@ -72,9 +73,11 @@ export function rulesFromPreset(firmId, planId, size) {
   const f = s.funded || {};
   // Most trailing drawdowns stop at start + $100. Plans whose notes say the evaluation never locks keep trailing.
   const evalLocks = (s.ddType || "eod") !== "static" && !/^(never locks in eval|no lock in eval)/i.test(String(s.lock || "").trim());
+  const pace=firmId==="pace" ? paceTerms(planId,s.size) : {};
   return {
     version: plan.checked || PRESETS_CHECKED,
     eval: {
+      ...(pace.softDaily ? {softDaily:true} : {}),
       start: s.size,
       target: s.target ?? null,
       dd: s.dd ?? null,
@@ -87,23 +90,24 @@ export function rulesFromPreset(firmId, planId, size) {
     },
     funded: {
       ...guardDefaults(firmId,planId,s.size),
+      ...pace,
       start: f.start ?? s.size,
       ...(f.reviewPayout ? { reviewPayout: true, lockOnPayout: !!f.lockOnPayout } : {}),
       target: null,
-      dd: f.dd ?? s.dd ?? null,
+      dd: planId==="pace-discipline" ? null : f.dd ?? s.dd ?? null,
       ddType: f.ddType || s.ddType || "eod",
-      lockFloor: f.neverLocks ? null : f.lockFloor ?? ((f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null),
+      lockFloor: f.neverLocks || planId==="pace-discipline" ? null : f.lockFloor ?? ((f.dd ?? s.dd) && (f.ddType || s.ddType) !== "static" ? s.size + 100 : null),
       dll: f.dll ?? null,
       consistency: f.consistency ?? guardDefaults(firmId,planId,s.size).consistency ?? null,
       minDays: f.payoutMinDays ?? null,
       winningDayMin: f.winningDayMin ?? null,
       minPayout: f.minPayout ?? null,
       payoutCap: f.payoutCap ?? null,
-      payoutPct: payoutPctFrom(f.rules),
+      payoutPct: pace.paceCaps ? 50 : payoutPctFrom(f.rules),
       maxPayouts: f.maxPayouts ?? null,
       lifetimeCap: f.lifetimeCap ?? null,
       split: f.split || "",
-      maxContracts: f.reviewPayout ? "" : s.maxContracts || "",
+      maxContracts: pace.scale ? pace.microOnly ? s.maxContracts : pace.scale.at(-1)[1]+" minis / "+pace.scale.at(-1)[1]*10+" micros" : f.reviewPayout ? "" : s.maxContracts || "",
     },
     price: s.price ?? null,
     resetFee: s.resetFee ?? null,
@@ -129,8 +133,13 @@ export const splitShare = (split) => {
 // firm's percent and cap) and what reaches you after the split.
 export function payoutFigures(r = {}, cyclePnl = 0) {
   const pct = Number(r.payoutPct) > 0 ? Number(r.payoutPct) / 100 : 1;
-  let gross = Math.max(0, cyclePnl) * pct;
+  let gross = Math.max(0, cyclePnl + (r.balanceOffset ?? 0)) * pct;
   if (Number(r.payoutCap) > 0) gross = Math.min(gross, Number(r.payoutCap));
+  if (r.lifetimeLeft!=null) gross=Math.min(gross,r.lifetimeLeft);
+  if (r.paceCaps || r.buffer) {
+    gross=Math.floor(gross*100+1e-7)/100;
+    return {gross,net:Math.round(gross*splitShare(r.split)*100)/100,pct};
+  }
   return { gross: Math.round(gross), net: Math.round(gross * splitShare(r.split)), pct };
 }
 
@@ -217,6 +226,13 @@ export function rulesFor(a, phase = currentPhase(a)) {
   const fresh = rulesFromPreset(a.firm, a.plan, a.size);
   const defaults=phase==="funded"?guardDefaults(a.firm,a.plan,a.size):{};
   const out = { ...defaults, ...r };
+  if (a.firm==="pace") {
+    if(phase==="funded") {
+      const terms=paceTerms(a.plan,a.size);
+      for(const [key,value] of Object.entries(terms)) if(out[key]===undefined) out[key]=value;
+      if(terms.paceCaps && out.payoutPct==null) out.payoutPct=50;
+    } else if(fresh.eval.softDaily) out.softDaily=true;
+  }
   if(defaults.strictConsistency && r.consistency==null && !a.rules?.version) out.consistency=50;
   if (phase === "eval" && r.lockFloor != null && Number(r.lockFloor) === Number(r.start) + 100 && fresh.eval.lockFloor == null && r.dd == fresh.eval.dd) out.lockFloor = null;
   if (phase !== "eval" && out.payoutPct === undefined) out.payoutPct = fresh.funded.payoutPct;
@@ -306,6 +322,7 @@ export function accountMetrics(a, allTrades, txns = [], today = tradingToday()) 
     hints: [],
   };
   if (trades.some(t=>t.netPnl==null || t.netPnl==="" || !Number.isFinite(Number(t.netPnl)))) m.missingPnl=true;
+  if(a.firm==="pace") applyPace(m);
   if (phase === "funded") m.guard = assess(m,trades,payments,today);
   if (ACTIVE.has(a.status) && m.room != null && m.room <= 0 && (m.tradingDays || m.trades))
     m.hints.push({ kind: "breach", text: "Balance is at or below the drawdown floor." });
@@ -451,6 +468,8 @@ export function parseAccountLabel(text) {
       for (const k of keys) if (flat.includes(k) && (!best || k.length > best.k.length)) best = { k, p };
     }
     if (best) {
+      if(firm==="pace" && best.p.id.startsWith("pace-labs") && size===25000)
+        best.p=planById("pace","pace-labs-drop-002");
       planId = best.p.id;
       planName = best.p.name.replace(/\s*\(.*\)\s*/, "").trim();
       if (firm === "tradeify" && planId.startsWith("tradeify-select")) {

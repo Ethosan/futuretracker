@@ -52,7 +52,7 @@ export function bindPrivacy(box, account, prefs, cloud) {
     reset();
     panel.querySelector("[data-scope]").textContent=scope.value==="question" ? "Only your question and coaching choices." :
       "Adds synced trade, risk and payout summaries " + (scope.value==="account" ?
-        "for this account’s current stage." : "across accounts and stages, plus counts of reviews, plans and habits.") +
+        "and matching program rules for this account’s current stage." : "across accounts and stages, plus counts of reviews, plans and habits.") +
       " No account labels, notes or screenshots.";
   };
   history.onchange=reset;

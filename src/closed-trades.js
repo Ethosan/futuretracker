@@ -132,13 +132,23 @@ export function fromRecorder(row) {
   return { trade };
 }
 
+// TradeSystem sometimes renders the leg count against the symbol in Trades.
+function tableSymbol(printed, qty) {
+  if (typeof printed !== "string" || !/\d$/.test(printed) || executionSymbol(printed)) return printed;
+  const root = printed.replace(/\d+$/, "");
+  const badge = printed.slice(root.length);
+  return /^[1-9]\d*$/.test(badge) && Number(badge) >= 2 && Number(badge) <= qty &&
+    executionSymbol(root)?.instrument === root ? root : printed;
+}
+
 export function fromTradeSystem(row) {
   const name = tradeSystemAccount(row?.name);
   if (!row || !name || !Number.isSafeInteger(row.n) || row.n < 1) return null;
   const date = row.day ? explorerDate(row) : exitDate(row.time, row.observed);
+  const symbol = row.day ? row.symbol : tableSymbol(row.symbol, row.qty);
   const key = row.sourceId || [
     row.day ? Math.floor(date?.getTime() / 60000) * 60000 : date?.getTime(),
-    row.symbol,
+    symbol,
     String(row.side).toLowerCase(),
     row.qty,
     row.pnl,
@@ -146,7 +156,7 @@ export function fromTradeSystem(row) {
   ];
   const trade = close(
     "Prop · TradeSystem · " + name,
-    row.symbol,
+    symbol,
     row.side,
     row.qty,
     row.pnl,
@@ -244,11 +254,7 @@ export function pastedTrades(text, name, observed = Date.now(), csv = false) {
       );
     if (!match) continue;
     const [, time, printed, qty, side, amount] = match;
-    // The Trades page joins the leg count badge to the symbol when copied.
-    const root = printed.replace(/\d+$/, "");
-    const symbol = !executionSymbol(printed) && executionSymbol(root)?.instrument === root &&
-      Number(printed.slice(root.length)) >= 2 && Number(printed.slice(root.length)) <= Number(qty)
-      ? root : printed;
+    const symbol = tableSymbol(printed, Number(qty));
     const pnl = Number(amount.replace(/[$,]/g, ""));
     const key = JSON.stringify([time, symbol, qty, side, pnl]);
     const n = (seen.get(key) || 0) + 1;

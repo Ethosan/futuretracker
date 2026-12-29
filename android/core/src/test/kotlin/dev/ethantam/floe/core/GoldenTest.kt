@@ -52,6 +52,7 @@ class GoldenTest {
     private fun n(v: Double?) = if (v == null) JsonNull else JsonPrimitive(v)
 
     private fun metricsJson(m: Metrics) = JsonObject(mapOf(
+        "dailyBreach" to JsonPrimitive(m.dailyBreach), "earnedContracts" to JsonPrimitive(m.earnedContracts),
         "phase" to JsonPrimitive(m.phase), "start" to n(m.start), "from" to JsonPrimitive(m.from), "trades" to JsonPrimitive(m.trades),
         "pnl" to n(m.pnl), "balance" to n(m.balance), "floor" to n(m.floor), "room" to n(m.room), "roomPct" to n(m.roomPct),
         "floorHit" to JsonPrimitive(m.floorHit), "dailyHit" to JsonPrimitive(m.dailyHit),

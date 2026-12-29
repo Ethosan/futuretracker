@@ -254,7 +254,8 @@ try {
       const root=chrome.dom.openOrClosedShadowRoot(globalThis.floeGuide);
       const el=s=>root.querySelector(s);
       const wait=async()=>{
-        for(let i=0;i<200 && el("#paste").disabled;i++)await new Promise(r=>setTimeout(r,50));
+        // The bridge itself allows 30 seconds for a background journal to respond.
+        for(let i=0;i<650 && el("#paste").disabled;i++)await new Promise(r=>setTimeout(r,50));
       };
       await wait();
       if(value==="jump"){el("#jump").click();value=null}
@@ -296,6 +297,16 @@ try {
   assert.equal((await inspect(execution)).hidden,true);
   assert.equal((await inspect(history)).hidden,true);
   assert.equal((await app.evaluate(saved)).length,3);
+  // Trades can append a leg count to the symbol, then remove it on redraw.
+  await trade.evaluate(() => document.body.insertAdjacentHTML("beforeend",
+    '<table id="closes"><thead><tr><th>Date / time</th><th>Symbol</th><th>Dir</th><th>P&L</th></tr></thead>' +
+    '<tbody><tr><td>Exit Dec 28, 2025, 2:02 PM EST</td><td>MNQ2<br>2 qty</td><td>long</td><td>$294.00</td></tr></tbody></table>'));
+  await app.waitForFunction(()=>JSON.parse(localStorage.tj_trades||"[]").some(t=>t.instrument==="MNQ" && Number(t.netPnl)===294));
+  await popup.waitForFunction(async () => (await chrome.storage.local.getKeys()).length === 1);
+  await worker.evaluate(() => chrome.storage.session.remove("lastDelivery"));
+  await trade.locator("#closes td").nth(1).evaluate(el=>el.innerHTML="MNQ<br>2 qty");
+  await popup.waitForFunction(async () => !!(await chrome.storage.session.get("lastDelivery")).lastDelivery);
+  assert.equal((await app.evaluate(saved)).length,4);
   assert.deepEqual(errors,[]);
   console.log("Browser checks passed");
 } finally {

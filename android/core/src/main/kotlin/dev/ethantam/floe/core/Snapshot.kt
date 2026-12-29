@@ -43,7 +43,7 @@ fun widgetSnapshot(j: Journal, now: Instant, thisYear: Int = java.time.LocalDate
 
     // The account with the least daily loss room left, among those with a daily limit.
     val dll = rows.filter { it.m.dll != null && it.a.status != "pending" }.minByOrNull { it.m.dllRoom!! }
-    val ready = rows.filter { it.p.ready }.sortedByDescending { it.p.amount ?: 0 }
+    val ready = rows.filter { it.p.ready }.sortedByDescending { it.p.amount ?: 0.0 }
     val coming = rows.filter { !it.p.ready && it.m.phase == "funded" && it.p.date != null }.sortedBy { it.p.date }
     val next = ready.firstOrNull() ?: coming.firstOrNull()
     val after = if (ready.isNotEmpty()) ready.getOrNull(1) ?: coming.firstOrNull() else coming.getOrNull(1)

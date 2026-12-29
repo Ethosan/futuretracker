@@ -19,6 +19,15 @@ const row = {
   observed: Date.UTC(2026, 11, 17, 10),
 };
 
+test("automatic Trades capture shares a stable ID with and without the leg badge", () => {
+  const sample = { ...row, qty: 2, side: "long", pnl: 294 };
+  const captured = fromTradeSystem({ ...sample, symbol: "MNQ2" });
+  assert.equal(captured.trade.instrument, "MNQ");
+  assert.equal(captured.trade.contracts, 2);
+  assert.equal(captured.trade.id, fromTradeSystem(sample).trade.id);
+  assert.equal(fromTradeSystem({ ...sample, symbol: "MNQ3" }), null);
+});
+
 test("execution expiry survives storage and overrides stale expiry on legacy recorder rows", () => {
   const { trade } = fromTradeSystem({ ...row, symbol: "CME_MINI:MNQH7" });
   assert.equal(trade.instrument, "MNQ");
