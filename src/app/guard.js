@@ -131,7 +131,7 @@ export function scenario(m, nextDay=0, withdrawal=0) {
   const best=Math.max(m.bestDay,nextDay,0);
   const raw=r.consistency ? best*100/Number(r.consistency) : 0;
   const consistencyTarget=r.strictConsistency && raw ? round((Math.floor(raw*100+1e-7)+1)/100) : ceil(raw);
-  const minimum=r.minPayout ? ceil(Number(r.minPayout)/(r.payoutPct ? Number(r.payoutPct)/100 : 1)) : 0;
+  const minimum=r.minPayout ? ceil(Number(r.minPayout)/(r.payoutPct ? Number(r.payoutPct)/100 : 1)-(r.balanceOffset??0)) : 0;
   const phaseWide=r.consistencyWindow==="phase";
   const prior=phaseWide ? round(m.pnl-m.cyclePnl) : 0;
   const target=round(Math.max(0,Number(r.cycleGoal)||0,minimum,r.consistency ? consistencyTarget-prior : 0,r.minBalance ? Number(r.minBalance)-balance+cycle : 0));
@@ -158,14 +158,14 @@ export function assess(m, trades, payments, today) {
   const nextDate=last && r.intervalDays && Number.isFinite(Date.parse(last))
     ? new Date(Date.parse(last)+Number(r.intervalDays)*86400000).toISOString().slice(0,10) : "";
   const holdBlocked=duration && (duration.tradesOk===false || duration.profitOk===false);
-  const blocked=!!(pending || exhausted || s.remaining>0 || capHit || m.cyclePnl<=0 ||
+  const blocked=!!(m.dailyBreach || pending || exhausted || s.remaining>0 || capHit || m.cyclePnl<=0 ||
     (r.minDays && m.winDays<r.minDays) || (nextDate && today<nextDate) || holdBlocked || !m.consistencyOk);
   const incomplete=!!m.missingPnl || !!(r.intervalDays && !last) || !(r.minDays || r.minBalance || r.minPayout) || ambiguous || !!r.reviewPayout || !!(duration && (duration.tradesOk==null || duration.profitOk==null))
     || !cycle.length || cycle.some(t=>t.netPnl==null || !Number.isFinite(Number(t.netPnl)));
   const bestDate=m.bestDay>0 ? m.daily.find(([date,p])=>(r.consistencyWindow==="phase" || !last || date>last) && round(p)===m.bestDay)?.[0] : null;
   return {...s,bestDate,pending,ambiguous,duration,capHit,exhausted,nextDate,last,blocked,incomplete,
     ready:!blocked && !incomplete && !m.floorHit && !m.dailyHit,
-    state:m.floorHit ? "Check drawdown" : m.dailyHit ? r.softDaily ? "Soft limit hit" : "Daily limit hit" :
+    state:m.dailyBreach ? "Check account-ending loss" : m.floorHit ? "Check drawdown" : m.dailyHit ? r.softDaily ? "Soft limit hit" : "Daily limit hit" :
       exhausted ? "Payout limit reached" : pending ? "Payout pending" : blocked ? "Payout restricted" :
       incomplete ? "Unverified" : "Journal checks met"};
 }

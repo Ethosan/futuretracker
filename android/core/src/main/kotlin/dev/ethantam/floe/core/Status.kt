@@ -4,7 +4,7 @@ package dev.ethantam.floe.core
 
 data class AccountState(val group: String, val line: String, val tone: String)
 
-data class PayoutPlan(val ready: Boolean, val date: String?, val amount: Long?, val whenText: String)
+data class PayoutPlan(val ready: Boolean, val date: String?, val amount: Double?, val whenText: String)
 
 /** Twin accounts are told apart by the last digits of their account number. */
 fun accountTag(a: Account): String {

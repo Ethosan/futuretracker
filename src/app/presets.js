@@ -670,6 +670,7 @@ export const FIRM_PRESETS = [
   "plans": [
    {
     "id": "pace-standard",
+    "checked": "2026-12-29",
     "name": "Standard",
     "type": "eval",
     "notes": "In the evaluation, the daily loss limit counts closed trades and open losses from 6 PM to 6 PM ET. Hitting it closes positions and locks trading until 6 PM; the account stays active.",
@@ -792,6 +793,7 @@ export const FIRM_PRESETS = [
    },
    {
     "id": "pace-flex-c40",
+    "checked": "2026-12-29",
     "name": "FLEX C40",
     "type": "eval",
     "notes": "The evaluation has no daily loss limit, and your best day can be at most 40% of net profit (losing days count). Funded accounts follow the 5-Day path.",
@@ -906,6 +908,7 @@ export const FIRM_PRESETS = [
    },
    {
     "id": "pace-flex-c50",
+    "checked": "2026-12-29",
     "name": "FLEX C50",
     "type": "eval",
     "notes": "The evaluation has no daily loss limit, and your best day can be at most 50% of net profit. Funded accounts follow the 5-Day path.",
@@ -1020,6 +1023,7 @@ export const FIRM_PRESETS = [
    },
    {
     "id": "pace-flex-daily",
+    "checked": "2026-12-29",
     "name": "FLEX Daily",
     "type": "eval",
     "notes": "Price and reset not shown anywhere on the site; FAQ program list omits FLEX Daily, so it may not be on sale. A funded daily loss limit is not separately stated.",
@@ -1128,6 +1132,7 @@ export const FIRM_PRESETS = [
    },
    {
     "id": "pace-instant",
+    "checked": "2026-12-29",
     "name": "Instant (Direct Funded)",
     "type": "instant",
     "notes": "No evaluation and no resets. Hitting the daily loss limit ends the account.",
@@ -1231,6 +1236,14 @@ export const FIRM_PRESETS = [
       }
      }
     ]
+   },
+   {
+    id:"pace-discipline",name:"Discipline Challenge",type:"eval",checked:"2026-12-29",
+    notes:"At least 14 qualified days, an overall score of 95 or higher and no ending breach. No profit target or evaluation daily loss limit. Verify qualification with Pace.",
+    sources:["discipline-evaluation-rules","discipline-qualified-days-score","discipline-funded-payouts"].map(article=>"https://pacefutures.com/rules?article="+article),
+    sizes:[{size:50000,price:199,billing:"one-time",activationFee:0,dd:2000,ddType:"eod",lockFloor:50000,
+      funded:{start:50000,reviewPayout:true,payoutCap:1000,lifetimeCap:3000,
+        rules:"14 new qualified days, a cycle score of 95+ and positive eligible profit. 50% share up to $1,000 per cycle and $3,000 lifetime. Confirm the funded risk profile with Pace."}}]
    },
    {
     "id": "pace-labs-drop-001",

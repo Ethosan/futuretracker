@@ -122,6 +122,12 @@ test("evaluation presets use published floors, separate phase targets and funded
       assert.ok(plan.sources[0].startsWith("https://"));
       for (const row of plan.sizes) {
         const rules = rulesFromPreset(firm.id, plan.id, row.size);
+        if (plan.id === "pace-discipline") {
+          assert.deepEqual([rules.eval.target,rules.eval.dd,rules.eval.lockFloor],[null,2000,50000]);
+          assert.equal(rules.funded.reviewPayout,true);
+          assert.equal(rules.funded.dd,null);
+          continue;
+        }
         assert.ok(rules.eval.target > 0 && rules.eval.dd > 0);
         assert.ok(rules.funded.dd > 0 && rules.funded.reviewPayout);
         if (rules.eval.ddType === "static") assert.equal(rules.eval.lockFloor, null);

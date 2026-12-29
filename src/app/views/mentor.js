@@ -1,5 +1,6 @@
 import { app, saveRecords } from "../store.js";
-import { accountMetrics, tradesForAccount, ACTIVE } from "../model.js";
+import { accountMetrics, tradesForAccount, ACTIVE, payoutFigures } from "../model.js";
+import { paceAnswer } from "../pace.js";
 import { choices, preferences, profile, prompts, reply, topicFor } from "../mentor.js";
 import { privacyControls, bindPrivacy, renderCoaching } from "./pip-privacy.js";
 import { esc, toast } from "../ui.js";
@@ -83,14 +84,15 @@ export function mentorChat() {
   const account = accounts.find(a => a.id === state.account) || accounts[0];
   const m = account && accountMetrics(account, app.enriched, app.txns);
   const p = profile(account ? tradesForAccount(account, app.enriched).filter(t => !m.from || t.date >= m.from) : app.enriched);
-  const answer = topic => reply(topic, p, m, prefs.tone);
+  const pace = question => account?.firm==="pace" && paceAnswer(account,m,question,payoutFigures);
+  const answer = topic => (topic==="payout" && pace("payout")) || reply(topic, p, m, prefs.tone);
   const n = p.frequency.length;
   return { html: `<div class="mentor card">
     <header>${seal}<div><h2>Hi, I’m Pip!</h2><p>Your Floe mentor · ${n} logged session${n === 1 ? "" : "s"}</p></div></header>
     ${account ? `<label>Account · ${esc(m.phase)} <select aria-label="Mentor account">${accounts.map(a => `<option value="${esc(a.id)}" ${a === account ? "selected" : ""}>${esc(a.label)}</option>`).join("")}</select></label>` : "<p>All journal trades</p>"}
     ${identity(true)}
     <div class="mentor-log" role="log" aria-label="Mentor conversation" tabindex="0"><p>${esc(answer(prefs.focus))}</p></div>
-    <div class="mentor-prompts">${Object.entries(prompts).map(([id,title]) => `<button data-ask="${id}">${title}</button>`).join("")}</div>
+    <div class="mentor-prompts">${account?.firm==="pace"?'<button data-ask="pace">Pace rules</button>':""}${Object.entries(prompts).map(([id,title]) => `<button data-ask="${id}">${title}</button>`).join("")}</div>
     ${privacyControls(account)}
     <form><input class="text-input" aria-label="Ask Pip" maxlength="250" required placeholder="Ask about your journal…"><button class="btn primary">Ask</button></form>
     <footer><button class="link" data-clear-chat>Clear chat</button> &middot; On-device by default · Recorded trades only · Questions clear when you leave.</footer>
@@ -117,6 +119,12 @@ export function mentorChat() {
       bot.textContent = "Let me check…";
       log.append(user,bot);
       log.scrollTop = log.scrollHeight;
+      const localRule=pace(question);
+      if(localRule) {
+        bot.textContent=localRule;
+        log.scrollTop=log.scrollHeight;
+        return;
+      }
       const result = await privacy.send(question);
       if (result?.refusal) {
         bot.textContent=result.refusal;

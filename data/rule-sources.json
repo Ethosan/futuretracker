@@ -142,6 +142,21 @@
   "hash": "6a20988837f05686",
   "checked": "2026-12-28"
  },
+ "https://pacefutures.com/rules?article=discipline-evaluation-rules": {
+  "firm": "pace",
+  "hash": "8ce905e739029c03",
+  "checked": "2026-12-29"
+ },
+ "https://pacefutures.com/rules?article=discipline-funded-payouts": {
+  "firm": "pace",
+  "hash": "597a24936c78b084",
+  "checked": "2026-12-29"
+ },
+ "https://pacefutures.com/rules?article=discipline-qualified-days-score": {
+  "firm": "pace",
+  "hash": "6cde1f18a4ef2bcc",
+  "checked": "2026-12-29"
+ },
  "https://pacefutures.com/rules?article=flex-c40-100k-account-rules": {
   "firm": "pace",
   "hash": "80e315a234da5f72",

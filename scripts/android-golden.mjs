@@ -109,6 +109,9 @@ return { thisYear, cases, market, words };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Match the Kotlin fixtures and the JS parity test on non-US development machines.
+  const DateTime = Intl.DateTimeFormat;
+  Intl.DateTimeFormat = function(locale, opts) { return new DateTime(locale ?? "en-US", opts); };
   for (const f of [PRESETS_FILE, GOLDEN_FILE]) mkdirSync(new URL(".", f), { recursive: true });
   writeFileSync(PRESETS_FILE, JSON.stringify(FIRM_PRESETS));
   const g = buildGolden();

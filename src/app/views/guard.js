@@ -1,5 +1,6 @@
 import {esc,usd} from "../ui.js";
 import {scenario} from "../guard.js";
+import {paceNotes,pacePolicy} from "../pace.js";
 import {payoutFigures,splitShare} from "../model.js";
 import {tradingToday} from "../market.js";
 import "./guard.css";
@@ -74,10 +75,23 @@ export function guardPanel(a,m,masked){
         <button class="link" type="button" data-reset-sim>Reset scenario</button>
         <p>One additional trading day. This preview leaves your journal unchanged.</p>
       </div>`:""}
+    ${a.firm==="pace"?pacePanel(a,m):""}
     <div class="fg-grid"><div>${m.floor!=null?risk(m):"<p>No drawdown configured. Edit the account to add your limits.</p>"}</div>
     ${g?"<div>"+checklist(m)+"</div>":""}</div>
     <footer>${esc([a.planName,a.rules?.version?"Rule snapshot "+a.rules.version:"Saved rules",a.purchasedAt?"Bought "+a.purchasedAt:"",m.from?"Phase from "+m.from:""].filter(Boolean).join(" · "))} <button class="link" type="button" data-edit>Edit rules</button></footer>
   </section>`;
+}
+
+function pacePanel(a,m) {
+  const r=m.rules;
+  const quote=payoutFigures(r,m.cyclePnl);
+  const figures=r.paceCaps || r.buffer;
+  return `${figures ? `<h3>Cycle ${m.payouts+1} · estimate before eligibility checks</h3>
+    <div class="fg-stats">${stat("Gross limit",money(quote.gross))}${stat("Your share",money(quote.net))}
+    ${stat("Lifetime gross left",money(r.lifetimeLeft))}${stat("Minimum request",money(r.minPayout))}</div>` : ""}
+    ${paceNotes(a,m).map(line=>"<p>"+esc(line)+"</p>").join("")}
+    ${a.plan==="pace-discipline"?"":`<details><summary>Trading hours, fees and prohibited practices</summary>
+      ${Object.values(pacePolicy).map(line=>"<p>"+esc(line)+"</p>").join("")}</details>`}`;
 }
 
 export function bindGuard(root,m){
@@ -132,7 +146,8 @@ export function bindGuard(root,m){
     if(amount && amount<Number(r.minPayout))warnings.push("Below the minimum request.");
     if(amount && r.payoutCap && amount>Number(r.payoutCap))warnings.push("Above the request cap.");
     if(amount && (s.remaining || m.guard.pending || m.guard.exhausted || m.guard.incomplete || m.floorHit || m.dailyHit || m.winDays<m.minDays || m.guard.duration?.tradesOk===false || m.guard.duration?.profitOk===false || m.guard.nextDate>tradingToday()))warnings.push("Check outstanding payout requirements with the firm.");
-    if(amount && r.payoutPct && amount>payoutFigures(r,s.cycle).gross)warnings.push("Above the allowed profit share.");
+    if(amount && (r.payoutPct || r.buffer) && amount>payoutFigures(r,s.cycle).gross)warnings.push(r.buffer?"Above the profit available over the buffer.":"Above the allowed profit share.");
+    if(amount && r.microOnly && s.afterRoom<=0)warnings.push("A payout down to the floor closes this Labs account.");
     if(s.afterRoom!=null && s.afterRoom<=0)warnings.push("At or below the projected floor.");
     p.innerHTML='<div class="fg-stats">'+stat("New best day",money(s.best))+stat("Consistency",pct(s.share))+
       stat("Target balance",s.target?money(s.requiredBalance):"—")+stat("Still needed",money(s.remaining))+
